@@ -127,6 +127,8 @@ PLACES.push({ id: 'abonnes', e: '🏘️', n: 'Quartier des Abonnés', d: "Chaqu
 SHORT.abonnes = 'Quartier des Abonnés';
 PLACES.push({ id: 'chateau', e: '🏰', n: 'Le château de glace', d: "Un château de cristal sur une montagne enneigée, débloqué au live du 28 nov avec 5 000 gifts. Propriétaires : Ilyan.ilychained (en haut, statue devant le château de cristal) et darkangel3299 / Cynthia (en bas, statue au pied de l'escalier). Deux chats gardes veillent sur l'entrée : Whisky (gris) et Danzo (orange).", x: 0, z: 225, f: -36, j: 14, yaw: Math.PI });
 SHORT.chateau = 'Château de glace';
+PLACES.push({ id: 'noel', e: '🎁', n: "L'usine de cadeaux du Père Noël", d: "L'usine où on emballe les cadeaux de Noël de Saint-Tabarnouche. Propriétaires : Ilyan (Ilyan.ilychained), Mikael.jon et Lyamlp6.", x: 62, z: 215, f: -30, j: 16, yaw: Math.PI });
+SHORT.noel = 'Usine du Père Noël';
 PLACES.forEach((p) => { p.s = SHORT[p.id] || p.n; });
 const PL_MAPZ = { interieur: -93, lune: -88, station: -78 };
 const PL_MAPX = { lune: 146, station: 146 };
@@ -520,7 +522,7 @@ function frame() {
     if (nd < 9 && near) { if (cardPlace !== near.id && (performance.now() > cardPinned || !cardPlace)) showCard(near); }
     else if (cardPlace && performance.now() > cardPinned) hideCard();
   }
-  live25Update(t); chateauUpdate(t);
+  live25Update(t); chateauUpdate(t); usineUpdate(t);
   espaceUpdate(t);
   clayUpdate(t);
   renderer.render(scene, camera);
