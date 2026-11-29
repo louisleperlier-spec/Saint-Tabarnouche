@@ -125,6 +125,8 @@ const PLACES = [
 const SHORT = {"place": "Hôtel de ville", "arena": "Aréna", "interieur": "Aréna (dedans) ↑", "tim": "Chez Tim", "sapins": "Sapins", "poupees": "Poupées (TALK)", "cabane": "Cabane à sucre", "maisons": "Rue des Érables", "garderie": "Garderie", "poutine": "Poutine d'Or", "patinoire": "Patinoire", "vote": "Prochain vote", "paroisse": "Paroisse", "quinc": "Quincaillerie", "saq": "SAQ de jus", "crisstement": "Crisstement", "creme": "Folie Glacée", "biblio": "Calisthèque", "mart": "Walks to the Mart", "banque": "Banque", "epicerie": "Épicerie", "lajoie": "Ferme Lajoie", "caserne": "Caserne", "spa": "Spa", "galerie": "Galerie", "ferme": "Ferme Michaud", "gym": "Gym Nark", "police": "Police", "ecole": "École", "retraite": "Retraite", "merch": "Boutique", "sapin": "Sapin géant", "trottoir": "Trottoir des gifts", "usine": "Vieilles Épices", "lp": "Centre LP", "foret": "Forêt enchantée", "alp": "Aéroport ALP", "hotel": "Hôtel ALP", "animaux": "Chiens & chats", "avions": "Parc des avions", "tabar30": "Tabar30", "tem": "Gare TEM", "allee25": "Gifts 25 nov", "tour": "Grande Tour", "dylan": "Chez Dylan", "paquin": "Monument Paquin", "roteux": "Roteux CaseOh", "slimclim": "SlimClim", "gab": "Garage Gab", "fermepy": "Ferme P-Y", "royal": "Maison de Royal", "raph": "Raph Sports", "ski": "Piste de ski", "nasta": "NASTA", "jo": "Jeux olympiques", "indep": "Indépendance", "rivalite": "Rivalité hockey", "lune": "La Lune", "station": "Station spatiale"};
 PLACES.push({ id: 'abonnes', e: '🏘️', n: 'Quartier des Abonnés', d: "Chaque abonné a sa maison ici. Écris ton pseudo TikTok dans « Trouve ta place » et la ville te donne la tienne, avec ton nom dessus.", x: 7, z: 163, f: 0, j: 11 });
 SHORT.abonnes = 'Quartier des Abonnés';
+PLACES.push({ id: 'chateau', e: '🏰', n: 'Le château de glace', d: "Débloqué au live du 28 nov avec 5 000 gifts. Propriétaires : Ilyan.ilychained (étage du haut, statue sur le balcon) et darkangel3299 / Cynthia (étage du bas, statue devant la porte). Deux chats gardes veillent sur l'entrée : Whisky (gris) et Danzo (orange).", x: 0, z: 225, f: -26, j: 14, yaw: Math.PI });
+SHORT.chateau = 'Château de glace';
 PLACES.forEach((p) => { p.s = SHORT[p.id] || p.n; });
 const PL_MAPZ = { interieur: -93, lune: -88, station: -78 };
 const PL_MAPX = { lune: 146, station: 146 };
@@ -307,7 +309,7 @@ function goResident(r) {
 
 // ---------- carte (mini + plein écran) ----------
 const mm = $('#mm'), mctx = mm.getContext('2d');
-const BOUND = { x0: -92, x1: 148, z0: -96, z1: 182 };
+const BOUND = { x0: -92, x1: 148, z0: -96, z1: 262 };
 function drawMap(ctx, W, H, big) {
   const s = Math.min(W / (BOUND.x1 - BOUND.x0), H / (BOUND.z1 - BOUND.z0));
   const ox = (W - (BOUND.x1 - BOUND.x0) * s) / 2, oz = (H - (BOUND.z1 - BOUND.z0) * s) / 2;
@@ -518,7 +520,7 @@ function frame() {
     if (nd < 9 && near) { if (cardPlace !== near.id && (performance.now() > cardPinned || !cardPlace)) showCard(near); }
     else if (cardPlace && performance.now() > cardPinned) hideCard();
   }
-  live25Update(t);
+  live25Update(t); chateauUpdate(t);
   espaceUpdate(t);
   clayUpdate(t);
   renderer.render(scene, camera);
