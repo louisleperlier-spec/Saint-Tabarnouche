@@ -76,5 +76,5 @@ function chateauUpdate(t) {
   if (CH.star) CH.star.rotation.y = t * 1.2;
   if (CH.glow) CH.glow.intensity = 55 + Math.sin(t * 1.5) * 12;
   if (CH.guards) CH.guards.forEach((c, i) => { c.userData.hd.rotation.y = Math.sin(t * 0.7 + i * 2) * 0.35; c.userData.tl.rotation.x = Math.sin(t * 2.2 + i) * 0.5; });
-  if (CH.ilyan) anim(CH.ilyan, t, 'cheer', 0.5);
+  if (CH.ilyan) { anim(CH.ilyan, t, 'cheer', 0.5); CH.ilyan.position.y += 5.8; }
 }
