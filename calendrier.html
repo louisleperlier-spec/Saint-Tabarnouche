@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calendrier de l'Avent</title>
+<meta name="description" content="Calendrier de l'Avent de Saint-Tabarnouche : une case par jour, un mini-jeu par case, et le cadeau géant du centre-ville qui s'ouvre chaque jour.">
+<meta property="og:title" content="Calendrier de l'Avent de Saint-Tabarnouche">
+<meta property="og:description" content="Une case par jour, un mini-jeu par case. Gagne des cadeaux et des rôles de citoyen.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+/* =====================================================================
+   STYLE PROVISOIRE « pâte à modeler » — à remplacer par les designs de Louis.
+   Les couleurs sont toutes ici. Les images des cases se mettent dans CONFIG
+   (plus bas, dans le <script>), pas besoin de toucher au CSS.
+   ===================================================================== */
+:root{--bg:#dfe9f3;--bg2:#c9d9ea;--paper:#fffaf2;--ink:#2a2230;--muted:#7a6f80;--red:#e0343b;--red2:#b8222a;--green:#2f9b5a;--green2:#1f7442;--gold:#ffd23f;--gold2:#e0a91a;--blue:#1f56b8;--chip:#f3ece2;--line:#eadfce;--door:#e0343b;--shadow:rgba(60,30,40,.25)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a2233;--bg2:#121827;--paper:#262d40;--ink:#f6f1ea;--muted:#b5adbb;--chip:#323a50;--line:#3a425a;--shadow:rgba(0,0,0,.45)}}
+:root[data-theme="dark"]{--bg:#1a2233;--bg2:#121827;--paper:#262d40;--ink:#f6f1ea;--muted:#b5adbb;--chip:#323a50;--line:#3a425a;--shadow:rgba(0,0,0,.45)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed;color:var(--ink);font-family:"Nunito",system-ui,sans-serif;font-weight:800;overflow-x:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;margin:0;line-height:1.05}
+.wrap{max-width:860px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+/* pâte : bosse douce + ombre en dessous */
+.clay{border-radius:22px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14),inset 0 5px 0 rgba(255,255,255,.35),0 6px 14px var(--shadow)}
+/* neige */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.top{position:relative;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{background:var(--paper);border:0;border-radius:14px;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:900;font-size:14px}
+.top h1{font-size:clamp(28px,7vw,44px);color:var(--red);text-shadow:0 3px 0 rgba(0,0,0,.12);flex:1;min-width:220px}
+.top h1 small{display:block;font-size:.45em;color:var(--ink);opacity:.75}
+.mybag{background:var(--green);color:#fff;border:0;padding:10px 14px;font-weight:900;font-size:14px}
+.countdown{position:relative;z-index:1;margin-top:12px;background:var(--blue);color:#fff;padding:10px 14px;font-size:15px;line-height:1.3}
+.countdown b{font-family:"Baloo 2";font-size:24px;color:var(--gold)}
+/* ---------- cadeau géant ---------- */
+.giant{position:relative;z-index:1;margin-top:14px;background:var(--paper);padding:14px;display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+@media (max-width:520px){.giant{grid-template-columns:110px 1fr}}
+.gbox{position:relative;width:100%;aspect-ratio:1;cursor:pointer;border:0;background:none;padding:0}
+.gbox img{width:100%;height:100%;object-fit:contain}
+.gbox svg{width:100%;height:100%;overflow:visible}
+.gbox .lid{transform-origin:50% 40%;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.gbox.open .lid{transform:translateY(-14%) rotate(-12deg)}
+.gbox:hover .lid{transform:translateY(-5%) rotate(-3deg)}
+.giant h2{font-size:22px}
+.giant p{margin:4px 0 0;font-size:14px;line-height:1.35;color:var(--muted)}
+.gbar{height:12px;border-radius:8px;background:var(--chip);margin-top:8px;overflow:hidden}
+.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:8px}
+.gbtn{margin-top:10px;background:var(--red);color:#fff;border:0;padding:9px 14px;font-size:14px}
+/* ---------- grille des cases ---------- */
+.grid{position:relative;z-index:1;margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(6,1fr);gap:12px}}
+.door{position:relative;aspect-ratio:1;border:0;padding:0;background:var(--door);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:transform .15s}
+.door:nth-child(3n+2){--door:var(--green)}
+.door:nth-child(4n+3){--door:var(--blue)}
+.door:nth-child(5n+1){--door:#d9692b}
+.door:active{transform:scale(.95)}
+.door .n{font-family:"Baloo 2";font-size:clamp(28px,8vw,42px);line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+.door .e{font-size:clamp(16px,4.5vw,22px);margin-top:2px}
+.door img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.door.locked{filter:saturate(.35) brightness(.92);cursor:default}
+.door.locked .e::before{content:"🔒"}
+.door.today{outline:4px solid var(--gold);outline-offset:2px;animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-2deg) scale(1.03)}}
+.door.done::after{content:"⭐";position:absolute;top:4px;right:6px;font-size:18px}
+.door.special{--door:var(--gold2);grid-column:span 2;aspect-ratio:auto;min-height:100%}
+.door.special .lab{font-size:11px;font-weight:900;background:rgba(0,0,0,.25);padding:2px 8px;border-radius:10px;margin-top:4px}
+.note{position:relative;z-index:1;margin-top:14px;font-size:13px;color:var(--muted);text-align:center;line-height:1.4}
+/* ---------- fenêtre (modale) ---------- */
+#modal{position:fixed;inset:0;z-index:20;background:rgba(20,16,30,.6);display:none;align-items:center;justify-content:center;padding:12px}
+#modal.open{display:flex}
+.box{background:var(--paper);width:min(520px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:14px;border-radius:24px;position:relative}
+.mh{display:flex;gap:10px;align-items:center}
+.mh h2{flex:1;font-size:24px}
+.x{border:0;background:var(--chip);width:38px;height:38px;border-radius:50%;font-size:18px;font-weight:900;flex:none}
+.tag{display:inline-block;background:var(--chip);border-radius:10px;padding:3px 9px;font-size:12px;color:var(--muted)}
+.how{margin:8px 0;font-size:15px;line-height:1.35}
+.stage{position:relative;background:var(--chip);border-radius:18px;overflow:hidden;min-height:280px;user-select:none;-webkit-user-select:none;touch-action:none}
+.hud{display:flex;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:14px}
+.hud b{font-family:"Baloo 2";font-size:20px;color:var(--red)}
+.big{display:block;width:100%;margin-top:10px;border:0;padding:13px;font-size:17px;font-weight:900;color:#fff;background:var(--red);border-radius:16px}
+.big.alt{background:var(--green)}
+.big.ghost{background:var(--chip);color:var(--ink)}
+.reward{text-align:center;padding:8px 4px}
+.reward .ic{font-size:70px;animation:pop .6s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+.reward h3{font-size:26px;color:var(--green)}
+.reward .r{margin-top:8px;background:var(--gold);color:#2a2230;border-radius:14px;padding:8px 12px;display:inline-block}
+.lost h3{color:var(--red)}
+/* jeux : éléments communs */
+canvas.g{display:block;width:100%;height:320px;touch-action:none}
+.cards{display:grid;gap:8px;padding:10px}
+.card{aspect-ratio:1;border:0;border-radius:14px;font-size:30px;background:var(--red);color:#fff;transition:transform .25s}
+.card.up{background:#fff;color:#000;transform:rotateY(180deg)}
+.card.up span{display:inline-block;transform:rotateY(180deg)}
+.card.ok{background:#c9f0d4;color:#000;transform:rotateY(180deg);opacity:.75}
+.holes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.hole{aspect-ratio:1.1;border-radius:50%;border:0;background:radial-gradient(ellipse at 50% 70%,#6b4a32 0 55%,#fff 56%);font-size:40px;position:relative;overflow:hidden}
+.hole span{position:absolute;left:0;right:0;bottom:-60%;transition:bottom .12s}
+.hole.up span{bottom:12%}
+.orn{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+.orn button{aspect-ratio:1;border-radius:50%;border:0;opacity:.55;transition:.12s;box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),inset 0 6px 0 rgba(255,255,255,.4)}
+.orn button.lit{opacity:1;transform:scale(1.06);filter:brightness(1.25)}
+.cups{display:flex;justify-content:space-around;align-items:flex-end;height:220px;position:relative;padding:0 10px}
+.cup{position:absolute;bottom:40px;width:28%;height:110px;border:0;border-radius:16px 16px 8px 8px;font-size:44px;transition:left .32s ease-in-out,transform .3s;background:var(--red);color:#fff}
+.cup.lift{transform:translateY(-60px)}
+.under{position:absolute;bottom:44px;width:28%;text-align:center;font-size:48px;transition:left .32s}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+.tile{width:44px;height:52px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-family:"Baloo 2";font-size:26px}
+.tile.used{opacity:.25}
+.answer{min-height:56px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:12px 8px 0}
+.answer span{width:36px;height:46px;border-radius:10px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:"Baloo 2";font-size:24px;border-bottom:4px solid var(--line)}
+.hint{text-align:center;font-size:13px;color:var(--muted);padding:0 10px 10px}
+.qz{padding:14px}
+.qz p{font-size:17px;margin:0 0 10px}
+.qz button{display:block;width:100%;text-align:left;border:0;background:var(--paper);border-radius:12px;padding:11px 12px;margin-top:8px;font-size:15px}
+.qz button.good{background:#bfeccd;color:#000}.qz button.bad{background:#f7c0c2;color:#000}
+.flake{position:absolute;font-size:34px;border:0;background:none;padding:6px;line-height:1}
+/* ---------- sac + carte de citoyen ---------- */
+.idcard{background:linear-gradient(135deg,#1f56b8,#173f88);color:#fff;border-radius:18px;padding:14px;margin-top:10px;position:relative;overflow:hidden}
+.idcard .t{font-size:11px;letter-spacing:1px;opacity:.85}
+.idcard .nm{font-family:"Baloo 2";font-size:28px;color:var(--gold)}
+.idcard input{width:100%;font:900 16px "Nunito";border:0;border-radius:10px;padding:9px 10px;margin-top:6px}
+.idcard .fl{position:absolute;right:10px;top:6px;font-size:40px;opacity:.9}
+.roles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.roles span{background:rgba(255,255,255,.18);border-radius:10px;padding:3px 8px;font-size:12px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
+.items div{background:var(--chip);border-radius:12px;padding:8px;text-align:center;font-size:12px;line-height:1.2}
+.items div b{display:block;font-size:28px}
+.items div.no{opacity:.35}
+.gday{background:var(--chip);border-radius:14px;padding:10px 12px;margin-top:8px}
+.gday h3{font-size:18px}
+.gday ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.4}
+.confetti{position:fixed;top:-20px;font-size:22px;z-index:30;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <div class="top">
+    <a class="back clay" href="/">← La ville</a>
+    <h1>Calendrier de l'Avent<small>Saint-Tabarnouche · 1 case = 1 mini-jeu</small></h1>
+    <button class="mybag clay" id="btnBag">🎒 Mon sac</button>
+  </div>
+  <div class="countdown clay" id="countdown"></div>
+
+  <section class="giant clay" aria-label="Cadeau géant du centre-ville">
+    <button class="gbox" id="gbox" aria-label="Ouvrir le cadeau géant"></button>
+    <div>
+      <h2>🎁 Le cadeau géant du centre-ville</h2>
+      <p id="gtext">Il s'ouvre un peu chaque jour. Dedans : des cadeaux et des rôles pour les habitants.</p>
+      <div class="gbar"><i id="gbar" style="width:0"></i></div>
+      <button class="gbtn clay" id="gopen">Voir ce qu'il y a dedans aujourd'hui</button>
+    </div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+  <p class="note">Une nouvelle case s'ouvre chaque matin (heure du Québec). Gagne le mini-jeu pour avoir le cadeau et le rôle du jour.<br>Fais une capture de ta carte de citoyen et montre-la en commentaire sur TikTok <b>@saint.tabarnouche</b> !</p>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="box clay" id="box"></div></div>
+
+<script>
+'use strict';
+// =====================================================================
+//  CONFIG — tout ce que Louis peut changer sans toucher au reste
+// =====================================================================
+const CONFIG = {
+  annee: 2026,
+  sortieJeu: 19,              // jour de décembre où le jeu Roblox sort (case spéciale)
+  // Image du cadeau géant (ex. 'calendrier/cadeau-geant.png'). Vide = dessin provisoire.
+  imageCadeauGeant: '',
+};
+
+// Les 24 cases. jeu = attrape | memoire | grinch | mots | boules | sapin | quiz | flocons
+// image : mets le chemin d'un design (ex. 'calendrier/case-01.png') pour remplacer la case provisoire.
+const CASES = [
+  { j: 1,  jeu: 'attrape', titre: 'Les cadeaux tombent du ciel', emoji: '🎁', cadeau: ['🧣', 'Foulard tricoté'],        role: 'Lutin de l\'usine' },
+  { j: 2,  jeu: 'memoire', titre: 'La mémoire du lutin',          emoji: '🧝', cadeau: ['🍪', 'Biscuit au gingembre'],    role: 'Goûteur de biscuits' },
+  { j: 3,  jeu: 'grinch',  titre: 'Attrape le Grinch',            emoji: '😈', cadeau: ['🪤', 'Piège à Grinch'],          role: 'Chasseur de Grinch' },
+  { j: 4,  jeu: 'mots',    titre: 'Mots de Noël mêlés',           emoji: '🔤', cadeau: ['📜', 'Parchemin du maire'],      role: 'Écrivain public' },
+  { j: 5,  jeu: 'boules',  titre: 'Les boules du sapin',          emoji: '🔴', cadeau: ['🔮', 'Boule de Noël magique'],   role: 'Décorateur du sapin' },
+  { j: 6,  jeu: 'sapin',   titre: 'Où est caché le sapin?',       emoji: '🎄', cadeau: ['🔍', 'Loupe de détective'],      role: 'Détective du sapin' },
+  { j: 7,  jeu: 'flocons', titre: 'Tempête de flocons',           emoji: '❄️', cadeau: ['⛄', 'Mini bonhomme de neige'],   role: 'Déneigeur en chef' },
+  { j: 8,  jeu: 'quiz',    titre: 'Quiz de Saint-Tabarnouche',    emoji: '❓', cadeau: ['🏅', 'Médaille du savoir'],      role: 'Guide touristique' },
+  { j: 9,  jeu: 'attrape', titre: 'Le traîneau déborde',          emoji: '🛷', cadeau: ['🛷', 'Traîneau de bois'],        role: 'Livreur de cadeaux' },
+  { j: 10, jeu: 'memoire', titre: 'Le grenier du père Noël',      emoji: '🧸', cadeau: ['🧸', 'Ourson en peluche'],       role: 'Gardien du grenier' },
+  { j: 11, jeu: 'grinch',  titre: 'Le Grinch est revenu',         emoji: '😈', cadeau: ['🥾', 'Bottes de patrouille'],    role: 'Patrouilleur de nuit' },
+  { j: 12, jeu: 'mots',    titre: 'La recette de grand-maman',    emoji: '🥧', cadeau: ['🥧', 'Tourtière chaude'],        role: 'Chef du réveillon' },
+  { j: 13, jeu: 'boules',  titre: 'Les lumières de la rue',       emoji: '💡', cadeau: ['💡', 'Guirlande lumineuse'],     role: 'Électricien de Noël' },
+  { j: 14, jeu: 'sapin',   titre: 'Le bonneteau du Grinch',       emoji: '🎩', cadeau: ['🎩', 'Chapeau de magicien'],     role: 'Magicien de la place' },
+  { j: 15, jeu: 'flocons', titre: 'La grosse bordée',             emoji: '🌨️', cadeau: ['🧤', 'Mitaines chaudes'],        role: 'Opérateur de souffleuse' },
+  { j: 16, jeu: 'quiz',    titre: 'Le quiz du maire',             emoji: '🎓', cadeau: ['🎓', 'Diplôme de citoyen'],      role: 'Conseiller municipal' },
+  { j: 17, jeu: 'attrape', titre: 'Pluie de bonbons',             emoji: '🍬', cadeau: ['🍬', 'Canne de Noël'],           role: 'Confiseur de la rue principale' },
+  { j: 18, jeu: 'memoire', titre: 'Les clés du jeu',              emoji: '🔑', cadeau: ['🔑', 'Clé dorée'],               role: 'Gardien des clés' },
+  { j: 19, jeu: 'attrape', titre: 'LE JEU SORT AUJOURD\'HUI !',   emoji: '🚀', cadeau: ['🎮', 'Manette dorée'],           role: 'Joueur fondateur', special: true },
+  { j: 20, jeu: 'grinch',  titre: 'Le Grinch veut le jeu',        emoji: '😈', cadeau: ['🛡️', 'Bouclier de la ville'],     role: 'Garde du château de glace' },
+  { j: 21, jeu: 'boules',  titre: 'Le plus long soir de l\'année', emoji: '🌙', cadeau: ['🕯️', 'Chandelle magique'],        role: 'Allumeur de réverbères' },
+  { j: 22, jeu: 'mots',    titre: 'La lettre au père Noël',       emoji: '✉️', cadeau: ['✉️', 'Lettre scellée'],           role: 'Facteur du pôle Nord' },
+  { j: 23, jeu: 'quiz',    titre: 'Le grand quiz final',          emoji: '🏆', cadeau: ['🏆', 'Trophée de Saint-T'],       role: 'Champion du quiz' },
+  { j: 24, jeu: 'memoire', titre: 'La veille de Noël',            emoji: '🎅', cadeau: ['⭐', 'Étoile du sommet'],         role: 'Ami du père Noël' },
+];
+
+// Ce que le CADEAU GÉANT du centre-ville donne chaque jour (rempli par Louis après chaque live).
+// roles : [ ['pseudo', 'rôle'], ... ]  · cadeaux : ['texte', ...]
+const CADEAU_GEANT = {
+  1: { cadeaux: ['Le cadeau géant arrive au centre-ville (débloqué au live du 30 novembre)'], roles: [] },
+  2: { cadeaux: ['Ouverture du jour 2 : annoncée en live'], roles: [] },
+};
+
+// =====================================================================
+//  Date du jour (heure du Québec). ?jour=12 pour tester, ?tout=1 ouvre tout.
+// =====================================================================
+const qs = new URLSearchParams(location.search);
+function quebecDate() {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+  const g = (t) => +p.find((x) => x.type === t).value;
+  return { y: g('year'), m: g('month'), d: g('day') };
+}
+function today() {
+  if (qs.get('jour')) return Math.max(0, Math.min(25, +qs.get('jour') || 0));
+  const { y, m, d } = quebecDate();
+  if (y < CONFIG.annee || (y === CONFIG.annee && m < 12)) return 0;
+  if (y > CONFIG.annee) return 25;
+  return Math.min(d, 25);
+}
+const TODAY = today();
+const ALL = qs.get('tout') === '1';
+const isOpen = (j) => ALL || j <= TODAY;
+
+// ---------- sauvegarde (dans ce navigateur seulement) ----------
+const KEY = 'st-avent-' + CONFIG.annee;
+let save = { done: {}, nom: '' };
+try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+const R = (a, b) => a + Math.random() * (b - a);
+
+// =====================================================================
+//  Page : compte à rebours, cadeau géant, grille
+// =====================================================================
+function renderCountdown() {
+  const c = $('#countdown');
+  const left = CONFIG.sortieJeu - TODAY;
+  if (TODAY === 0) c.innerHTML = '🎄 Le calendrier commence le <b>1er décembre</b>';
+  else if (left > 1) c.innerHTML = `🎮 Le jeu Roblox de Saint-Tabarnouche sort dans <b>${left} jours</b> (19 déc.)`;
+  else if (left === 1) c.innerHTML = '🎮 Le jeu sort <b>DEMAIN</b> !';
+  else if (left === 0) c.innerHTML = '🚀 <b>LE JEU EST SORTI AUJOURD\'HUI !</b> Ouvre la case 19';
+  else c.innerHTML = '🎮 Le jeu Roblox de Saint-Tabarnouche est <b>sorti</b> ! On se voit en ville.';
+}
+
+function giantSVG() {
+  return `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="112" rx="46" ry="6" fill="rgba(0,0,0,.18)"/>
+  <rect x="18" y="50" width="84" height="60" rx="10" fill="#e0343b"/><rect x="18" y="50" width="84" height="60" rx="10" fill="url(#sh)"/>
+  <rect x="53" y="50" width="14" height="60" fill="#ffd23f"/>
+  <g class="lid"><rect x="12" y="36" width="96" height="20" rx="8" fill="#c72a31"/><rect x="53" y="36" width="14" height="20" fill="#f2c12e"/>
+  <path d="M60 36 C40 14 26 26 40 34 C46 37 54 37 60 36 C66 37 74 37 80 34 C94 26 80 14 60 36Z" fill="#ffd23f" stroke="#e0a91a" stroke-width="2"/></g>
+  <defs><linearGradient id="sh" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient></defs></svg>`;
+}
+function renderGiant() {
+  const gb = $('#gbox');
+  gb.innerHTML = CONFIG.imageCadeauGeant ? `<img src="${esc(CONFIG.imageCadeauGeant)}" alt="Cadeau géant">` : giantSVG();
+  const d = Math.min(TODAY, 24);
+  $('#gbar').style.width = (d / 24 * 100) + '%';
+  $('#gtext').textContent = TODAY === 0 ? 'Il s\'ouvre un peu chaque jour à partir du 1er décembre.'
+    : TODAY > 24 ? 'Le cadeau géant est complètement ouvert ! Joyeux Noël, Saint-Tabarnouche.'
+    : `Ouvert à ${Math.round(d / 24 * 100)} % · jour ${d} sur 24. Dedans : des cadeaux et des rôles pour les habitants.`;
+  const open = () => { gb.classList.add('open'); setTimeout(() => gb.classList.remove('open'), 900); showGiant(); };
+  gb.onclick = open; $('#gopen').onclick = open;
+}
+function showGiant() {
+  const days = Object.keys(CADEAU_GEANT).map(Number).filter((j) => isOpen(j)).sort((a, b) => b - a);
+  let h = `<div class="mh"><h2>🎁 Dans le cadeau géant</h2><button class="x" data-close>✕</button></div>`;
+  h += `<p class="how">Chaque jour, le cadeau géant du centre-ville s'ouvre un peu plus. Les rôles sont donnés aux habitants pendant les lives. Viens en live pour avoir le tien !</p>`;
+  if (!days.length) h += `<div class="gday">Rien encore… reviens le 1er décembre.</div>`;
+  days.forEach((j) => {
+    const g = CADEAU_GEANT[j];
+    h += `<div class="gday"><h3>Jour ${j}${j === TODAY ? ' · aujourd\'hui' : ''}</h3><ul>`;
+    (g.cadeaux || []).forEach((c) => (h += `<li>🎁 ${esc(c)}</li>`));
+    (g.roles || []).forEach(([p, r]) => (h += `<li>👤 <b>${esc(p)}</b> devient ${esc(r)}</li>`));
+    if (!(g.roles || []).length) h += `<li>👤 Rôles du jour : donnés en live</li>`;
+    h += `</ul></div>`;
+  });
+  openModal(h);
+}
+
+function renderGrid() {
+  const g = $('#grid'); g.innerHTML = '';
+  // ordre mélangé (comme un vrai calendrier), mais toujours le même
+  const order = [7, 15, 2, 21, 11, 4, 19, 9, 1, 17, 13, 6, 23, 3, 10, 24, 5, 14, 20, 8, 16, 12, 22, 18];
+  order.forEach((j) => {
+    const c = CASES[j - 1];
+    const b = el('button', 'door clay');
+    if (c.special) b.classList.add('special');
+    if (!isOpen(j)) b.classList.add('locked');
+    if (j === TODAY && !ALL) b.classList.add('today');
+    if (save.done[j]) b.classList.add('done');
+    b.innerHTML = (c.image ? `<img class="art" src="${esc(c.image)}" alt="">` : '') +
+      `<span class="n">${j}</span><span class="e">${isOpen(j) ? c.emoji : ''}</span>` +
+      (c.special ? `<span class="lab">SORTIE DU JEU</span>` : '');
+    b.setAttribute('aria-label', `Case ${j}${isOpen(j) ? ' : ' + c.titre : ' (fermée)'}`);
+    b.onclick = () => (isOpen(j) ? playDay(c) : lockedMsg(j));
+    g.appendChild(b);
+  });
+}
+function lockedMsg(j) {
+  openModal(`<div class="mh"><h2>🔒 Case ${j}</h2><button class="x" data-close>✕</button></div>
+  <p class="how">Pas tout de suite ! Cette case s'ouvre le <b>${j} décembre</b>${j === CONFIG.sortieJeu ? ', le jour de la sortie du jeu' : ''}. Pas de triche, le Grinch surveille 👀</p>
+  <button class="big ghost" data-close>OK</button>`);
+}
+
+// =====================================================================
+//  Fenêtre + déroulement d'un jour
+// =====================================================================
+let cleanup = null;
+function openModal(html) { stopGame(); $('#box').innerHTML = html; $('#modal').classList.add('open'); }
+function closeModal() { stopGame(); $('#modal').classList.remove('open'); }
+function stopGame() { if (cleanup) { cleanup(); cleanup = null; } }
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+function playDay(c) {
+  const level = c.j >= 17 ? 3 : c.j >= 9 ? 2 : 1;
+  const G = GAMES[c.jeu];
+  openModal(`<div class="mh"><h2>${c.emoji} ${esc(c.titre)}</h2><button class="x" data-close>✕</button></div>
+    <span class="tag">Case ${c.j} · ${G.nom}${level > 1 ? ' · niveau ' + level : ''}</span>
+    ${c.special ? `<p class="how">🚀 <b>Aujourd'hui, le jeu Roblox de Saint-Tabarnouche sort !</b> Attrape les clés de la ville pour ouvrir les portes.</p>` : ''}
+    <p class="how">${G.how(level, c)}</p>
+    <div class="stage" id="stage"></div><div class="hud" id="hud"></div>
+    <button class="big alt" id="go">▶ Jouer</button>`);
+  $('#go').onclick = () => {
+    $('#go').remove();
+    cleanup = G.start($('#stage'), $('#hud'), level, c, (won) => { stopGame(); won ? win(c) : lose(c); });
+  };
+}
+function win(c) {
+  const first = !save.done[c.j];
+  save.done[c.j] = Date.now(); persist(); renderGrid();
+  confetti(c.special ? 60 : 30);
+  $('#box').innerHTML = `<div class="mh"><h2>Bravo !</h2><button class="x" data-close>✕</button></div>
+  <div class="reward"><div class="ic">${c.cadeau[0]}</div><h3>${esc(c.cadeau[1])}</h3>
+  <p class="how">${first ? 'Ajouté à ton sac.' : 'Tu l\'avais déjà, mais bravo encore !'}</p>
+  <div class="r">Nouveau rôle : <b>${esc(c.role)}</b></div></div>
+  ${c.special ? `<p class="how" style="text-align:center">🎮 Le jeu est sorti ! Va visiter la vraie ville sur Roblox ce soir.</p>` : ''}
+  <button class="big" id="seeBag">🎒 Voir ma carte de citoyen</button>
+  <button class="big ghost" data-close>Retour au calendrier</button>`;
+  $('#seeBag').onclick = showBag;
+}
+function lose(c) {
+  $('#box').innerHTML = `<div class="mh"><h2>Oups !</h2><button class="x" data-close>✕</button></div>
+  <div class="reward lost"><div class="ic">😈</div><h3>Le Grinch a gagné cette fois</h3><p class="how">Tu peux réessayer autant que tu veux.</p></div>
+  <button class="big alt" id="again">↻ Réessayer</button><button class="big ghost" data-close>Retour</button>`;
+  $('#again').onclick = () => playDay(c);
+}
+function showBag() {
+  const won = CASES.filter((c) => save.done[c.j]);
+  let h = `<div class="mh"><h2>🎒 Mon sac</h2><button class="x" data-close>✕</button></div>
+  <div class="idcard"><div class="fl">⚜️</div><div class="t">CARTE DE CITOYEN · VILLE DE SAINT-TABARNOUCHE</div>
+  <div class="nm" id="nmv">${esc(save.nom || 'Ton pseudo')}</div>
+  <input id="nm" maxlength="24" placeholder="Écris ton pseudo TikTok" value="${esc(save.nom)}">
+  <div class="roles">${won.length ? won.map((c) => `<span>${esc(c.role)}</span>`).join('') : '<span>Aucun rôle encore : ouvre une case !</span>'}</div>
+  <div style="margin-top:8px;font-size:12px;opacity:.85">${won.length} / 24 cases réussies</div></div>
+  <div class="items">${CASES.map((c) => save.done[c.j] ? `<div><b>${c.cadeau[0]}</b>${esc(c.cadeau[1])}</div>` : `<div class="no"><b>❔</b>Case ${c.j}</div>`).join('')}</div>
+  <p class="note" style="color:var(--muted)">Fais une capture de ta carte et montre-la en commentaire sur TikTok !</p>`;
+  openModal(h);
+  $('#nm').oninput = (e) => { save.nom = e.target.value.trim(); $('#nmv').textContent = save.nom || 'Ton pseudo'; persist(); };
+}
+$('#btnBag').onclick = showBag;
+
+function confetti(n) {
+  const bits = ['🎉', '❄️', '⭐', '🎁', '✨', '🎄'];
+  for (let i = 0; i < n; i++) {
+    const s = el('div', 'confetti', bits[i % bits.length]);
+    s.style.left = R(0, 100) + 'vw'; s.style.animationDelay = R(0, 0.8) + 's'; s.style.fontSize = R(16, 30) + 'px';
+    document.body.appendChild(s); setTimeout(() => s.remove(), 3200);
+  }
+}
+
+// =====================================================================
+//  LES MINI-JEUX — chacun : { nom, how(level), start(stage, hud, level, case, fin) → nettoyage }
+// =====================================================================
+function timer(hud, secs, tick, end) {
+  let t = secs; tick(t);
+  const id = setInterval(() => { t--; tick(t); if (t <= 0) { clearInterval(id); end(); } }, 1000);
+  return () => clearInterval(id);
+}
+
+const GAMES = {};
+
+// 1. Attrape les cadeaux avec le traîneau (évite le charbon)
+GAMES.attrape = {
+  nom: 'Attrape',
+  how: (l, c) => `Glisse le traîneau (doigt ou souris) pour attraper <b>${8 + l * 4}</b> ${c.special ? 'clés 🔑' : 'cadeaux'} en 30 secondes. Évite le charbon ⚫ !`,
+  start(stage, hud, l, c, fin) {
+    const cv = el('canvas', 'g'); stage.appendChild(cv);
+    const ctx = cv.getContext('2d'); const dpr = Math.min(devicePixelRatio || 1, 2);
+    let W, H; const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
+    const goal = 8 + l * 4, good = c.special ? ['🔑', '🎮', '🔑'] : c.j === 17 ? ['🍬', '🍭', '🍫'] : ['🎁', '🎁', '🧸', '⭐'];
+    let x = W / 2, got = 0, drops = [], last = 0, raf, over = false, spawn = 0;
+    const move = (e) => { const r = cv.getBoundingClientRect(); x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; };
+    cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move); cv.addEventListener('touchmove', move, { passive: true });
+    let left = 30;
+    const draw = () => { hud.innerHTML = `<span>Attrapés <b>${got}</b>/${goal}</span><span>⏱ <b>${left}</b> s</span>`; };
+    const stopT = timer(hud, 30, (t) => { left = t; draw(); }, () => end(got >= goal));
+    function end(w) { if (over) return; over = true; fin(w); }
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+      spawn -= dt;
+      if (spawn <= 0) { spawn = R(0.45, 0.85) / (1 + l * 0.15); const bad = Math.random() < 0.2 + l * 0.05; drops.push({ x: R(20, W - 20), y: -20, v: R(110, 170) * (1 + l * 0.18), e: bad ? '⚫' : good[Math.floor(Math.random() * good.length)], bad }); }
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '30px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      drops.forEach((d) => { d.y += d.v * dt; ctx.fillText(d.e, d.x, d.y); });
+      // traîneau
+      const sy = H - 34; ctx.font = '46px serif'; ctx.fillText('🛷', x, sy);
+      drops = drops.filter((d) => {
+        if (d.y > sy - 22 && d.y < sy + 10 && Math.abs(d.x - x) < 38) { if (d.bad) got = Math.max(0, got - 2); else got++; draw(); return false; }
+        return d.y < H + 30;
+      });
+      if (got >= goal) return end(true);
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+    addEventListener('resize', size);
+    return () => { over = true; cancelAnimationFrame(raf); stopT(); removeEventListener('resize', size); };
+  },
+};
+
+// 2. Mémoire (trouve les paires)
+GAMES.memoire = {
+  nom: 'Mémoire',
+  how: (l) => `Retourne les cartes deux par deux et trouve les <b>${4 + l * 2}</b> paires avant la fin du temps.`,
+  start(stage, hud, l, c, fin) {
+    const pool = shuffle(['🎄', '🎅', '⛄', '🦌', '🎁', '🔔', '🧦', '🍪', '⭐', '🕯️', '🛷', '🧣']).slice(0, 4 + l * 2);
+    const deck = shuffle([...pool, ...pool]);
+    const cols = deck.length <= 12 ? 4 : 4;
+    const wrap = el('div', 'cards'); wrap.style.gridTemplateColumns = `repeat(${cols},1fr)`; stage.appendChild(wrap);
+    let open = [], pairs = 0, lock = false, left = 40 + l * 15;
+    const draw = () => (hud.innerHTML = `<span>Paires <b>${pairs}</b>/${pool.length}</span><span>⏱ <b>${left}</b> s</span>`);
+    deck.forEach((e) => {
+      const b = el('button', 'card', '<span>❄</span>'); b.dataset.e = e;
+      b.onclick = () => {
+        if (lock || b.classList.contains('up') || b.classList.contains('ok')) return;
+        b.classList.add('up'); b.innerHTML = `<span>${e}</span>`; open.push(b);
+        if (open.length === 2) {
+          lock = true;
+          const [a, z] = open;
+          if (a.dataset.e === z.dataset.e) { setTimeout(() => { a.className = z.className = 'card ok'; open = []; lock = false; pairs++; draw(); if (pairs === pool.length) { stopT(); setTimeout(() => fin(true), 350); } }, 250); }
+          else setTimeout(() => { [a, z].forEach((k) => { k.classList.remove('up'); k.innerHTML = '<span>❄</span>'; }); open = []; lock = false; }, 700);
+        }
+      };
+      wrap.appendChild(b);
+    });
+    const stopT = timer(hud, left, (t) => { left = t; draw(); }, () => fin(false));
+    return stopT;
+  },
+};
+
+// 3. Tape le Grinch (pas les lutins !)
+GAMES.grinch = {
+  nom: 'Tape le Grinch',
+  how: (l) => `Tape le Grinch 😈 quand il sort d'un trou. <b>${10 + l * 3}</b> fois en 25 secondes. Touche pas aux lutins 🧝 !`,
+  start(stage, hud, l, c, fin) {
+    const wrap = el('div', 'holes'); stage.appendChild(wrap);
+    const holes = Array.from({ length: 9 }, () => { const b = el('button', 'hole', '<span></span>'); wrap.appendChild(b); return b; });
+    const goal = 10 + l * 3; let hits = 0, left = 25, over = false;
+    const draw = () => (hud.innerHTML = `<span>Grinch tapés <b>${hits}</b>/${goal}</span><span>⏱ <b>${left}</b> s</span>`);
+    holes.forEach((h) => (h.onpointerdown = () => {
+      if (!h.classList.contains('up')) return;
+      if (h.dataset.k === 'g') { hits++; h.querySelector('span').textContent = '💥'; } else { hits = Math.max(0, hits - 2); h.querySelector('span').textContent = '😢'; }
+      h.dataset.k = ''; setTimeout(() => h.classList.remove('up'), 150); draw();
+      if (hits >= goal) end(true);
+    }));
+    let to;
+    const pop = () => {
+      const free = holes.filter((h) => !h.classList.contains('up')); if (!free.length || over) return;
+      const h = free[Math.floor(Math.random() * free.length)]; const elf = Math.random() < 0.22;
+      h.dataset.k = elf ? 'e' : 'g'; h.querySelector('span').textContent = elf ? '🧝' : '😈'; h.classList.add('up');
+      setTimeout(() => { h.classList.remove('up'); h.dataset.k = ''; }, (900 - l * 120));
+      to = setTimeout(pop, R(380, 700) - l * 60);
+    };
+    pop();
+    const stopT = timer(hud, 25, (t) => { left = t; draw(); }, () => end(hits >= goal));
+    function end(w) { if (over) return; over = true; fin(w); }
+    return () => { over = true; clearTimeout(to); stopT(); };
+  },
+};
+
+// 4. Mots mêlés (remets les lettres dans l'ordre)
+const MOTS = [['TUQUE', 'On la met sur la tête'], ['SAPIN', 'Quelqu\'un l\'a volé…'], ['FLOCON', 'Il tombe du ciel'], ['MITAINE', 'Pour les mains'], ['TOURTIERE', 'Au menu du réveillon'], ['TRAINEAU', 'Tiré par des rennes'], ['GUIRLANDE', 'Ça brille sur le sapin'], ['REVEILLON', 'Le party du 24 au soir'], ['PATINOIRE', 'On y joue au hockey'], ['LUTIN', 'Il travaille à l\'usine'], ['BOUGIE', 'Ça éclaire la table'], ['CADEAU', 'Sous le sapin'], ['RENNE', 'Il a un nez rouge (parfois)'], ['CHATEAU', 'En glace, sur la montagne'], ['DENEIGEUSE', 'Elle passe la nuit'], ['FOULARD', 'Autour du cou']];
+GAMES.mots = {
+  nom: 'Mots mêlés',
+  how: (l) => `Tape les lettres dans le bon ordre pour retrouver le mot. Trouve <b>${2 + l}</b> mots. Pas d'accents !`,
+  start(stage, hud, l, c, fin) {
+    const need = 2 + l; let found = 0, left = 60 + l * 20;
+    const pool = shuffle(MOTS.filter(([w]) => (l === 1 ? w.length <= 7 : l === 2 ? w.length <= 9 : true)));
+    const draw = () => (hud.innerHTML = `<span>Mots <b>${found}</b>/${need}</span><span>⏱ <b>${left}</b> s</span>`);
+    function next() {
+      stage.innerHTML = '';
+      const [word, hint] = pool[found % pool.length];
+      let letters; do { letters = shuffle(word.split('')); } while (letters.join('') === word);
+      const ans = el('div', 'answer'); const tiles = el('div', 'tiles'); const h = el('div', 'hint', '💡 ' + hint);
+      stage.append(ans, tiles, h);
+      let typed = [];
+      const slots = word.split('').map(() => { const s = el('span'); ans.appendChild(s); return s; });
+      letters.forEach((ch) => {
+        const t = el('button', 'tile', ch);
+        t.onclick = () => {
+          if (t.classList.contains('used')) return;
+          t.classList.add('used'); slots[typed.length].textContent = ch; typed.push(t);
+          if (typed.length === word.length) {
+            if (typed.map((k) => k.textContent).join('') === word) { found++; draw(); if (found >= need) { stopT(); setTimeout(() => fin(true), 300); } else setTimeout(next, 450); }
+            else { ans.style.animation = 'wob .3s 2'; setTimeout(() => { ans.style.animation = ''; typed.forEach((k) => k.classList.remove('used')); typed = []; slots.forEach((s) => (s.textContent = '')); }, 500); }
+          }
+        };
+        tiles.appendChild(t);
+      });
+      const undo = el('button', 'tile', '⌫'); undo.style.background = 'var(--red)';
+      undo.onclick = () => { const k = typed.pop(); if (k) { k.classList.remove('used'); slots[typed.length].textContent = ''; } };
+      tiles.appendChild(undo);
+    }
+    next();
+    const stopT = timer(hud, left, (t) => { left = t; draw(); }, () => fin(false));
+    return stopT;
+  },
+};
+
+// 5. Les boules du sapin (répète la séquence)
+GAMES.boules = {
+  nom: 'Les boules',
+  how: (l) => `Regarde les boules s'allumer, puis répète la séquence. Réussis une séquence de <b>${3 + l * 2}</b>.`,
+  start(stage, hud, l, c, fin) {
+    const cols = ['#e0343b', '#2f9b5a', '#ffd23f', '#1f56b8'];
+    const wrap = el('div', 'orn'); stage.appendChild(wrap);
+    const btns = cols.map((col) => { const b = el('button'); b.style.background = col; wrap.appendChild(b); return b; });
+    const target = 3 + l * 2; const seq = []; let pos = 0, busy = true, dead = false; const tos = [];
+    const flash = (i, ms = 380) => { btns[i].classList.add('lit'); tos.push(setTimeout(() => btns[i].classList.remove('lit'), ms)); };
+    const draw = () => (hud.innerHTML = `<span>Séquence <b>${seq.length}</b>/${target}</span><span>${busy ? '👀 Regarde…' : '👆 À toi !'}</span>`);
+    function round() {
+      seq.push(Math.floor(Math.random() * 4)); pos = 0; busy = true; draw();
+      const sp = Math.max(320, 620 - l * 80);
+      seq.forEach((k, i) => tos.push(setTimeout(() => flash(k, sp * 0.65), 500 + i * sp)));
+      tos.push(setTimeout(() => { busy = false; draw(); }, 500 + seq.length * sp));
+    }
+    btns.forEach((b, i) => (b.onpointerdown = () => {
+      if (busy || dead) return; flash(i, 200);
+      if (i !== seq[pos]) { dead = true; return tos.push(setTimeout(() => fin(false), 300)); }
+      pos++;
+      if (pos === seq.length) { busy = true; if (seq.length >= target) tos.push(setTimeout(() => fin(true), 300)); else tos.push(setTimeout(round, 600)); }
+    }));
+    round();
+    return () => { dead = true; tos.forEach(clearTimeout); };
+  },
+};
+
+// 6. Où est caché le sapin? (bonneteau)
+GAMES.sapin = {
+  nom: 'Bonneteau',
+  how: (l) => `Le Grinch cache le sapin 🎄 sous une boîte et les mélange. Suis-le des yeux ! Trouve-le <b>${l}</b> fois de suite.`,
+  start(stage, hud, l, c, fin) {
+    stage.innerHTML = ''; const area = el('div', 'cups'); stage.appendChild(area);
+    const pos = [6, 36, 66]; // en %
+    const tree = el('div', 'under', '🎄'); area.appendChild(tree);
+    const cups = [0, 1, 2].map((i) => { const b = el('button', 'cup', '🎁'); b.style.left = pos[i] + '%'; area.appendChild(b); return b; });
+    let slot = [0, 1, 2]; // slot[cupIndex] = position
+    let hide = 1, wins = 0, busy = true, over = false; const tos = [];
+    const later = (f, ms) => tos.push(setTimeout(f, ms));
+    const draw = (m) => (hud.innerHTML = `<span>Trouvé <b>${wins}</b>/${l}</span><span>${m}</span>`);
+    function round() {
+      busy = true; hide = Math.floor(Math.random() * 3); tree.style.left = pos[slot[hide]] + '%'; tree.style.opacity = 1;
+      cups.forEach((k) => k.classList.add('lift')); draw('👀 Le sapin est là…');
+      later(() => { cups.forEach((k) => k.classList.remove('lift')); later(() => { tree.style.opacity = 0; mix(6 + l * 3); }, 450); }, 1100);
+    }
+    function mix(n) {
+      if (n === 0) { busy = false; draw('👆 Il est où?'); return; }
+      const a = Math.floor(Math.random() * 3); let b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+      [slot[a], slot[b]] = [slot[b], slot[a]];
+      cups.forEach((k, i) => (k.style.transitionDuration = Math.max(0.16, 0.36 - l * 0.06) + 's', k.style.left = pos[slot[i]] + '%'));
+      later(() => mix(n - 1), Math.max(190, 380 - l * 60));
+    }
+    cups.forEach((k, i) => (k.onclick = () => {
+      if (busy || over) return; busy = true;
+      tree.style.transition = 'none'; tree.style.left = pos[slot[hide]] + '%'; tree.style.opacity = 1;
+      cups[hide].classList.add('lift'); if (i !== hide) k.classList.add('lift');
+      if (i === hide) { wins++; draw('🎉 Bravo !'); later(() => (wins >= l ? (over = true, fin(true)) : (cups.forEach((z) => z.classList.remove('lift')), later(() => { tree.style.transition = ''; round(); }, 500))), 900); }
+      else { draw('😈 Raté !'); over = true; later(() => fin(false), 1000); }
+    }));
+    round();
+    return () => { over = true; tos.forEach(clearTimeout); };
+  },
+};
+
+// 7. Tempête de flocons (tape les flocons, pas les boules de neige sales)
+GAMES.flocons = {
+  nom: 'Flocons',
+  how: (l) => `Tape <b>${14 + l * 4}</b> flocons ❄️ avant qu'ils touchent le sol. 20 secondes !`,
+  start(stage, hud, l, c, fin) {
+    stage.style.height = '320px';
+    const goal = 14 + l * 4; let got = 0, left = 20, over = false; const live = [];
+    const draw = () => (hud.innerHTML = `<span>Flocons <b>${got}</b>/${goal}</span><span>⏱ <b>${left}</b> s</span>`);
+    let raf, last = 0, sp = 0;
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; sp -= dt;
+      if (sp <= 0) {
+        sp = R(0.25, 0.5) / (1 + l * 0.2);
+        const f = el('button', 'flake', '❄️'); const H = stage.clientHeight;
+        f.style.left = R(2, 86) + '%'; f._y = -40; f._v = R(70, 120) * (1 + l * 0.2); f._w = R(0, 6); f._x = parseFloat(f.style.left); f._H = H;
+        f.onpointerdown = () => { if (over) return; got++; draw(); f.textContent = '✨'; f.onpointerdown = null; setTimeout(() => f.remove(), 150); if (got >= goal) end(true); };
+        stage.appendChild(f); live.push(f);
+      }
+      for (let i = live.length - 1; i >= 0; i--) { const f = live[i]; f._y += f._v * dt; f._w += dt * 2; f.style.transform = `translate(${Math.sin(f._w) * 14}px,${f._y}px)`; if (f._y > f._H) { f.remove(); live.splice(i, 1); } }
+      if (!over) raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+    const stopT = timer(hud, 20, (t) => { left = t; draw(); }, () => end(got >= goal));
+    function end(w) { if (over) return; over = true; fin(w); }
+    return () => { over = true; cancelAnimationFrame(raf); stopT(); };
+  },
+};
+
+// 8. Quiz de Saint-Tabarnouche — [question, [réponses], index de la bonne]
+const QUIZ = [
+  ['Quand sort le jeu Roblox de Saint-Tabarnouche?', ['Le 19 décembre', 'Le 25 décembre', 'Le 1er janvier'], 0],
+  ['Comment s\'appelle la rue principale de la ville?', ['La rue du Grinch', '« La rue principale »', 'La rue des Lutins'], 1],
+  ['Qu\'est-ce qu\'on peut visiter loin à l\'est de la ville?', ['Un désert', 'La Lune', 'Une pyramide'], 1],
+  ['En quoi est fait le château sur la montagne?', ['En chocolat', 'En glace', 'En carton'], 1],
+  ['Qui a bâti Saint-Tabarnouche?', ['Les abonnés TikTok', 'Le Grinch', 'Personne'], 0],
+  ['Qu\'est-ce qui a été volé dans la ville?', ['La patinoire', 'Le sapin', 'La Lune'], 1],
+  ['Qu\'est-ce qu\'on fabrique à l\'usine du père Noël?', ['Des cadeaux', 'Des voitures', 'Des fusées'], 0],
+  ['Quel plat québécois mange-t-on au réveillon?', ['La tourtière', 'Les sushis', 'Le taco'], 0],
+  ['Qu\'est-ce qui coule de la fontaine au centre-ville?', ['Du sirop d\'érable', 'Du macaroni', 'De la lave'], 1],
+  ['Qu\'est-ce qu\'il y a sur la montagne à côté du volcan?', ['Une piste de ski', 'Un aéroport', 'Une plage'], 0],
+  ['Comment on dit « bonnet » au Québec?', ['Une casquette', 'Une tuque', 'Un béret'], 1],
+  ['Qui donne les cadeaux le 24 au soir?', ['Le père Noël', 'Le Grinch', 'Le maire'], 0],
+];
+GAMES.quiz = {
+  nom: 'Quiz',
+  how: (l) => `Réponds à <b>${3 + l}</b> questions sur la ville. Il faut au moins <b>${2 + l}</b> bonnes réponses.`,
+  start(stage, hud, l, c, fin) {
+    const qs2 = shuffle(QUIZ.slice()).slice(0, 3 + l); let i = 0, ok = 0, over = false; const tos = [];
+    const draw = () => (hud.innerHTML = `<span>Question <b>${Math.min(i + 1, qs2.length)}</b>/${qs2.length}</span><span>Bonnes <b>${ok}</b></span>`);
+    function show() {
+      draw(); const [q, ans, good] = qs2[i];
+      const box = el('div', 'qz', `<p>${esc(q)}</p>`); stage.innerHTML = ''; stage.appendChild(box);
+      const order = shuffle(ans.map((a, k) => k));
+      order.forEach((k) => {
+        const b = el('button', '', esc(ans[k]));
+        b.onclick = () => {
+          if (over || box.dataset.done) return; box.dataset.done = 1;
+          if (k === good) { ok++; b.classList.add('good'); } else { b.classList.add('bad'); box.querySelectorAll('button')[order.indexOf(good)].classList.add('good'); }
+          draw();
+          tos.push(setTimeout(() => { i++; if (i < qs2.length) show(); else { over = true; fin(ok >= 2 + l); } }, 900));
+        };
+        box.appendChild(b);
+      });
+    }
+    show();
+    return () => { over = true; tos.forEach(clearTimeout); };
+  },
+};
+
+// =====================================================================
+//  Neige qui tombe derrière la page
+// =====================================================================
+(function snow() {
+  const cv = $('#snow'), ctx = cv.getContext('2d'); let W, H; const P = [];
+  const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; size(); addEventListener('resize', size);
+  for (let i = 0; i < 70; i++) P.push({ x: Math.random() * W, y: Math.random() * H, r: R(1.5, 4), v: R(20, 50), w: R(0, 6) });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let last = 0;
+  (function f(ts) {
+    const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; ctx.clearRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.85)';
+    P.forEach((p) => { p.y += p.v * dt; p.w += dt; if (p.y > H + 5) { p.y = -5; p.x = Math.random() * W; } ctx.beginPath(); ctx.arc(p.x + Math.sin(p.w) * 10, p.y, p.r, 0, 7); ctx.fill(); });
+    requestAnimationFrame(f);
+  })(0);
+})();
+
+renderCountdown(); renderGiant(); renderGrid();
+</script>
+</body>
+</html>
