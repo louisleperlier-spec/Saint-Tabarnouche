@@ -347,7 +347,7 @@ function skyAt(t, lookAt) {
     skyU.bot.value.copy(bg); if (L < 0.3) skyU.top.value.copy(bg).multiplyScalar(0.45); else skyU.top.value.copy(bg).lerp(_ca.setHex(0x5f7fc0), 0.5);
     night = clamp((0.62 - L) / 0.4); skyU.sunA.value = 0;
   } else {
-    const f = ((t / CLAY.cycle) + 0.12) % 1; const [a, b, k] = palMix(f);
+    const f = ((t / CLAY.cycle) + (CLAY.t0 ?? 0.12)) % 1; const [a, b, k] = palMix(f);
     mixC(skyU.top.value, a.top, b.top, k); mixC(skyU.bot.value, a.bot, b.bot, k);
     scene.background.copy(skyU.bot.value); scene.fog.color.copy(skyU.bot.value);
     if (hemiL) { mixC(hemiL.color, a.hs, b.hs, k); mixC(hemiL.groundColor, a.hg, b.hg, k); hemiL.intensity = lerp(a.hi, b.hi, k); }
