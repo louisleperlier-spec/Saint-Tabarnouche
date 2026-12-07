@@ -129,6 +129,7 @@ PLACES.push({ id: 'chateau', e: '🏰', n: 'Le château de glace', d: "Un châte
 SHORT.chateau = 'Château de glace';
 PLACES.push({ id: 'noel', e: '🎁', n: "L'usine de cadeaux du Père Noël", d: "L'usine où on emballe les cadeaux de Noël de Saint-Tabarnouche. Propriétaires : Ilyan (Ilyan.ilychained), Mikael.jon et Lyamlp6.", x: 62, z: 215, f: -30, j: 16, yaw: Math.PI });
 SHORT.noel = 'Usine du Père Noël';
+PLACES.push(...NOEL.places); Object.assign(SHORT, NOEL.short);
 PLACES.forEach((p) => { p.s = SHORT[p.id] || p.n; });
 const PL_MAPZ = { interieur: -93, lune: -88, station: -78 };
 const PL_MAPX = { lune: 146, station: 146 };
@@ -232,6 +233,7 @@ scene.traverse((o) => {
   const c = [_b.min.x, _b.min.z, _b.max.x, _b.max.z, _b.max.y]; colliders.push(c);
   for (let i = Math.floor(c[0] / CELL); i <= Math.floor(c[2] / CELL); i++) for (let k = Math.floor(c[1] / CELL); k <= Math.floor(c[3] / CELL); k++) { const key = i + ',' + k; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(c); }
 });
+for (const c of NOEL.coll) { colliders.push(c); for (let i = Math.floor(c[0] / CELL); i <= Math.floor(c[2] / CELL); i++) for (let k = Math.floor(c[1] / CELL); k <= Math.floor(c[3] / CELL); k++) { const key = i + ',' + k; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(c); } }
 const R = 0.42;
 function collide(p) {
   const key = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL);
@@ -311,14 +313,14 @@ function goResident(r) {
 
 // ---------- carte (mini + plein écran) ----------
 const mm = $('#mm'), mctx = mm.getContext('2d');
-const BOUND = { x0: -92, x1: 148, z0: -96, z1: 262 };
+const BOUND = { x0: -192, x1: 148, z0: -96, z1: 262 };
 function drawMap(ctx, W, H, big) {
   const s = Math.min(W / (BOUND.x1 - BOUND.x0), H / (BOUND.z1 - BOUND.z0));
   const ox = (W - (BOUND.x1 - BOUND.x0) * s) / 2, oz = (H - (BOUND.z1 - BOUND.z0) * s) / 2;
   const P = (x, z) => [ox + (x - BOUND.x0) * s, oz + (z - BOUND.z0) * s];
   ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#eef2f7'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#c9b293';
-  for (const [x, z, w, d] of [[0, 6, 5, 30], [-14, 4, 30, 4.5], [15, -1, 26, 4.5], [0, 21, 5, 18], [-1, 47, 32, 4], [58, -9.5, 50, 4.5]]) { const [a, b] = P(x - w / 2, z - d / 2); ctx.fillRect(a, b, w * s, d * s); }
+  for (const [x, z, w, d] of [[0, 6, 5, 30], [-14, 4, 30, 4.5], [15, -1, 26, 4.5], [0, 21, 5, 18], [-1, 47, 32, 4], [58, -9.5, 50, 4.5], ...NOEL.roads]) { const [a, b] = P(x - w / 2, z - d / 2); ctx.fillRect(a, b, w * s, d * s); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const placed = [];
   for (const p of PLACES) { const [a, b] = P(PL_MAPX[p.id] ?? p.x, PL_MAPZ[p.id] ?? p.z); ctx.font = `${big ? 22 : 11}px "Noto Color Emoji", sans-serif`; ctx.fillText(p.e, a, b);
     if (big) { ctx.font = '800 10px Nunito, sans-serif'; const w = ctx.measureText(p.s).width + 4, r = [a - w / 2, b + 11, a + w / 2, b + 23];
@@ -522,7 +524,7 @@ function frame() {
     if (nd < 9 && near) { if (cardPlace !== near.id && (performance.now() > cardPinned || !cardPlace)) showCard(near); }
     else if (cardPlace && performance.now() > cardPinned) hideCard();
   }
-  live25Update(t); chateauUpdate(t); usineUpdate(t);
+  live25Update(t); chateauUpdate(t); usineUpdate(t); noelUpdate(t);
   espaceUpdate(t);
   clayUpdate(t);
   renderer.render(scene, camera);
@@ -531,6 +533,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 yaw = 0; me.rotation.y = Math.PI;
+NOEL.finish();
 window.READY = true; window.__go = (q) => { const n = norm(q); const p = PLACES.find((x) => norm(x.n).includes(n) || norm(x.s).includes(n)); if (p) { goPlace(p.id); showCard(p); } }; window.__dbg = () => ({ camSm, dist, x: me.position.x, z: me.position.z });
 $('#loading').remove();
 requestAnimationFrame(frame);
