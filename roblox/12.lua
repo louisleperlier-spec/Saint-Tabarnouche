@@ -33,7 +33,7 @@ local rf = Instance.new("RemoteFunction"); rf.Name = "CadeauGratuit"; rf.Parent 
 local cad = Instance.new("Script"); cad.Name = "STCadeauH"
 cad.Source = [==[
 local R = game:GetService("ReplicatedStorage"):WaitForChild("STRemotes")
-local ATTENTE, MONTANT = 15 * 60, 500
+local ATTENTE, MONTANT = 60, 500
 R:WaitForChild("CadeauGratuit").OnServerInvoke = function(j)
 	local prochain = j:GetAttribute("ProchainCadeau") or 0
 	if os.time() < prochain then return false, prochain end
@@ -59,6 +59,29 @@ R:WaitForChild("ChoisirEmploi").OnServerEvent:Connect(function(j, b)
 end)
 ]==]
 se.Parent = SSS
+-- leaderstats (Pièces, Métier, Niveau) copiés des vraies valeurs du jeu
+local vl = SSS:FindFirstChild("STLeaderstatsI"); if vl then vl:Destroy() end
+local ls = Instance.new("Script"); ls.Name = "STLeaderstatsI"
+ls.Source = [==[
+local Players = game:GetService("Players")
+local function suivre(j)
+	local f = j:FindFirstChild("leaderstats") or Instance.new("Folder"); f.Name = "leaderstats"; f.Parent = j
+	local function val(classe, nom) local v = f:FindFirstChild(nom) or Instance.new(classe); v.Name = nom; v.Parent = f; return v end
+	local pieces, metier, niveau = val("IntValue", "Pièces"), val("StringValue", "Métier"), val("IntValue", "Niveau")
+	local function maj()
+		local p = j:GetAttribute("Pieces") or 0
+		pieces.Value = p
+		local e = j:GetAttribute("Emploi") or ""
+		metier.Value = e ~= "" and e or (j:GetAttribute("Role") or "Citoyen")
+		niveau.Value = 1 + math.floor(math.sqrt(p / 120))
+	end
+	j.AttributeChanged:Connect(maj); maj()
+end
+Players.PlayerAdded:Connect(suivre)
+for _, j in ipairs(Players:GetPlayers()) do suivre(j) end
+]==]
+ls.Parent = SSS
+for _, g in ipairs(game:GetService("StarterGui"):GetChildren()) do if g:IsA("ScreenGui") then g:Destroy() end end
 
 -- 3) SAPINS PLUS BEAUX + BOUTIQUE CHANDAILS BLEUS (3D)
 local MAT = Enum.Material
@@ -151,8 +174,15 @@ for _, p in ipairs(workspace:GetDescendants()) do
 	end
 end
 local function libre(cx, cz, r) for _, b in ipairs(boites) do if b[2] > cx - r and b[1] < cx + r and b[4] > cz - r and b[3] < cz + r then return false end end return true end
+local LOBBY = workspace:FindFirstChild("LobbyChalet")
 local place
-do
+if LOBBY then
+	-- on remplace l'ancien coin « BOUTIQUE & PULLS » du lobby (mur droit)
+	local ANC = { BoutiquePulls = true, VitrineBoutique = true, Socle = true, Jambes = true, Pull = true, Tete = true, Spot = true, CaisseBoutique = true }
+	for _, o in ipairs(LOBBY:GetChildren()) do if o:IsA("BasePart") and ANC[o.Name] and o.Position.X > 14 then o:Destroy() end end
+	local vieuxB = LOBBY:FindFirstChild("PackI_Boutique"); if vieuxB then vieuxB:Destroy() end
+	place = Vector3.new(30, 599.6, 0)
+else
 	local cases = {}
 	for x = -300, 300, 8 do for z = -300, 300, 8 do table.insert(cases, { x, z, x * x + z * z }) end end
 	table.sort(cases, function(a, b) return a[3] < b[3] end)
@@ -160,10 +190,11 @@ do
 end
 local nomBoutique = "Boutique Chandails"
 if place then
-	local B = Instance.new("Model"); B.Name = "PackI_Boutique"; B.Parent = V
+	local B = Instance.new("Model"); B.Name = "PackI_Boutique"; B.Parent = LOBBY or V
 	local b = CFrame.lookAt(place, Vector3.new(0, place.Y, 0))
 	local function L(x, y, z) return b * CFrame.new(x, y, z) end
 	local w, d, h = 46, 36, 17
+	if LOBBY then w, d, h = 56, 30, 17 end
 	local BOIS, BOISF, PLANCHER = rgb(150, 95, 55), rgb(95, 58, 30), rgb(165, 110, 65)
 	local BLEUS = { rgb(110, 175, 230), rgb(90, 155, 215), rgb(130, 190, 240), rgb(75, 135, 200) }
 	P(B, "Plancher", Vector3.new(w, 1, d), L(0, 0.5, 0), PLANCHER, MAT.WoodPlanks)
@@ -179,10 +210,30 @@ if place then
 			end
 		end
 	end
+	local fz = -d / 2
+	if LOBBY then
+		-- dans le lobby : mur du fond et côtés en planches, grande entrée ouverte avec poutre
+		P(B, "MurFond", Vector3.new(w, h + 2, 0.6), L(0, 1 + (h + 2) / 2, d / 2 - 0.5), BOIS, MAT.WoodPlanks)
+		for s = -1, 1, 2 do
+			P(B, "MurCote", Vector3.new(0.6, h + 2, d), L(s * (w / 2 - 0.3), 1 + (h + 2) / 2, 0), BOIS, MAT.WoodPlanks)
+			P(B, "PilierEntree", Vector3.new(2.2, h + 2, 2.2), L(s * (w / 2 - 1.1), 1 + (h + 2) / 2, fz), BOISF, MAT.Wood)
+			for y = 3, h, 3 do D(B, "Planche", Vector3.new(0.3, 0.25, d - 1), L(s * (w / 2 - 0.65), y, 0), BOISF, MAT.Wood) end
+		end
+		for y = 3, h, 3 do D(B, "Planche", Vector3.new(w - 1, 0.25, 0.3), L(0, y, d / 2 - 0.85), BOISF, MAT.Wood) end
+		P(B, "PoutreEntree", Vector3.new(w, 2, 2.2), L(0, h + 1, fz), BOISF, MAT.Wood)
+		for k = -2, 2 do D(B, "Poutre", Vector3.new(1.4, 1.4, d), L(k * 11, h + 0.5, 0), BOISF, MAT.Wood) end
+		-- guirlande de sapin avec rubans rouges sur la poutre d'entrée
+		for k = 0, 27 do
+			local x = -w / 2 + 1 + k * (w - 2) / 27
+			local yy = h - 0.4 - math.sin(k / 27 * math.pi * 3) ^ 2 * 1.2
+			D(B, "Sapinage", Vector3.new(1.4, 1, 1), L(x, yy, fz - 1.2) * CFrame.Angles(0, k, 0.4), rgb(30, 100, 55), MAT.Grass)
+			if k % 3 == 0 then D(B, "Ampoule", Vector3.new(0.4, 0.4, 0.4), L(x, yy - 0.6, fz - 1.6), CHAUD, MAT.Neon, BALL) end
+			if k % 9 == 4 then D(B, "Ruban", Vector3.new(1.4, 1.2, 0.3), L(x, yy + 0.2, fz - 1.75), rgb(200, 25, 35), MAT.Fabric) end
+		end
+	else
 	mur(L(0, 0, d / 2), w, h, nil)
 	for s = -1, 1, 2 do mur(L(s * w / 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), d, h, nil) end
 	-- façade : 2 grandes vitrines + porte au centre
-	local fz = -d / 2
 	for s = -1, 1, 2 do
 		local cx = s * (w / 4 + 2.5)
 		P(B, "Allege", Vector3.new(w / 2 - 9, 3, 1.5), L(cx, 2.5, fz), BOIS, MAT.Wood)
@@ -205,6 +256,7 @@ if place then
 	P(B, "Plafond", Vector3.new(w, 0.6, d), L(0, h + 1.2, 0), BOISF, MAT.WoodPlanks)
 	for k = -2, 2 do D(B, "Poutre", Vector3.new(1.4, 1.4, d), L(k * 9, h - 0.5, 0), BOISF, MAT.Wood) end
 	for s = -1, 1, 2 do for k = 0, 9 do local g = D(B, "Glacon", Vector3.new(0.35, 1 + (k % 3) * 0.6, 0.35), L(-w / 2 + 2 + k * (w - 4) / 9, h - 0.2, s * (d / 2 + 4.5)), rgb(200, 235, 255), MAT.Glass); g.Transparency = 0.3 end end
+	end
 	-- ENSEIGNE LUMINEUSE AVEC AMPOULES (dehors au-dessus de la porte + dedans)
 	local function marquise(cf, lw, lh)
 		local e = P(B, "Enseigne", Vector3.new(lw, lh, 0.6), cf, rgb(20, 40, 80), MAT.SmoothPlastic)
@@ -253,9 +305,9 @@ if place then
 	for k = 0, 6 do chandail(L(gx + 0.6, 7.2, -13 + k * 2.3) * CFrame.Angles(0, -math.pi / 2, 0), BLEUS[k % 4 + 1], 0.85) end
 	for t = 0, 2 do
 		local y = 3 + t * 3.2
-		P(B, "Tablette", Vector3.new(2.6, 0.3, 14), L(gx, y, 9), BOISF, MAT.Wood)
+		P(B, "Tablette", Vector3.new(2.6, 0.3, 13), L(gx, y, d / 2 - 7.5), BOISF, MAT.Wood)
 		for k = 0, 3 do
-			if t == 2 then tuque(L(gx, y + 0.15, 3.5 + k * 3.6)) else pile(L(gx, y + 0.15, 3.5 + k * 3.6) * CFrame.Angles(0, -math.pi / 2, 0), BLEUS[(k + t) % 4 + 1], 3) end
+			if t == 2 then tuque(L(gx, y + 0.15, d / 2 - 12.5 + k * 3.3)) else pile(L(gx, y + 0.15, d / 2 - 12.5 + k * 3.3) * CFrame.Angles(0, -math.pi / 2, 0), BLEUS[(k + t) % 4 + 1], 3) end
 		end
 	end
 	-- présentoirs vitrés au centre
@@ -277,6 +329,8 @@ if place then
 local pp = script.Parent:WaitForChild("Essayer")
 pp.Triggered:Connect(function(j)
 	j:SetAttribute("Pull", "PullBleu")
+	local son = Instance.new("Sound"); son.SoundId = "rbxasset://sounds/electronicpingshort.wav"; son.Volume = 0.6; son.Parent = script.Parent; son:Play()
+	game:GetService("Debris"):AddItem(son, 3)
 	local perso = j.Character
 	local bc = perso and perso:FindFirstChildOfClass("BodyColors")
 	local c = Color3.fromRGB(90, 200, 245)
@@ -293,7 +347,10 @@ end)
 	local cx = w / 2 - 6
 	P(B, "Comptoir", Vector3.new(4, 3.6, 14), L(cx, 2.8, 6), BOIS, MAT.Wood)
 	D(B, "DessusComptoir", Vector3.new(4.4, 0.3, 14.4), L(cx, 4.75, 6), rgb(235, 225, 205), MAT.Marble)
-	D(B, "Caisse", Vector3.new(1.6, 1.2, 1.6), L(cx, 5.5, 9), rgb(40, 42, 48), MAT.Metal)
+	local caisse = P(LOBBY or B, "CaisseBoutique", Vector3.new(1.6, 1.2, 1.6), L(cx, 5.5, 9), rgb(40, 42, 48), MAT.Metal)
+	local ppc = Instance.new("ProximityPrompt"); ppc.Name = "OuvrirBoutique"; ppc.ActionText = "Ouvrir la boutique"; ppc.ObjectText = "Boutique Chandails Bleus"; ppc.KeyboardKeyCode = Enum.KeyCode.E; ppc.Parent = caisse
+	-- guirlande le long du comptoir
+	for k = 0, 9 do D(B, "Ampoule", Vector3.new(0.4, 0.4, 0.4), L(cx - 2.25, 4.3 - (k % 2) * 0.3, -0.5 + k * 1.4), BOULES[k % 4 + 1], MAT.Neon, BALL) end
 	D(B, "EcranCaisse", Vector3.new(0.1, 0.8, 1.2), L(cx - 0.6, 6.4, 9) * CFrame.Angles(0, 0, -0.3), rgb(120, 220, 160), MAT.Neon)
 	D(B, "Sac", Vector3.new(1.2, 1.5, 0.6), L(cx, 5.6, 4), rgb(110, 175, 230), MAT.Fabric)
 	for k = 0, 3 do D(B, "BasDeNoel", Vector3.new(0.9, 1.6, 0.4), L(cx - 2.1, 3.4, 1 + k * 3), k % 2 == 0 and rgb(200, 30, 40) or BLANC, MAT.Fabric) end
@@ -395,12 +452,16 @@ local function txt(parent, t, props)
 	return l
 end
 local function format(n) local s = tostring(math.floor(n)); return (s:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")) end
+local reglages = { neige = true, carte = true, sons = true, musique = true, qualite = true }
+local clic = Instance.new("Sound"); clic.SoundId = "rbxasset://sounds/electronicpingshort.wav"; clic.Volume = 0.25; clic.PlaybackSpeed = 1.6; clic.Parent = game:GetService("SoundService")
 -- bouton qui rebondit
 local function bouton(parent, t, coul, props)
 	local c = COULEURS[coul] or COULEURS.vert
 	local b = cree("TextButton", { Text = t, Font = POLICE, TextScaled = true, TextColor3 = BLANC, BackgroundColor3 = BLANC, AutoButtonColor = false, TextStrokeTransparency = 0.5 }, parent)
 	cree("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 8 }, b)
 	coins(b, 12); grad(b, c[1], c[2], 90); bord(b, BLANC, 2)
+	cree("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, b)
+	b.Activated:Connect(function() if reglages.sons then clic:Play() end end)
 	local sc = cree("UIScale", { Scale = 1 }, b)
 	local function va(x, d) TS:Create(sc, TweenInfo.new(d or 0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = x }):Play() end
 	b.MouseEnter:Connect(function() va(1.06) end); b.MouseLeave:Connect(function() va(1) end)
@@ -738,21 +799,27 @@ PAGES.Emplois = { "💼 CHOISIS TON MÉTIER", "vert", "bleu", function()
 		end)
 	end
 end }
-local reglages = { neige = true, carte = true }
+local function appliquer()
+	for _, o in ipairs(workspace:GetChildren()) do
+		local e = o:IsA("BasePart") and o:FindFirstChildOfClass("ParticleEmitter")
+		if e and o.Size.X == 100 then e.Enabled = reglages.neige end
+	end
+	for _, son in ipairs(game:GetDescendants()) do
+		local ok, estMusique = pcall(function() return son:IsA("Sound") and son.Looped end)
+		if ok and estMusique then
+			if son:GetAttribute("VolumeOrig") == nil then son:SetAttribute("VolumeOrig", son.Volume) end
+			son.Volume = reglages.musique and son:GetAttribute("VolumeOrig") or 0
+		end
+	end
+	local Lt = game:GetService("Lighting")
+	Lt.GlobalShadows = reglages.qualite
+	for _, e in ipairs(Lt:GetChildren()) do if e:IsA("PostEffect") then e.Enabled = reglages.qualite end end
+end
 PAGES.Options = { "⚙️ OPTIONS", "mauve", "bleu", function()
 	liste()
-	for i, r in ipairs({ { "neige", "❄️ Neige qui tombe" }, { "carte", "🗺️ Mini-carte" } }) do
-		local b = bouton(contenu, r[2] .. " : " .. (reglages[r[1]] and "OUI" or "NON"), reglages[r[1]] and "vert" or "rouge", { Size = UDim2.new(1, 0, 0, 46), LayoutOrder = i })
-		b.Activated:Connect(function()
-			reglages[r[1]] = not reglages[r[1]]
-			if r[1] == "neige" then
-				for _, o in ipairs(workspace:GetChildren()) do
-					local e = o:IsA("BasePart") and o:FindFirstChildOfClass("ParticleEmitter")
-					if e and o.Size.X == 100 then e.Enabled = reglages.neige end
-				end
-			end
-			ouvrir("Options")
-		end)
+	for i, r in ipairs({ { "musique", "🎵 Musique" }, { "sons", "🔊 Sons des boutons" }, { "neige", "❄️ Neige qui tombe" }, { "qualite", "✨ Qualité graphique (OFF = plus rapide)" }, { "carte", "🗺️ Mini-carte" } }) do
+		local b = bouton(contenu, r[2] .. " : " .. (reglages[r[1]] and "ON" or "OFF"), reglages[r[1]] and "vert" or "rouge", { Size = UDim2.new(1, 0, 0, 46), LayoutOrder = i })
+		b.Activated:Connect(function() reglages[r[1]] = not reglages[r[1]]; appliquer(); ouvrir("Options") end)
 	end
 end }
 PAGES.Carte = { "🗺️ CARTE DE SAINT-TABARNOUCHE", "bleu", "vert", function()
@@ -799,7 +866,7 @@ local prochain = 0
 cadeau.Activated:Connect(function()
 	local ok, t = R.CadeauGratuit:InvokeServer()
 	prochain = t or 0
-	montre(ok and "🎁 +500 $! Reviens dans 15 minutes!" or "⏳ Pas encore! Regarde le compteur.")
+	montre(ok and "🎁 +500 $! Reviens dans 1 minute!" or "⏳ Pas encore! Regarde le compteur.")
 end)
 task.spawn(function()
 	while true do
@@ -848,13 +915,12 @@ local fleche = txt(mini, "▲", { AnchorPoint = Vector2.new(0.5, 0.5), Position 
 local nord = txt(mini, "N", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.new(0, 18, 0, 16), TextColor3 = NUIT, TextStrokeTransparency = 1, ZIndex = 5 })
 local clic = cree("TextButton", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 6 }, mini)
 clic.Activated:Connect(function() ouvrir("Carte") end)
-local loupe = txt(gui, "🔍 Carte", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14 - T - 4), Size = UDim2.new(0, 80, 0, 20), BackgroundTransparency = 0.2, BackgroundColor3 = NUIT })
-coins(loupe, 10)
+
 
 -- ===== BOUCLE : mini-carte + nom du lieu =====
 local t0 = 0
 RunService.RenderStepped:Connect(function(dt)
-	mini.Visible = reglages.carte; loupe.Visible = reglages.carte
+	mini.Visible = reglages.carte
 	local perso = joueur.Character
 	local r = perso and perso:FindFirstChild("HumanoidRootPart")
 	if not r then return end
@@ -884,6 +950,7 @@ local function ajuste()
 end
 cam:GetPropertyChangedSignal("ViewportSize"):Connect(ajuste); ajuste()
 
+local op = R:FindFirstChild("OuvrirPage"); if op then op.OnClientEvent:Connect(function(p, a) ouvrir(p, a) end) end
 gui.Parent = joueur:WaitForChild("PlayerGui")
 maj()
 task.delay(2, function() montre("🎄 Bienvenue à Saint-Tabarnouche!") end)
