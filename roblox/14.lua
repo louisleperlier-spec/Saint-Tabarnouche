@@ -19,6 +19,11 @@ local modele = SS:FindFirstChild("MaisonQC_Modele")
 for _, o in ipairs(workspace:GetDescendants()) do
 	if o:IsA("Model") and o.Name:lower():find("maisonqc") and not o:FindFirstAncestor("SaintTabarnouche") then modele = o; break end
 end
+if not modele then -- import nommé « Scene » : on cherche un modèle qui contient Murs + Porte + Pierre
+	for _, o in ipairs(workspace:GetChildren()) do
+		if o:IsA("Model") and o.Name ~= "SaintTabarnouche" and o:FindFirstChild("Murs_Node", true) and o:FindFirstChild("Porte_Node", true) then modele = o; break end
+	end
+end
 if not modele then error("❌ Importe d'abord MaisonQC.glb : Accueil → Importer 3D → choisis MaisonQC.glb → Importer. Puis recolle ce pack.") end
 if modele.Parent ~= SS then modele.Parent = SS; modele.Name = "MaisonQC_Modele" end
 
