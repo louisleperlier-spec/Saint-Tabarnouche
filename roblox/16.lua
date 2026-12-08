@@ -125,7 +125,8 @@ if DM then
 			P("Carrelage", Vector3.new(hx - xb, 0.05, zb + hz), (xb + hx) / 2, 0.03, (-hz + zb) / 2, rgb(200, 220, 235), MAT.Marble)
 			-- plafonniers
 			for _, p in ipairs({ { -hx / 2, -hz / 2 }, { (-hx + xq) / 2, hz / 2 }, { (xq + hx) / 2, hz / 2 }, { (xb + hx) / 2, (-hz + zb) / 2 } }) do
-				lum(P("Plafonnier", Vector3.new(1.6, 0.3, 1.6), p[1], ch - 0.15, p[2], CHAUD, MAT.Neon, CYL, 0), CHAUD, 18, 1)
+				P("Plafonnier", Vector3.new(0.3, 1.6, 1.6), p[1], ch - 0.15, p[2], rgb(250, 245, 235), MAT.SmoothPlastic, CYL, 0).CFrame = B(p[1], ch - 0.15, p[2], 0) * CFrame.Angles(0, 0, math.pi / 2)
+				lum(P("Ampoule", Vector3.new(0.4, 0.4, 0.4), p[1], ch - 0.5, p[2], rgb(255, 240, 220), MAT.SmoothPlastic, BALL), rgb(255, 236, 210), 13, 0.45)
 			end
 
 			-- ===== SALON (avant gauche) =====
@@ -134,10 +135,10 @@ if DM then
 			P("Foyer", Vector3.new(1.4, 5, 4), -hx + 0.7, 2.5, zf, rgb(140, 132, 125), MAT.Cobblestone, nil, 0, true)
 			P("Manteau", Vector3.new(1.9, 0.4, 4.6), -hx + 0.9, 5.1, zf, BOIS, MAT.Wood)
 			P("Atre", Vector3.new(0.3, 2, 2.4), -hx + 1.3, 1.3, zf, NOIR)
-			local feu = P("Braise", Vector3.new(0.5, 0.4, 1.6), -hx + 1.2, 0.6, zf, rgb(255, 120, 40), MAT.Neon)
-			local f = Instance.new("Fire"); f.Size = 3; f.Heat = 4; f.Parent = feu; lum(feu, rgb(255, 140, 60), 16, 1.5)
+			local feu = P("Braise", Vector3.new(0.5, 0.4, 1.6), -hx + 1.2, 0.6, zf, rgb(200, 80, 30), MAT.SmoothPlastic)
+			local f = Instance.new("Fire"); f.Size = 2.2; f.Heat = 3; f.Parent = feu; lum(feu, rgb(255, 140, 60), 10, 0.6)
 			P("Tele", Vector3.new(0.25, 2.6, 4.4), -hx + 0.2, 7.2, zf, NOIR, MAT.Glass)
-			P("Ecran", Vector3.new(0.05, 2.3, 4.1), -hx + 0.35, 7.2, zf, rgb(60, 120, 200), MAT.Neon)
+			P("Ecran", Vector3.new(0.05, 2.3, 4.1), -hx + 0.35, 7.2, zf, rgb(40, 80, 140), MAT.SmoothPlastic)
 			for k = -1, 1, 2 do P("Bas", Vector3.new(0.3, 1, 0.6), -hx + 1.7, 4.4, zf + k * 1.2, rgb(190, 30, 40), MAT.Fabric) end
 			-- tapis, table basse, sofa face au foyer
 			P("Tapis", Vector3.new(5.5, 0.06, 5), -hx + 4.4, 0.04, zf, rgb(150, 50, 50), MAT.Fabric)
@@ -166,7 +167,7 @@ if DM then
 			end
 			-- lampe sur pied
 			P("PiedLampe", Vector3.new(0.2, 5, 0.2), xs + 1.2, 2.5, zf + 3.4, rgb(60, 60, 64), MAT.Metal)
-			lum(P("AbatJour", Vector3.new(1.3, 1, 1.3), xs + 1.2, 5.3, zf + 3.4, rgb(250, 235, 200), MAT.Fabric, CYL), CHAUD, 12, 0.8).Parent.CFrame = B(xs + 1.2, 5.3, zf + 3.4, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			lum(P("AbatJour", Vector3.new(1.3, 1, 1.3), xs + 1.2, 5.3, zf + 3.4, rgb(250, 235, 200), MAT.Fabric, CYL), CHAUD, 9, 0.4).Parent.CFrame = B(xs + 1.2, 5.3, zf + 3.4, 0) * CFrame.Angles(0, 0, math.pi / 2)
 			-- sapin avec cadeaux (devant la chambre)
 			local xt, zt = hx - 1.5, -1.3
 			P("Pot", Vector3.new(1.2, 1, 1.2), xt, 0.5, zt, rgb(170, 40, 40), MAT.SmoothPlastic, CYL).CFrame = B(xt, 0.5, zt, 0) * CFrame.Angles(0, 0, math.pi / 2)
@@ -176,10 +177,10 @@ if DM then
 				local mesh = Instance.new("SpecialMesh"); mesh.MeshType = Enum.MeshType.FileMesh; mesh.MeshId = "rbxassetid://1033714"; mesh.Scale = Vector3.new(r * 0.55, 1.3, r * 0.55); mesh.Parent = c
 				for b = 0, 4 do
 					local a = b * 1.256 + k
-					P("Boule", Vector3.new(0.3, 0.3, 0.3), xt + math.cos(a) * r * 0.42, 1.3 + k * 1.15, zt + math.sin(a) * r * 0.42, ({ rgb(220, 40, 40), rgb(240, 200, 60), rgb(60, 140, 230) })[b % 3 + 1], MAT.Neon, BALL)
+					P("Boule", Vector3.new(0.3, 0.3, 0.3), xt + math.cos(a) * r * 0.42, 1.3 + k * 1.15, zt + math.sin(a) * r * 0.42, ({ rgb(220, 40, 40), rgb(240, 200, 60), rgb(60, 140, 230) })[b % 3 + 1], MAT.SmoothPlastic, BALL)
 				end
 			end
-			lum(P("Etoile", Vector3.new(0.5, 0.5, 0.5), xt, 6.4, zt, rgb(255, 220, 80), MAT.Neon, BALL), rgb(255, 220, 120), 8, 1)
+			lum(P("Etoile", Vector3.new(0.5, 0.5, 0.5), xt, 6.4, zt, rgb(255, 210, 60), MAT.SmoothPlastic, BALL), rgb(255, 220, 120), 6, 0.4)
 			for k, d in ipairs({ { -1.2, -0.4 }, { 0.2, -1.3 }, { -0.9, 1.0 } }) do
 				local c = ({ rgb(200, 40, 50), rgb(40, 90, 170), rgb(40, 140, 70) })[k]
 				P("Cadeau", Vector3.new(0.9, 0.8, 0.9), xt + d[1], 0.4, zt + d[2], c)
@@ -213,11 +214,11 @@ if DM then
 			local xcu = x1 + lc * 0.3
 			P("Cuisiniere", Vector3.new(2.2, 3.05, 2.05), xcu, 1.53, zc, INOX, MAT.Metal, nil, 0, true)
 			P("PorteFour", Vector3.new(1.8, 1.5, 0.08), xcu, 1.3, zc - 1.06, NOIR, MAT.Glass)
-			lum(P("LumiereFour", Vector3.new(1.4, 0.9, 0.05), xcu, 1.3, zc - 1.0, rgb(255, 150, 60), MAT.Neon), rgb(255, 150, 60), 4, 0.5)
+			lum(P("LumiereFour", Vector3.new(1.4, 0.9, 0.05), xcu, 1.3, zc - 1.0, rgb(200, 110, 50), MAT.SmoothPlastic), rgb(255, 150, 60), 3, 0.3)
 			for _, d in ipairs({ { -0.5, -0.45 }, { 0.5, -0.45 }, { -0.5, 0.45 }, { 0.5, 0.45 } }) do
 				P("Rond", Vector3.new(0.08, 0.75, 0.75), xcu + d[1], 3.1, zc + d[2], rgb(40, 40, 44), MAT.Metal, CYL).CFrame = B(xcu + d[1], 3.1, zc + d[2], 0) * CFrame.Angles(0, 0, math.pi / 2)
 			end
-			P("Rond", Vector3.new(0.09, 0.5, 0.5), xcu - 0.5, 3.12, zc - 0.45, rgb(255, 70, 40), MAT.Neon, CYL).CFrame = B(xcu - 0.5, 3.12, zc - 0.45, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			P("Rond", Vector3.new(0.09, 0.5, 0.5), xcu - 0.5, 3.12, zc - 0.45, rgb(200, 60, 40), MAT.SmoothPlastic, CYL).CFrame = B(xcu - 0.5, 3.12, zc - 0.45, 0) * CFrame.Angles(0, 0, math.pi / 2)
 			P("Chaudron", Vector3.new(0.7, 0.9, 0.9), xcu + 0.5, 3.5, zc + 0.45, rgb(160, 40, 40), MAT.Metal, CYL).CFrame = B(xcu + 0.5, 3.5, zc + 0.45, 0) * CFrame.Angles(0, 0, math.pi / 2)
 			P("Hotte", Vector3.new(2.4, 1, 1.6), xcu, 6.3, hz - 0.8, INOX, MAT.Metal)
 			-- évier + robinet + fenêtre déjà au mur
@@ -257,7 +258,7 @@ if DM then
 			local xn = xl - 3.2
 			P("TableNuit", Vector3.new(1.3, 1.8, 1.3), xn, 0.9, hz - 0.8, BOIS, MAT.Wood, nil, 0, true)
 			P("Tiroir", Vector3.new(1.1, 0.6, 0.05), xn, 1.2, hz - 1.47, BOISP, MAT.Wood)
-			lum(P("Lampe", Vector3.new(0.7, 0.7, 0.7), xn, 2.3, hz - 0.8, CHAUD, MAT.Neon, BALL), CHAUD, 10, 0.8)
+			lum(P("Lampe", Vector3.new(0.7, 0.7, 0.7), xn, 2.3, hz - 0.8, rgb(250, 230, 190), MAT.SmoothPlastic, BALL), CHAUD, 8, 0.4)
 			P("GardeRobe", Vector3.new(1.4, 7, 2.6), xq + 0.85, 3.5, hz * 0.5, BOIS, MAT.Wood, nil, 0, true)
 			P("PortesGR", Vector3.new(0.05, 6.4, 2.4), xq + 1.58, 3.5, hz * 0.5, BOISP, MAT.Wood)
 			P("Miroir", Vector3.new(0.06, 3, 0.8), xq + 1.62, 4, hz * 0.5 - 0.6, rgb(200, 220, 235), MAT.Glass)
@@ -279,7 +280,7 @@ if DM then
 				p.CFrame = pos; p.Parent = I
 				local pp = Instance.new("ProximityPrompt"); pp.Name = "PorteMaison"; pp.ActionText = action; pp.ObjectText = m.Name; pp.KeyboardKeyCode = Enum.KeyCode.E
 				pp.MaxActivationDistance = 9; pp.RequiresLineOfSight = false; pp.Parent = p
-				pp:SetAttribute("VersPos", vers); pp:SetAttribute("VersRegard", regard)
+				pp:SetAttribute("VersPos", vers); pp:SetAttribute("VersRegard", regard); pp:SetAttribute("Dedans", nom == "Entree")
 			end
 			porte("Entree", "Entrer 🏠", B(0, 3, -8 * s - 0.9, 0), B(0, 3, -hz + 2.5, 0).Position, B(0, 3, 0, 0).Position)
 			porte("Sortie", "Sortir 🚪", B(0, 3, -hz + 0.6, 0), B(0, 3, -8 * s - 4, 0).Position, B(0, 3, -8 * s - 20, 0).Position)
@@ -298,13 +299,49 @@ local function brancher(pp)
 	if not pp:IsA("ProximityPrompt") or pp.Name ~= "PorteMaison" then return end
 	pp.Triggered:Connect(function(plr)
 		local ch = plr.Character; local pos, reg = pp:GetAttribute("VersPos"), pp:GetAttribute("VersRegard")
-		if ch and pos and reg then ch:PivotTo(CFrame.lookAt(pos, Vector3.new(reg.X, pos.Y, reg.Z))) end
+		if ch and pos and reg then ch:PivotTo(CFrame.lookAt(pos, Vector3.new(reg.X, pos.Y, reg.Z))); plr:SetAttribute("DansMaison", pp:GetAttribute("Dedans") == true) end
 	end)
 end
 for _, o in ipairs(V:GetDescendants()) do brancher(o) end
 V.DescendantAdded:Connect(brancher)
 ]==]
 sc.Parent = SSS
+
+-- client : lumière douce à l'intérieur (enlève brouillard, éblouissement, bloom), remet tout en sortant
+local SPS = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
+local oldc = SPS:FindFirstChild("STMaisonAmbiance"); if oldc then oldc:Destroy() end
+local ls = Instance.new("LocalScript"); ls.Name = "STMaisonAmbiance"
+ls.Source = [==[
+local Lighting = game:GetService("Lighting")
+local TS = game:GetService("TweenService")
+local plr = game:GetService("Players").LocalPlayer
+local sauve = {}
+local function regle(o, props)
+	sauve[o] = sauve[o] or {}
+	for k, v in pairs(props) do if sauve[o][k] == nil then sauve[o][k] = o[k] end end
+	TS:Create(o, TweenInfo.new(0.6), props):Play()
+end
+local function maj()
+	local dedans = plr:GetAttribute("DansMaison") == true
+	if dedans then
+		regle(Lighting, { ExposureCompensation = -0.35, Brightness = 1 })
+		for _, o in ipairs(Lighting:GetChildren()) do
+			if o:IsA("Atmosphere") then regle(o, { Density = 0, Haze = 0, Glare = 0 })
+			elseif o:IsA("BloomEffect") then regle(o, { Intensity = 0.15, Threshold = 2.5 })
+			elseif o:IsA("SunRaysEffect") then regle(o, { Intensity = 0 })
+			elseif o:IsA("DepthOfFieldEffect") then regle(o, { FarIntensity = 0 }) end
+		end
+		plr.CameraMaxZoomDistance = 12
+	else
+		for o, props in pairs(sauve) do if o.Parent then TS:Create(o, TweenInfo.new(0.6), props):Play() end end
+		sauve = {}
+		plr.CameraMaxZoomDistance = 400
+	end
+end
+plr:GetAttributeChangedSignal("DansMaison"):Connect(maj)
+plr.CharacterAdded:Connect(function() plr:SetAttribute("DansMaison", false) end)
+]==]
+ls.Parent = SPS
 
 CHS:SetWaypoint("Pack M")
 print(string.format("✅ PACK M TERMINÉ : intérieur dans %d maisons (%d pièces). Va sur une galerie et appuie sur E pour entrer!", nM, nP))
