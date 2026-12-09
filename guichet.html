@@ -28,7 +28,7 @@ body.ville{background:linear-gradient(180deg,#7ec8ff,#bfe6ff 45%,#9bd08a 46%,#6f
 #metier{color:#3cb95a!important;font-size:15px!important}
 #tampon{position:absolute;right:8px;bottom:10px;font-size:30px;padding:2px 12px;border:5px solid;border-radius:10px;transform:rotate(-14deg) scale(3);opacity:0;transition:all .25s cubic-bezier(.3,1.6,.5,1);background:rgba(255,255,255,.85)}
 #tampon.on{transform:rotate(-14deg) scale(1);opacity:1}
-#tampon.ok{color:#1f9d47;border-color:#1f9d47}#tampon.non{color:#e02f3a;border-color:#e02f3a}
+#tampon.ok{color:#1f9d47;border-color:#1f9d47}#tampon.pri{color:#ff8a00;border-color:#ff8a00;font-size:24px}#tampon.non{color:#e02f3a;border-color:#e02f3a}
 #motif{font-size:12px;color:#e02f3a;padding:0 10px 8px;display:none}
 /* population + file */
 #pop{position:absolute;left:14px;top:378px;background:#fff8d6;border:4px solid #e8a400;border-radius:12px;padding:3px 14px;font-size:20px;color:#1d2b55;box-shadow:0 0 0 3px #111}
@@ -80,7 +80,7 @@ body.no3d #scene3d{display:none}
 </style></head><body>
 <div id="wrap"><div id="stage">
  <canvas id="scene3d" width="540" height="960" style="position:absolute;inset:0;width:540px;height:960px"></canvas>
- <div id="likes"><div id="likesFill"></div><div class="t"><span>🌪️ TEMPÊTE DE TABARNOUCHE</span><span id="likesTxt">0 / 50 000 ❤️</span></div></div>
+ <div id="likes"><div id="likesFill"></div><div class="t"><span>☢️ NUKE DU CHAT</span><span id="likesTxt">0 / 30 000</span></div></div>
 
  <div id="carte"><div class="hd"><span>🏙️ DANS CETTE VILLE</span><span>DEMANDE D'ENTRÉE</span></div>
   <div class="bd"><div class="av" id="cAv"></div><div style="flex:1;min-width:0">
@@ -95,8 +95,8 @@ body.no3d #scene3d{display:none}
  <div id="cad">
   <div class="g"><span class="e">🌹</span><span class="l">COUPE-FILE<small>Rose</small></span></div>
   <div class="g"><span class="e">🍩</span><span class="l">CITOYEN D'HONNEUR<small>30 pièces et +</small></span></div>
-  <div class="g"><span class="e">🎻</span><span class="l">PARTY DE CUISINE<small>100 pièces et +</small></span></div>
-  <div class="g"><span class="e">🏠</span><span class="l">VISITE VIP<small>500 pièces et +</small></span></div>
+  <div class="g"><span class="e">🪩</span><span class="l">SOIRÉE DISCO<small>100 pièces et +</small></span></div>
+  <div class="g"><span class="e">🏠</span><span class="l">MAISON VIP<small>500 pièces et +</small></span></div>
   <div class="g"><span class="e">🌌</span><span class="l">DEVIENT MAIRE<small>Galaxie</small></span></div>
   <div id="maire">🏛️ MAIRE DU LIVE<b id="maireN">personne… encore</b><div id="loi"></div></div>
  </div>
@@ -107,16 +107,18 @@ body.no3d #scene3d{display:none}
  <div id="big"></div>
  <div id="obj"><div id="objFill"></div><div class="t" id="objTxt">🎯 0 / 1 000 🪙</div></div>
  <canvas id="fx" width="540" height="960"></canvas>
+ <div id="flash" style="position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .6s;pointer-events:none"></div>
 </div></div>
 
 <div id="ctl">
  <div><b>Guichet de Saint-T</b> · <span id="wsTxt">TikFinity : pas connecté</span></div>
  <div>Mode : <b id="modeTxt">AUTO</b> (M) · Voix : <b id="voixTxt">OUI</b> (V) · Ouvert à : <b id="ouvTxt">abonnés</b> (O)</div>
- <div>A = approuver · R = refuser · S = passer · T = tempête · P = party · F = fond · H = cacher ce panneau</div>
+ <div>A = approuver · R = refuser · J = prison · S = passer · T = nuke · P = disco · F = fond · H = cacher ce panneau</div>
  <input id="dNom" placeholder="pseudo test" value="Ti-Guy">
  <input id="dTxt" placeholder="message test" value="Dans cette ville on mange de la poutine au déjeuner">
- <button data-d="follow">+ abonnement</button><button data-d="chat">+ message</button><button data-d="rose">🌹 rose</button><button data-d="party">🎻 100</button><button data-d="vip">🏠 500</button><button data-d="galaxie">🌌 galaxie</button><button data-d="likes">+5k likes</button><button data-d="sub">⭐ abonné 5 $</button><button data-d="demo">▶ démo auto</button>
+ <button data-d="follow">+ abonnement</button><button data-d="chat">+ message</button><button data-d="rose">🌹 rose</button><button data-d="party">🪩 100</button><button data-d="vip">🏠 500</button><button data-d="galaxie">🌌 galaxie</button><button data-d="likes">+5k likes</button><button data-d="nuke">☢️ nuke</button><button data-d="sub">⭐ abonné 5 $</button><button data-d="demo">▶ démo auto</button>
  <div style="margin-top:4px">Pièces de départ (si tu recharges en plein live) : <input id="cDep" type="number" style="width:80px"> <button id="cSet">OK</button></div>
+ <div style="margin-top:4px">Voix ElevenLabs : <input id="elK" type="password" placeholder="clé API ElevenLabs"><input id="elV" placeholder="Voice ID de l'officier"> <button id="elOk">Sauver la voix</button> <button id="elTest">Tester</button></div>
  <button id="reset" style="background:#e02f3a;color:#fff">Remettre à zéro (2 clics)</button>
 </div>
 <div id="etat" title="vert = TikFinity connecté"></div>
@@ -167,11 +169,11 @@ document.fonts.load('900 40px Nunito').catch(()=>{}).then(() => { window.SC = (f
   function arbre(x, z) { box(0.35, 1.2, 0.35, '#7a4a2a', x, 0.6, z); const s = new T.Mesh(new T.SphereGeometry(1.1, 10, 8), M('#2fa84f')); s.position.set(x, 2.1, z); s.castShadow = true; S.add(s); }
   function sapin(x, z) { box(0.3, 0.6, 0.3, '#7a4a2a', x, 0.3, z); for (let i = 0; i < 3; i++) { const c = new T.Mesh(new T.ConeGeometry(1.1 - i * 0.28, 1.2, 8), M('#1e7a45')); c.position.set(x, 1.0 + i * 0.65, z); c.castShadow = true; S.add(c); } const st = new T.Mesh(new T.OctahedronGeometry(0.18), new T.MeshBasicMaterial({ color: '#ffe14d' })); st.position.set(x, 2.95, z); S.add(st); }
   for (let z = -6; z > -80; z -= 8) { arbre(-6.3, z); (z % 16 ? sapin : arbre)(6.3, z - 3); }
-  sapin(-4.2, 2.5); sapin(5.8, 1);
+  sapin(-4.2, 2.5);
   // lampadaires + fanions
   const flagC = ['#e94c8f', '#ffe14d', '#3ff2ff', '#3cb95a', '#6b3cff', '#ff7b2e'];
   function lampe(x, z) { box(0.15, 4.2, 0.15, '#2b2f3a', x, 2.1, z); const b = new T.Mesh(new T.SphereGeometry(0.28, 8, 6), new T.MeshBasicMaterial({ color: '#fff3c2' })); b.position.set(x, 4.3, z); S.add(b); }
-  for (let z = -3; z > -40; z -= 7) { lampe(-4.6, z); lampe(4.6, z); }
+  for (let z = -3; z > -40; z -= 7) { lampe(-4.6, z); if (z < -5) lampe(4.6, z); }
   const triG = new T.BufferGeometry(); triG.setAttribute('position', new T.Float32BufferAttribute([-0.22, 0, 0, 0.22, 0, 0, 0, -0.45, 0], 3)); triG.computeVertexNormals();
   for (let z = -3; z > -40; z -= 7) for (let i = 0; i <= 16; i++) { const t = i / 16, x = -4.6 + 9.2 * t, y = 4.1 - Math.sin(t * Math.PI) * 0.8; const f = new T.Mesh(triG, new T.MeshBasicMaterial({ color: flagC[i % 6], side: T.DoubleSide })); f.position.set(x, y, z); S.add(f); }
   // arche d'entrée + population
@@ -237,15 +239,17 @@ document.fonts.load('900 40px Nunito').catch(()=>{}).then(() => { window.SC = (f
   function goTo(p, v) { p.path = [v.clone()]; }
   function arrive(p, max) { return new Promise(r => { const t0 = performance.now(); (function chk() { if (!p.path.length || performance.now() - t0 > (max || 6000)) { if (p.path.length) { p.g.position.copy(p.path[p.path.length - 1]); p.path = []; } r(); } else setTimeout(chk, 80); })(); }); }
   function look(p, x, z) { p.face = Math.atan2(x - p.g.position.x, z - p.g.position.z); }
-  const api = {};
+  const api = {}; let shot = null;
+  function camShot(pos, look, sec) { shot = { pos, look, t: sec }; }
   api.sync = (file, enCours) => { const keep = new Set(); file.slice(0, 9).forEach((c, i) => { const p = getC(c); keep.add(c.id); goTo(p, slot(i + 1)); p.faceTarget = FRONT; }); if (enCours) keep.add(enCours.id);
     for (const [id, p] of chars) if (!keep.has(id) && !p.leaving) { S.remove(p.g); chars.delete(id); } };
   api.vers = async c => { const p = getC(c); p.path = [FRONT.clone()]; await arrive(p, 6000); p.faceTarget = new T.Vector3(2.6, 0, -0.9); };
   api.parle = (c, txt) => { const p = getC(c); if (p.bubble) p.g.remove(p.bubble); p.bubble = sprite(wrap(txt, 22), 54, { scale: 0.0052 }); p.bubble.position.y = 1.25; p.g.add(p.bubble); };
-  api.verdict = (c, ok) => { const p = getC(c); lampV.material.color.set(ok ? '#2bff6a' : '#ff2b2b'); setTimeout(() => lampV.material.color.set('#555'), 3000);
+  api.verdict = (c, ok) => { const p = getC(c); lampV.material.color.set(ok === 'prison' ? '#ff9a1f' : ok ? '#2bff6a' : '#ff2b2b'); setTimeout(() => lampV.material.color.set('#555'), 3000);
     off.stamp = 1; setTimeout(() => off.stamp = 0, 500);
     if (p.bubble) setTimeout(() => { p.g.remove(p.bubble); p.bubble = null; }, 2200);
     p.leaving = 1; chars.delete(c.id);
+    if (ok === 'prison') { p.hm.material[4] = p.fmSad; p.shake = 1; setTimeout(() => { p.speed = 3.6; camShot(new T.Vector3(5.6, 3.0, 3.0), new T.Vector3(4.3, 4.4, -6.2), 6.5); p.path = [doorW(), cellSpot(prisonniers.length % 8)]; prisonniers.push(p); if (prisonniers.length > 8) { const q = prisonniers.shift(); q.path = [doorW(), new T.Vector3(-12, 0, 4)]; setTimeout(() => S.remove(q.g), 5000); } setTimeout(() => { p.faceTarget = new T.Vector3(p.g.position.x, 0, 5); }, 4500); }, 900); return; }
     if (ok) { p.jump = 2.2; p.dance = 1.5; setTimeout(() => { p.path = [new T.Vector3(1.0, 0, -2.6), new T.Vector3(rnd(-3, 3), 0, -10.5)]; p.speed = 3; setTimeout(() => { if (p._holder && p._holder.parent) p._holder.parent.remove(p._holder); p.wander = 1; p.speed = 1.6; citoyens.push(p); while (citoyens.length > 36) S.remove(citoyens.shift().g); }, 3500); }, 1700); }
     else { p.hm.material[4] = p.fmSad; p.shake = 1.4; setTimeout(() => { p.path = [new T.Vector3(-3, 0, 1.5), new T.Vector3(-12, 0, 3)]; p.speed = 2.2; setTimeout(() => S.remove(p.g), 6000); }, 1600); }
   };
@@ -253,13 +257,52 @@ document.fonts.load('900 40px Nunito').catch(()=>{}).then(() => { window.SC = (f
   api.population = n => drawPop(n);
   api.party = () => { for (const p of [off, ...chars.values(), ...citoyens]) { p.dance = 5; p.jump = 1; } };
   let shakeT = 0; api.tempete = () => { shakeT = 1.6; snowBoost = 8; setTimeout(() => snowBoost = 1, 6000); };
+
+  // ---------- prison ----------
+  const PR = new T.Group(); PR.position.set(4.3, 0, -6.2); PR.rotation.y = -0.35; S.add(PR);
+  box(3.4, 0.2, 2.6, '#8a8f99', 0, 0.1, 0, PR); box(3.4, 2.6, 0.2, '#9aa0aa', 0, 1.3, -1.3, PR); box(0.2, 2.6, 2.6, '#9aa0aa', -1.7, 1.3, 0, PR); box(0.2, 2.6, 2.6, '#9aa0aa', 1.7, 1.3, 0, PR); box(3.6, 0.25, 2.8, '#6d737d', 0, 2.7, 0, PR);
+  for (let x = -1.55; x <= 1.56; x += 0.31) box(0.07, 2.5, 0.07, '#222', x, 1.3, 1.28, PR);
+  box(3.4, 0.1, 0.1, '#222', 0, 2.45, 1.28, PR); box(3.4, 0.1, 0.1, '#222', 0, 0.3, 1.28, PR);
+  const prT = tex(512, 128, (g, w, h) => { g.fillStyle = '#e02f3a'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, '🚔 PRISON', w / 2, h / 2 + 4, 80, '#fff', '#111', 12); });
+  const prS = new T.Mesh(new T.PlaneGeometry(2.4, 0.6), new T.MeshBasicMaterial({ map: prT })); prS.position.set(0, 3.2, 1.3); PR.add(prS);
+  const prisonniers = [];
+  function cellSpot(i) { const v = new T.Vector3(-1.1 + (i % 4) * 0.72, 0, -0.5 + Math.floor(i / 4) * 0.6); return PR.localToWorld(v); }
+  const doorW = () => PR.localToWorld(new T.Vector3(0, 0, 2.0));
+  // ---------- maisons VIP ----------
+  const vipSpots = [[-2.8, -29], [4.8, -29], [-2.8, -36], [4.8, -36], [-2.8, -43], [4.8, -43]]; let vipN = 0;
+  api.vip = nom => { const [x, z] = vipSpots[vipN++ % vipSpots.length]; const g = new T.Group(); g.position.set(x, 0, z); S.add(g);
+    const gold = new T.MeshLambertMaterial({ color: '#ffd23a', emissive: '#6b4a00' });
+    box(4.2, 4, 4, gold, 0, 2, 0, g); const r = new T.Mesh(new T.ConeGeometry(3.4, 2.4, 4), M('#e94c8f')); r.rotation.y = Math.PI / 4; r.position.y = 5.2; r.castShadow = true; g.add(r);
+    const st = new T.Mesh(new T.OctahedronGeometry(0.45), new T.MeshBasicMaterial({ color: '#fff' })); st.position.y = 6.9; g.add(st); g.userData.spin = st;
+    const tag = sprite(['🏠 MAISON VIP', nom.slice(0, 16)], 60, { bg: 'rgba(233,76,143,.95)', scale: 0.006 }); tag.position.y = 8.2; g.add(tag);
+    g.scale.setScalar(0.01); g.userData.grow = 1; camShot(new T.Vector3(x * 0.3 + 0.5, 5.2, z + 14), new T.Vector3(x, 8.8, z), 6); vips.push(g); if (vips.length > 6) S.remove(vips.shift()); };
+  const vips = [];
+  // ---------- disco ----------
+  let discoT = 0; const discoLights = []; const ball = new T.Mesh(new T.IcosahedronGeometry(0.7, 1), new T.MeshLambertMaterial({ color: '#dfe6ff', flatShading: true, emissive: '#333' })); ball.position.set(0.5, 6.5, -3); ball.visible = false; S.add(ball);
+  for (const c of ['#ff2bd6', '#2bf0ff', '#ffe14d', '#3cff6a']) { const l = new T.PointLight(c, 0, 18); S.add(l); discoLights.push(l); }
+  const hemi = S.children.find(o => o.isHemisphereLight);
+  api.disco = (sec) => { discoT = sec || 15; ball.visible = true; for (const p of [off, ...chars.values(), ...citoyens]) { p.dance = discoT; } };
+  // ---------- NUKE ----------
+  let nukeT = 0; const boom = new T.Group(); boom.position.set(1, 0, -48); boom.visible = false; S.add(boom);
+  const fire = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, fog: false }));
+  const stem = new T.Mesh(new T.CylinderGeometry(0.6, 1.2, 1, 14), new T.MeshBasicMaterial({ color: '#ffb347', transparent: true, fog: false })); boom.add(fire, stem);
+  api.nuke = () => { nukeT = 7; camShot(new T.Vector3(0, 3.5, -12), new T.Vector3(1, 13, -48), 7.5); boom.visible = true; shakeT = 2.5; for (const p of [...chars.values(), ...citoyens]) { p.fly = { vy: rnd(6, 11), vx: rnd(-3, 3), vz: rnd(-3, 3), spin: rnd(-8, 8) }; } };
+  function fxStep(dt, t) {
+    if (discoT > 0) { discoT -= dt; const on = discoT > 0; hemi.intensity = on ? 0.25 : 0.9; sun.intensity = on ? 0.2 : 1.1; S.background.set(on ? '#1a0b3a' : '#8fd0ff'); S.fog.color.set(on ? '#1a0b3a' : '#bfe3ff');
+      ball.visible = on; ball.rotation.y += dt * 2; discoLights.forEach((l, i) => { l.intensity = on ? 3 : 0; const a = t * 1.7 + i * Math.PI / 2; l.position.set(Math.cos(a) * 4, 3.5, -3 + Math.sin(a) * 4); }); }
+    if (nukeT > 0) { nukeT -= dt; const k = 7 - nukeT; const r = Math.min(6, k * 5); fire.scale.setScalar(r); fire.position.y = 3 + Math.min(7, k * 4); stem.scale.set(r / 4, fire.position.y, r / 4); stem.position.y = fire.position.y / 2;
+      const o = nukeT < 2 ? nukeT / 2 : 1; fire.material.opacity = o; stem.material.opacity = o; fire.material.color.setHSL(0.07 - Math.min(k, 3) * 0.02, 1, 0.55);
+      if (nukeT <= 0) boom.visible = false; }
+    for (const p of [...chars.values(), ...citoyens]) if (p.fly) { const f = p.fly; f.vy -= 14 * dt; p.g.position.x += f.vx * dt; p.g.position.z += f.vz * dt; p.flyY = (p.flyY || 0) + f.vy * dt; p.g.rotation.x += f.spin * dt; if (p.flyY <= 0 && f.vy < 0) { p.flyY = 0; p.g.rotation.x = 0; delete p.fly; } }
+    for (const g of vips) { if (g.userData.grow) { const s = Math.min(1, g.scale.x + dt * 1.2); g.scale.setScalar(s); if (s >= 1) g.userData.grow = 0; } g.userData.spin.rotation.y += dt * 2; }
+  }
   // neige
   const SN = 900, sg = new T.BufferGeometry(), sp = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { sp[i * 3] = rnd(-15, 15); sp[i * 3 + 1] = rnd(0, 14); sp[i * 3 + 2] = rnd(-30, 6); }
   sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const snowPts = new T.Points(sg, new T.PointsMaterial({ color: '#fff', size: 0.09 })); S.add(snowPts); let snowBoost = 1;
   // figurants dans la ville au départ
   for (let i = 0; i < 8; i++) { const p = perso(); p.g.position.set(rnd(-3.5, 3.5), 0, rnd(-12, -35)); p.wander = 1; p.speed = 1.4; citoyens.push(p); }
   // ---------- boucle ----------
-  const clock = new T.Clock(); const tmp = new T.Vector3();
+  const clock = new T.Clock(); const curLook = camLook.clone(); cam.position.copy(camBase); const tmp = new T.Vector3();
   function anim(p, dt) {
     p.t += dt; let moving = false;
     if (!p.path.length && p.wander && Math.random() < 0.01) p.path = [new T.Vector3(rnd(-3.8, 3.8), 0, rnd(-11, -38))];
@@ -270,7 +313,7 @@ document.fonts.load('900 40px Nunito').catch(()=>{}).then(() => { window.SC = (f
     p.legL.rotation.x = sw; p.legR.rotation.x = -sw; p.armL.rotation.x = -sw; p.armR.rotation.x = sw; p.armL.rotation.z = 0; p.armR.rotation.z = 0;
     if (p.dance > 0) { p.dance -= dt; p.armL.rotation.z = -2.6 + Math.sin(p.t * 12) * 0.4; p.armR.rotation.z = 2.6 - Math.sin(p.t * 12) * 0.4; p.head.rotation.z = Math.sin(p.t * 8) * 0.2; } else p.head.rotation.z = 0;
     if (p.officer) { p.armR.rotation.x = off.stamp ? -1.9 : -0.6; p.armL.rotation.x = -0.6; p.head.rotation.y = Math.sin(p.t * 0.7) * 0.15; }
-    let y = p.officer ? 0.15 : 0; if (p.jump > 0) { p.jump -= dt; y += Math.abs(Math.sin(p.jump * 6)) * 0.55; }
+    let y = (p.officer ? 0.15 : 0) + (p.flyY || 0); if (p.jump > 0) { p.jump -= dt; y += Math.abs(Math.sin(p.jump * 6)) * 0.55; }
     if (p.shake > 0) { p.shake -= dt; p.head.rotation.y = Math.sin(p.t * 22) * 0.5; } else if (!p.officer) p.head.rotation.y = 0;
     p.g.position.y = y;
   }
@@ -279,9 +322,11 @@ document.fonts.load('900 40px Nunito').catch(()=>{}).then(() => { window.SC = (f
     anim(off, dt); for (const p of chars.values()) anim(p, dt); for (const p of citoyens) anim(p, dt);
     for (const g of S.children) if (g.userData.leave) anim(g.userData.leave, dt);
     const a = sg.attributes.position.array; for (let i = 0; i < SN; i++) { a[i * 3 + 1] -= dt * 1.2 * snowBoost; a[i * 3] += dt * (snowBoost > 1 ? -3 : 0.1); if (a[i * 3 + 1] < 0) { a[i * 3 + 1] = 14; a[i * 3] = rnd(-15, 15); } } sg.attributes.position.needsUpdate = true;
-    cam.position.set(camBase.x + Math.sin(t * 0.25) * 0.25, camBase.y + Math.sin(t * 0.4) * 0.05, camBase.z);
+    const wantP = shot ? shot.pos : new T.Vector3(camBase.x + Math.sin(t * 0.25) * 0.25, camBase.y + Math.sin(t * 0.4) * 0.05, camBase.z), wantL = shot ? shot.look : camLook;
+    if (shot) { shot.t -= dt; if (shot.t <= 0) shot = null; }
+    cam.position.lerp(wantP, Math.min(1, dt * 3)); curLook.lerp(wantL, Math.min(1, dt * 3));
     if (shakeT > 0) { shakeT -= dt; cam.position.x += (Math.random() - .5) * 0.3; cam.position.y += (Math.random() - .5) * 0.3; }
-    cam.lookAt(camLook); R.render(S, cam); requestAnimationFrame(loop);
+    fxStep(dt, t); cam.lookAt(curLook); R.render(S, cam); requestAnimationFrame(loop);
   }
   // les persos qui partent (refusés/approuvés) continuent d'être animés
   const _del = chars.delete.bind(chars); chars.delete = id => { const p = chars.get(id); if (p && p.leaving) { const h = new T.Object3D(); h.userData.leave = p; S.add(h); p._holder = h; const rm = S.remove.bind(S); } return _del(id); };
@@ -298,10 +343,13 @@ const PALIERS = [
  [5000,'🎬 Vidéo de demain avec VOS phrases'],[7500,'🗳️ Élection du maire de la soirée'],
  [10000,'👮 10 rôles d\'officiers'],[15000,'🪧 Vos 10 lois = panneaux dans le jeu'],
  [20000,'🏛️ Hôtel de ville dans le jeu'],[30000,'👑 Ville au complet: méga-party']];
-const LIKES_TEMPETE = 50000;
+const LIKES_TEMPETE = 30000; // points du NUKE : 1 like = 1, 1 message = 10
+const TAUX_PRISON = 0.08; // 8 % en prison en mode auto
+const EL_MODELE = 'eleven_flash_v2_5';
 const METIERS = ['Déneigeur officiel','Vendeur de roteux','Gardien du wifi','Sculpteur de bonhommes de neige','Chauffeur de zamboni','Goûteur de poutine','Inspecteur de nids-de-poule','Livreur de macaroni (Tour DY28)','Pilote d\'avion de Saint-T','Pompier volontaire','Astronaute de la NASTA','Lutin de l\'usine du père Noël','Caissier au Tabarco','Coiffeur de mullets','Animateur de la radio','Chef de cabane à sucre','Patrouilleur de ski','Gardien de la patinoire','Testeur de matelas','Dresseur de ratons laveurs','Policier des lumières de Noël','Mécanicien de motoneige','Influenceur de la place','Boulanger de pâtés','Vétérinaire de bestioles'];
 const REFUS = ['Trop de poutine dans le sang','Pas assez de tuque','Ton passeport sent le fromage','L\'officier a pas compris pantoute','Reviens avec une rose 🌹','Saint-Glinglin t\'attend','Faut dire « Tabarnouche » avant','Ton chien a pas signé le formulaire'];
-const TAUX_OK = 0.82; // 82 % approuvés en mode auto
+const TAUX_OK = 0.80;
+const PRISON = ['A volé la poutine du maire','Trop de vibes suspectes','A klaxonné devant l\'église','Recherché pour vol de tuques','A dit « Pepsi » au lieu de « Coke »','A mangé le dernier pâté chinois']; // 82 % approuvés en mode auto
 const MOTS_INTERDITS = ['nigger','nigga','negro','nègre','fag','tapette','pédé','pede','salope','pute','putain','tabarnak','tabarnac','tabarnaque','criss','câlisse','calisse','câliss','calice','osti','esti','hostie','ciboire','fuck','shit','bitch','connard','conne','enculé','encule','suicide','tuer','kill','nazi','hitler','sexe','sex','porn','cul','bite','pénis','penis','viol','drogue','weed','coke'];
 // =========================================
 const $=id=>document.getElementById(id);
@@ -326,12 +374,15 @@ function big(t,s,ms=3500){$('big').innerHTML=esc(t)+(s?'<small>'+esc(s)+'</small
 // voix
 let vFR=null;const chV=()=>{const v=speechSynthesis.getVoices();vFR=v.find(x=>/fr.CA/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null};
 if('speechSynthesis' in window){chV();speechSynthesis.onvoiceschanged=chV}
-function dire(t){return new Promise(r=>{if(!voix||!('speechSynthesis' in window))return setTimeout(r,1800);const u=new SpeechSynthesisUtterance(t);u.lang='fr-CA';if(vFR)u.voice=vFR;u.rate=1.05;u.onend=u.onerror=()=>r();speechSynthesis.speak(u);setTimeout(r,12000)})}
+let EL={k:localStorage.getItem('guichetEL_k')||P.get('el')||'',v:localStorage.getItem('guichetEL_v')||P.get('voixid')||'RBhYSNMNu6b2CGZ9Fn1M'};
+function direNav(t){return new Promise(r=>{if(!('speechSynthesis' in window))return setTimeout(r,1800);const u=new SpeechSynthesisUtterance(t);u.lang='fr-CA';if(vFR)u.voice=vFR;u.rate=1.05;u.onend=u.onerror=()=>r();speechSynthesis.speak(u);setTimeout(r,12000)})}
+async function direEL(t){const res=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+EL.v+'?output_format=mp3_44100_64',{method:'POST',headers:{'xi-api-key':EL.k,'Content-Type':'application/json'},body:JSON.stringify({text:t,model_id:EL_MODELE,language_code:'fr',voice_settings:{stability:.45,similarity_boost:.8,style:.35}})});if(!res.ok)throw new Error('EL '+res.status);const a=new Audio(URL.createObjectURL(await res.blob()));await new Promise(r=>{a.onended=a.onerror=r;a.play().catch(r);setTimeout(r,15000)})}
+async function dire(t){if(!voix)return wait(1800);if(EL.k&&EL.v){try{return await direEL(t)}catch(e){console.warn(e);$('wsTxt').textContent+=' · voix ElevenLabs en erreur, voix de secours'}}return direNav(t)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // affichage
 function maj(){
  $('popN').textContent=fmt(S.pop);
- const l=S.likes-S.likesBase;$('likesFill').style.width=Math.min(100,l/LIKES_TEMPETE*100)+'%';$('likesTxt').textContent=fmt(Math.max(0,l))+' / '+fmt(LIKES_TEMPETE)+' ❤️';
+ const l=S.nuke||0;$('likesFill').style.width=Math.min(100,l/LIKES_TEMPETE*100)+'%';$('likesTxt').textContent=fmt(l)+' / '+fmt(LIKES_TEMPETE);
  const nx=PALIERS.find(p=>p[0]>S.coins)||PALIERS[PALIERS.length-1];const pr=[...PALIERS].reverse().find(p=>p[0]<=S.coins);const base=pr&&pr!==nx?pr[0]:0;
  $('objFill').style.width=Math.min(100,(S.coins-base)/(nx[0]-base)*100)+'%';$('objTxt').textContent=`🎯 ${fmt(S.coins)} / ${fmt(nx[0])} 🪙 = ${nx[1]}`;
  $('maireN').textContent=S.maire||'personne… encore';$('loi').textContent=S.loi?'Loi : « '+S.loi+' »':'';
@@ -347,10 +398,12 @@ async function traiter(){if(enCours||!file.length)return;const c=enCours=file.sh
  $('raison').textContent=crade?'« (message censuré par l\'officier) »':'« '+c.txt.slice(0,140)+' »';c.metier=pick(METIERS);$('metier').textContent=c.metier;carte.classList.add('on');sc('parle',c,crade?'(censuré)':c.txt.slice(0,90));
  if(crade){await wait(1500);verdict(c,false,'Langage pas permis à Saint-T')}
  else{await dire(c.nom.replace(/[_.\d]+/g,' ')+' veut entrer. '+c.txt.slice(0,140));
-  let ok;if(mode==='manuel'){ok=await new Promise(r=>decision=r);decision=null}else{await wait(700);ok=c.vip||Math.random()<TAUX_OK}
+  let ok;if(mode==='manuel'){ok=await new Promise(r=>decision=r);decision=null}else{await wait(700);const x=Math.random();ok=c.vip||x<TAUX_OK?true:x<TAUX_OK+TAUX_PRISON?'prison':false}
   if(ok===null){sc('renvoie',c);fin();return}verdict(c,ok)}
 }
-async function verdict(c,ok,why){sc('verdict',c,ok);const t=$('tampon');t.textContent=ok?'APPROUVÉ':'REFUSÉ';t.className=(ok?'ok':'non')+' on';
+async function verdict(c,ok,why){sc('verdict',c,ok);const t=$('tampon');
+ if(ok==='prison'){t.textContent='EN PRISON';t.className='pri on';$('motif').textContent='Motif : '+pick(PRISON);$('motif').style.display='block';bip(300,0,.2);bip(200,.2,.4);await dire('En prison!');await wait(2500);fin();return}
+ t.textContent=ok?'APPROUVÉ':'REFUSÉ';t.className=(ok?'ok':'non')+' on';
  if(!ok){$('motif').textContent='Motif : '+(why||pick(REFUS));$('motif').style.display='block';dire('Refusé!');await wait(3200);fin();return}
  ding();if(!S.cit[c.id]){S.pop++;S.cit[c.id]=S.pop}const num=S.cit[c.id];
  dire('Approuvé! Bienvenue à Saint-Tabarnouche!');
@@ -374,15 +427,16 @@ function onGift(d){const u=user(d);const dia=d.diamondCount??(d.gift&&d.gift.dia
  PALIERS.forEach(p=>{if(avant<p[0]&&S.coins>=p[0]){big('PALIER '+fmt(p[0])+' ATTEINT!',p[1],5000);confetti(200);ding()}});
  const nm=norm(name);
  if(nm.includes('galax')){S.maire=u.nom;S.loi='';toast(`🌌 ${esc(u.nom)} DEVIENT MAIRE DU LIVE!<small>Écris ta loi au chat : « Loi : … »</small>`,'vio',7000,u.av);big('NOUVEAU MAIRE!',u.nom,4500);confetti(250);dire(u.nom+' est le nouveau maire de Saint-Tabarnouche!')}
- else if(coins>=500){toast(`🏠 ${esc(u.nom)} : VISITE VIP!<small>Dis au chat où tu veux que j'aille</small>`,'vio',7000,u.av);confetti(150)}
- else if(coins>=100){toast(`🎻 PARTY DE CUISINE offert par ${esc(u.nom)}!`,'',6000,u.av);party()}
+ else if(coins>=500){toast(`🏠 ${esc(u.nom)} : MAISON VIP!<small>Sa maison en or vient d'apparaître dans la ville</small>`,'vio',7000,u.av);big('🏠 MAISON VIP!',u.nom,4000);confetti(150);sc('vip',u.nom);dire('Une maison VIP pour '+u.nom+'!')}
+ else if(coins>=100){toast(`🪩 SOIRÉE DISCO offerte par ${esc(u.nom)}!`,'',6000,u.av);party(u.nom)}
  else if(coins>=30){coupe[u.id]=1;toast(`🍩 ${esc(u.nom)} = CITOYEN D'HONNEUR`,'or',5000,u.av)}
  else if(nm.includes('rose')){coupe[u.id]=1;const i=file.findIndex(x=>x.id===u.id);if(i>0){const c=file.splice(i,1)[0];c.vip=true;file.unshift(c)}toast(`🌹 ${esc(u.nom)} : COUPE-FILE!`,'',3500,u.av)}
  else toast(`MERCI ${esc(u.nom)}! 🎁`,'',3500,u.av);
  maj()}
-function onLike(d){if(d.totalLikeCount)S.likes=Math.max(S.likes,d.totalLikeCount);else S.likes+=d.likeCount||1;if(S.likes-S.likesBase>=LIKES_TEMPETE){S.likesBase+=LIKES_TEMPETE;tempete()}maj()}
+function nukePts(n){S.nuke=(S.nuke||0)+n;if(S.nuke>=LIKES_TEMPETE){S.nuke=0;tempete()}maj()}
+function onLike(d){let n;if(d.totalLikeCount){n=Math.max(0,d.totalLikeCount-S.likes);S.likes=Math.max(S.likes,d.totalLikeCount);if(n>5000&&!onLike.ok)n=d.likeCount||1;onLike.ok=1}else{n=d.likeCount||1;S.likes+=n}nukePts(n)}
 function onChatMaire(d){const u=user(d);const t=(d.comment||'').trim();if(S.maire&&u.nom===S.maire&&/^loi\s*:/i.test(t)&&!sale(t)){S.loi=t.replace(/^loi\s*:\s*/i,'').slice(0,80);toast('🏛️ NOUVELLE LOI DU MAIRE : « '+esc(S.loi)+' »','vio',8000);dire('Nouvelle loi du maire: '+S.loi);maj()}}
-function evt(ev,d){d=d||{};switch(ev){case'chat':onChatMaire(d);onChat(d);break;case'follow':onFollow(d);break;case'social':if(/follow/i.test(d.displayType||d.label||''))onFollow(d);break;case'subscribe':onSub(d);break;case'gift':onGift(d);break;case'like':onLike(d);break}}
+function evt(ev,d){d=d||{};switch(ev){case'chat':nukePts(10);onChatMaire(d);onChat(d);break;case'follow':onFollow(d);break;case'social':if(/follow/i.test(d.displayType||d.label||''))onFollow(d);break;case'subscribe':onSub(d);break;case'gift':onGift(d);break;case'like':onLike(d);break}}
 // connexion TikFinity
 let ws;function connecter(){try{ws=new WebSocket(P.get('ws')||'ws://127.0.0.1:21213/')}catch(e){return setTimeout(connecter,3000)}
  ws.onopen=()=>{$('etat').classList.add('ok');$('wsTxt').textContent='TikFinity : CONNECTÉ ✅'};
@@ -394,22 +448,24 @@ const cv=$('fx'),cx=cv.getContext('2d');let parts=[],snow=0;
 function confetti(n){for(let i=0;i<n;i++)parts.push({x:Math.random()*540,y:-20-Math.random()*200,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6,c:pick(['#e94c8f','#ffe14d','#3ff2ff','#3cb95a','#fff','#6b3cff']),s:Math.random()*360})}
 function loop(){cx.clearRect(0,0,540,960);if(snow>0){snow--;for(let i=0;i<6;i++)parts.push({x:Math.random()*600-30,y:-10,vx:-3-Math.random()*4,vy:3+Math.random()*4,r:3+Math.random()*4,c:'#fff',flake:1})}
  parts=parts.filter(p=>p.y<980);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.s+=8;cx.save();cx.translate(p.x,p.y);cx.fillStyle=p.c;if(p.flake){cx.beginPath();cx.arc(0,0,p.r,0,7);cx.fill()}else{cx.rotate(p.s/57);cx.fillRect(-4,-p.r/2-2,8,p.r+4)}cx.restore()}requestAnimationFrame(loop)}loop();
-function tempete(){S.tempetes++;big('🌪️ TEMPÊTE DE TABARNOUCHE!','#'+S.tempetes+' · merci pour les likes!',5000);snow=360;sc('tempete');dire('Tempête de Tabarnouche!')}
-function party(){big('🎻 PARTY DE CUISINE!','toute la ville danse!',4000);confetti(220);sc('party')}
+function tempete(){S.tempetes++;const fl=$('flash');fl.style.opacity=1;setTimeout(()=>fl.style.opacity=0,350);bip(80,0,1.2);bip(55,.1,1.5);big('☢️ NUKE DU CHAT!','#'+S.tempetes+' · merci le chat!',6000);sc('nuke');sc('tempete');dire('Attention! Nuke du chat!')}
+function party(nom){big('🪩 SOIRÉE DISCO!',nom?'offerte par '+nom:'toute la ville danse!',4500);confetti(220);sc('disco',15);discoSon()}
+function discoSon(){for(let i=0;i<32;i++){bip(i%4==0?110:220,i*.25,.12);if(i%2)bip(660+(i%8)*55,i*.25+.12,.08)}}
 let actx;function bip(f,t,d=.15){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+d);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+d)}catch(e){}}
 function ding(){bip(880,0);bip(1320,.12,.3)}function pop(){bip(600,0,.1)}
 // clavier + contrôle
 let resetC=0;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
- if(k==='a'&&decision)decision(true);else if(k==='r'&&decision)decision(false);else if(k==='s'){if(decision)decision(null);else if(enCours){}}
+ if(k==='a'&&decision)decision(true);else if(k==='r'&&decision)decision(false);else if(k==='j'&&decision)decision('prison');else if(k==='s'){if(decision)decision(null);else if(enCours){}}
  else if(k==='m'){mode=mode==='auto'?'manuel':'auto';maj()}else if(k==='v'){voix=!voix;speechSynthesis&&speechSynthesis.cancel();maj()}
  else if(k==='o'){S.ouvert=S.ouvert==='tous'?'abonnes':'tous';maj()}else if(k==='t')tempete();else if(k==='p')party();
  else if(k==='h')$('ctl').classList.toggle('on');else if(k==='f'){const b=document.body.classList;b.contains('vert')?(b.remove('vert'),b.add('ville')):b.contains('ville')?b.remove('ville'):b.add('vert')}});
 let demoT;const DEMO=[['Mimi_QC','Dans cette ville tout le monde parle aux écureuils'],['dy28','Dans cette ville le macaroni est gratuit le mardi'],['Jayy','dans sete ville personne dort avant 3h'],['LEXI','Dans cette ville les chats sont maires'],['Sam.faucher','Dans cette ville on glisse au lieu de marcher'],['J-S','Dans cette ville la poutine coule des fontaines']];
 function demo(ev){const id=$('dNom').value||'Ti-Guy';const b={uniqueId:id,nickname:id};
- ({follow:()=>evt('follow',b),chat:()=>evt('chat',{...b,comment:$('dTxt').value,followRole:1}),rose:()=>evt('gift',{...b,giftName:'Rose',diamondCount:1,repeatCount:1,repeatEnd:true,giftType:1}),party:()=>evt('gift',{...b,giftName:'Confettis',diamondCount:100,repeatCount:1}),vip:()=>evt('gift',{...b,giftName:'Money Gun',diamondCount:500,repeatCount:1}),galaxie:()=>evt('gift',{...b,giftName:'Galaxy',diamondCount:1000,repeatCount:1}),likes:()=>evt('like',{likeCount:5000}),sub:()=>evt('subscribe',b),
+ ({follow:()=>evt('follow',b),chat:()=>evt('chat',{...b,comment:$('dTxt').value,followRole:1}),rose:()=>evt('gift',{...b,giftName:'Rose',diamondCount:1,repeatCount:1,repeatEnd:true,giftType:1}),party:()=>evt('gift',{...b,giftName:'Confettis',diamondCount:100,repeatCount:1}),vip:()=>evt('gift',{...b,giftName:'Money Gun',diamondCount:500,repeatCount:1}),galaxie:()=>evt('gift',{...b,giftName:'Galaxy',diamondCount:1000,repeatCount:1}),likes:()=>evt('like',{likeCount:5000}),nuke:()=>tempete(),sub:()=>evt('subscribe',b),
  demo:()=>{if(demoT){clearInterval(demoT);demoT=null;return}let i=0;demoT=setInterval(()=>{const [n,t]=DEMO[i%DEMO.length];const bb={uniqueId:n+i,nickname:n};evt('follow',bb);setTimeout(()=>evt('chat',{...bb,comment:t}),1200);if(i%3==2)evt('gift',{...bb,giftName:'Rose',diamondCount:1,repeatCount:5,repeatEnd:true,giftType:1});evt('like',{likeCount:2500});i++},4500)}})[ev]()}
 document.querySelectorAll('#ctl [data-d]').forEach(b=>b.onclick=()=>demo(b.dataset.d));
+$('elK').value=EL.k;$('elV').value=EL.v;$('elOk').onclick=()=>{EL.k=$('elK').value.trim();EL.v=$('elV').value.trim();localStorage.setItem('guichetEL_k',EL.k);localStorage.setItem('guichetEL_v',EL.v);$('elOk').textContent='Sauvé ✅'};$('elTest').onclick=()=>dire('Bienvenue au guichet de Saint-Tabarnouche. Approuvé!');
 $('cSet').onclick=()=>{S.coins=+$('cDep').value||0;maj()};
 $('reset').onclick=()=>{if(++resetC>=2){localStorage.removeItem('guichetST');location.reload()}else $('reset').textContent='Sûr? Clique encore'};
 if(!P.has('propre'))$('ctl').classList.add('on');
