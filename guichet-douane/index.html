@@ -228,8 +228,12 @@ function addLikes(count,total){
 }
 const dons=new Map();let roi=null;
 function compteDon(event,coins){const t=(dons.get(event.user)||0)+coins;dons.set(event.user,t);if(!roi||t>roi.total){roi={user:event.user,avatar:event.avatar,total:t};if(window.HUD)HUD.meilleur(roi.user,roi.avatar,roi.total);}}
+const SON_DON=new Audio('sons/don.mp3');SON_DON.volume=Number(new URLSearchParams(location.search).get('vol')||0.6);
+function sonDon(){if(new URLSearchParams(location.search).get('son')==='0')return;if(!SON_DON.paused&&!SON_DON.ended)return;SON_DON.currentTime=0;SON_DON.play().catch(()=>{});}
+document.addEventListener('click',()=>{SON_DON.muted=true;SON_DON.play().then(()=>{SON_DON.pause();SON_DON.muted=false;SON_DON.currentTime=0;}).catch(()=>{});},{once:true});
 function gift(event){
   if(event.giftType===1&&!event.repeatEnd)return;
+  sonDon();
   const name=clean(event.giftName),n=Number(event.repeatCount||1),coins=Number(event.coins||0)*n;
   const move=(places,label)=>{
     const i=queue.findIndex(p=>p.user===event.user);
