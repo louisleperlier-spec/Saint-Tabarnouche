@@ -92,7 +92,7 @@
     sousTitre(html, ms) { const s = $('hudSous'); s.innerHTML = html; s.classList.add('show'); later('sous', ms || 4600, () => s.classList.remove('show')); },
     file(queue) {
       queue = queue || [];
-      $('hudFile').innerHTML = queue.slice(0, 5).map(p => `<div class="${p.vip ? 'vip' : ''}">${p.vip ? '⭐ ' : ''}@${esc(String(p.user).slice(0, 14))}</div>`).join('');
+      $('hudFile').innerHTML = queue.slice(0, 4).map(p => `<div class="${p.vip ? 'vip' : ''}">${p.vip ? '⭐ ' : ''}@${esc(String(p.user).slice(0, 14))}</div>`).join('');
       $('hudAttente').textContent = '+' + fmt(queue.length) + ' EN ATTENTE';
     },
     likes(n, goal) {

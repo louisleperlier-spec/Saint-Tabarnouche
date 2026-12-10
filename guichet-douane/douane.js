@@ -6,7 +6,7 @@ window.creerScene = function (canvas, W, H) {
   if ('outputColorSpace' in R) R.outputColorSpace = T.SRGBColorSpace;
   const S = new T.Scene(); S.background = new T.Color('#b9c6ea'); S.fog = new T.Fog('#c9d3f0', 40, 110);
   const cam = new T.PerspectiveCamera(48, W / H, 0.1, 300);
-  const camBase = new T.Vector3(0.2, 5.8, 15.5), camLook = new T.Vector3(0.4, 2.7, -6);
+  const camBase = new T.Vector3(1.4, 5.6, 15.5), camLook = new T.Vector3(1.6, 3.3, -6);
   cam.position.copy(camBase); const curLook = camLook.clone();
   const hemi = new T.HemisphereLight('#ffffff', '#9aa6c8', 0.95); S.add(hemi);
   const sun = new T.DirectionalLight('#fff1dc', 1.0); sun.position.set(-10, 18, 12); sun.castShadow = true;
@@ -48,23 +48,57 @@ window.creerScene = function (canvas, W, H) {
   const bulbs = []; const bulbC = ['#ff3b5c', '#ffd23a', '#3ff2ff', '#3cff6a', '#ff8af0', '#ffffff'];
   function guirlande(a, b, n, sag) { for (let i = 0; i <= n; i++) { const t = i / n; const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * sag; const m = new T.Mesh(new T.SphereGeometry(0.11, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); m.position.copy(p); S.add(m); bulbs.push(m); } }
   guirlande(new T.Vector3(-5.8, 6.8, AZ + 0.6), new T.Vector3(4.6, 6.8, AZ + 0.6), 26, 0.9);
-  // ---------- guichet de douane ----------
-  const D = new T.Group(); D.position.set(5.9, 0, -2.8); D.rotation.y = -0.25; S.add(D);
-  box(2.8, 0.25, 3.2, '#d8dde8', 0, 0.12, 0, D);
-  box(2.6, 1.2, 0.2, '#2346b8', 0, 0.85, -1.5, D); box(2.6, 1.2, 0.2, '#2346b8', 0, 0.85, 1.5, D); box(0.2, 1.2, 3.0, '#2346b8', 1.3, 0.85, 0, D);
-  const frontT = tex(512, 256, (g, w, h) => { g.fillStyle = '#2346b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, 26); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'DOUANE', w / 2, 120, 96, '#ffd23a', '#111', 14); outlined(g, 'de Saint-T', w / 2, 205, 52, '#fff', '#111', 10); });
-  const blue = M('#2346b8'); box(0.22, 1.25, 3.0, [blue, new T.MeshLambertMaterial({ map: frontT }), blue, blue, blue, blue], -1.3, 0.85, 0, D);
-  box(0.12, 1.6, 0.12, '#ffffff', -1.3, 2.25, -1.45, D); box(0.12, 1.6, 0.12, '#ffffff', -1.3, 2.25, 1.45, D); box(0.12, 1.6, 0.12, '#ffffff', 1.3, 2.25, -1.45, D); box(0.12, 1.6, 0.12, '#ffffff', 1.3, 2.25, 1.45, D);
-  box(3.3, 0.35, 3.7, '#ffffff', 0, 3.2, 0, D); box(3.1, 0.2, 3.5, '#2346b8', 0, 3.0, 0, D);
-  for (let i = 0; i <= 12; i++) { const m = new T.Mesh(new T.SphereGeometry(0.1, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); m.position.set(-1.65, 2.85 - Math.sin(i / 12 * Math.PI) * 0.25, -1.75 + i * 3.5 / 12); D.add(m); bulbs.push(m); }
-  box(0.1, 0.5, 0.7, '#222', -0.6, 1.75, 0.8, D); box(0.03, 0.4, 0.6, '#5ec8ff', -0.66, 1.75, 0.8, D);
-  const lampV = new T.Mesh(new T.SphereGeometry(0.22, 12, 10), new T.MeshBasicMaterial({ color: '#555' })); lampV.position.set(-1.3, 3.65, 0); D.add(lampV);
-  // barrière
-  const BAR = new T.Group(); BAR.position.set(4.3, 1.15, -1.4); S.add(BAR);
-  box(0.5, 1.2, 0.5, '#ffd23a', 4.3, 0.6, -1.4); box(0.55, 0.15, 0.55, '#222', 4.3, 1.22, -1.4);
+  // ---------- guichet de douane (cabine vitrée face à la caméra) ----------
+  const D = new T.Group(); D.position.set(3.4, 0, -2.6); D.rotation.y = -0.32; S.add(D);
+  const hazard = tex(256, 32, (g, w, h) => { g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let x = -32; x < w; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, 0); g.lineTo(x + 32, 0); g.lineTo(x + 16, h); g.fill(); } });
+  hazard.wrapS = T.RepeatWrapping; hazard.repeat.set(3, 1);
+  const hz = new T.MeshLambertMaterial({ map: hazard }), ilot = M('#c9ced8');
+  box(4.4, 0.3, 4.2, [hz, hz, ilot, ilot, hz, hz], 0, 0.15, 0.2, D);            // îlot
+  const bleu = M('#2346b8'), bleuF = M('#16288a'), verre = new T.MeshLambertMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.32 });
+  box(3.4, 3.1, 0.15, bleuF, 0, 1.85, -1.3, D);                               // mur du fond
+  const winBack = new T.Mesh(new T.PlaneGeometry(2.6, 1.1), M('#9fd8ff')); winBack.position.set(0, 2.4, -1.21); D.add(winBack);
+  for (const sx of [-1.65, 1.65]) { box(0.15, 1.1, 2.6, bleu, sx, 0.85, 0, D); box(0.06, 1.95, 2.5, verre, sx, 2.4, 0, D); }   // côtés + vitres
+  for (const [x, z] of [[-1.65, -1.3], [1.65, -1.3], [-1.65, 1.3], [1.65, 1.3]]) box(0.16, 3.5, 0.16, '#ffffff', x, 2.05, z, D);
+  // comptoir avant
+  const frontT = tex(512, 192, (g, w, h) => { g.fillStyle = '#2346b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, 18); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'DOUANE', w / 2 - 30, 100, 92, '#ffd23a', '#111', 14);
+    g.fillStyle = '#ffd23a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 50, an = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(440 + Math.cos(an) * r, 100 + Math.sin(an) * r); } g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = '#111'; g.stroke(); });
+  box(3.3, 1.1, 0.4, [bleu, bleu, bleu, bleu, new T.MeshLambertMaterial({ map: frontT }), bleu], 0, 0.85, 1.25, D);
+  box(3.5, 0.14, 0.75, '#f4f6fb', 0, 1.47, 1.15, D);                         // dessus du comptoir
+  box(0.9, 0.62, 0.08, '#1a1f2e', -0.55, 1.88, 0.95, D);                      // écran
+  const ecran = new T.Mesh(new T.PlaneGeometry(0.8, 0.52), new T.MeshBasicMaterial({ color: '#5ec8ff' })); ecran.position.set(-0.55, 1.88, 0.995); ecran.rotation.y = Math.PI; D.add(ecran);
+  box(0.14, 0.2, 0.14, '#1a1f2e', -0.55, 1.6, 0.95, D);
+  box(0.08, 0.32, 0.08, '#222', 0.95, 1.7, 1.25, D); const bouton = new T.Mesh(new T.SphereGeometry(0.13, 12, 10), M('#e02f3a')); bouton.position.set(0.95, 1.9, 1.25); D.add(bouton);
+  // toit + guirlandes
+  box(3.9, 0.3, 3.4, '#ffffff', 0, 3.9, 0, D); box(3.7, 0.28, 3.2, '#2346b8', 0, 3.66, 0, D);
+  for (let i = 0; i <= 14; i++) { const m = new T.Mesh(new T.SphereGeometry(0.11, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); m.position.set(-1.85 + i * 3.7 / 14, 3.46 - Math.sin(i / 14 * Math.PI) * 0.18, 1.62); D.add(m); bulbs.push(m); }
+  for (let i = 0; i <= 14; i++) { const m = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), new T.MeshBasicMaterial({ color: bulbC[(i + 3) % 6] })); m.position.set(-1.85 + i * 3.7 / 14, 4.12, 1.6); D.add(m); bulbs.push(m); }
+  const lampV = new T.Mesh(new T.SphereGeometry(0.24, 12, 10), new T.MeshBasicMaterial({ color: '#555' })); lampV.position.set(1.5, 4.3, 1.3); D.add(lampV);
+  // bollards jaunes
+  for (const [x, z] of [[-2.0, 2.55], [2.0, 2.55]]) { const bo = new T.Mesh(new T.CylinderGeometry(0.26, 0.28, 1.0, 14), M('#ffd23a')); bo.position.set(x, 0.8, z); bo.castShadow = true; D.add(bo); const bd = new T.Mesh(new T.CylinderGeometry(0.285, 0.285, 0.14, 14), M('#111')); bd.position.set(x, 0.85, z); D.add(bd); const tp = new T.Mesh(new T.SphereGeometry(0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M('#ffd23a')); tp.position.set(x, 1.3, z); D.add(tp); }
+  // panneau à gros chiffre (habitants)
+  const numC = document.createElement('canvas'); numC.width = 512; numC.height = 256; const numT = new T.CanvasTexture(numC); if ('colorSpace' in numT) numT.colorSpace = T.SRGBColorSpace;
+  function drawNum(n) { const g = numC.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 256); g.lineWidth = 14; g.strokeStyle = '#111'; g.strokeRect(7, 7, 498, 242); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, String(n), 256, 140, n > 999 ? 150 : 190, '#21b04b', '#0b5c22', 10); numT.needsUpdate = true; }
+  drawNum(0);
+  const numP = new T.Mesh(new T.PlaneGeometry(2.2, 1.1), new T.MeshBasicMaterial({ map: numT })); numP.position.set(0.55, 1.0, 2.62); D.add(numP);
+  box(2.3, 1.2, 0.08, '#2346b8', 0.55, 1.0, 2.57, D);
+  // barrière (part de la cabine, traverse la voie)
+  const BAR = new T.Group(); BAR.position.set(1.0, 1.25, -0.5); S.add(BAR);
+  box(0.5, 1.25, 0.5, '#ffd23a', 1.0, 0.62, -0.5); box(0.55, 0.15, 0.55, '#222', 1.0, 1.3, -0.5);
   const stripes = tex(512, 32, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e02f3a'; g.fillRect(i * 32, 0, 32, h); } });
-  const arm = box(8.4, 0.24, 0.24, new T.MeshLambertMaterial({ map: stripes }), -4.2, 0, 0, BAR);
+  const arm = box(5.6, 0.24, 0.24, new T.MeshLambertMaterial({ map: stripes }), -2.8, 0, 0, BAR);
   let barOpen = 0, barT = 0;
+  // voiture dans la file
+  const car = new T.Group(); S.add(car); const carC = ['#2f7bff', '#e02f3a', '#3cb95a', '#ffb300', '#7b3cff', '#ff6fb5', '#ffffff'];
+  const carBody = M('#2f7bff'), carTop = M('#2f7bff');
+  box(1.9, 0.75, 3.6, carBody, 0, 0.75, 0, car); box(1.6, 0.7, 1.8, carTop, 0, 1.45, -0.2, car);
+  box(1.5, 0.5, 0.05, '#bfe9ff', 0, 1.47, 0.71, car); box(1.5, 0.5, 0.05, '#bfe9ff', 0, 1.47, -1.11, car); box(0.05, 0.5, 1.5, '#bfe9ff', 0.81, 1.47, -0.2, car); box(0.05, 0.5, 1.5, '#bfe9ff', -0.81, 1.47, -0.2, car);
+  box(1.92, 0.12, 3.62, '#ffffff', 0, 1.05, 0, car);
+  for (const x of [-0.6, 0.6]) { const ph = new T.Mesh(new T.SphereGeometry(0.15, 10, 8), new T.MeshBasicMaterial({ color: '#fff6a8' })); ph.position.set(x, 0.8, 1.82); car.add(ph); }
+  for (const [x, z] of [[-0.95, 1.15], [0.95, 1.15], [-0.95, -1.15], [0.95, -1.15]]) { const w = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.28, 14), M('#222')); w.rotation.z = Math.PI / 2; w.position.set(x, 0.4, z); car.add(w); }
+  const sapinToit = new T.Mesh(new T.ConeGeometry(0.35, 0.8, 7), M('#1f7a4a')); sapinToit.position.set(0, 2.2, -0.2); car.add(sapinToit);
+  const CAR_SPOT = new T.Vector3(-1.9, 0, -4.8); car.position.copy(CAR_SPOT);
+  let carAnim = null;
+  function nouvelleVoiture() { const c = pick(carC); carBody.color.set(c); carTop.color.set(c); car.position.set(-1.9, 0, -40); car.rotation.y = 0; carAnim = { phase: 'arrive' }; }
   // ---------- personnages ----------
   const skin = ['#f5c89a', '#e0a878', '#c68a5a', '#8d5a3a', '#ffd9b8'], shirt = ['#e94c8f', '#6b3cff', '#3cb95a', '#ff7b2e', '#2fa8ff', '#e02f3a', '#ffd23a', '#1d2b55', '#00b3a4'], pants = ['#2b3a67', '#333', '#4a3a2a', '#1f4f8a'], hair = ['#2a1a10', '#6b3e1e', '#e8c15a', '#111', '#b5542a', '#ff7bc0'];
   function faceTex(sk, o) { return tex(128, 128, g => { g.fillStyle = sk; g.fillRect(0, 0, 128, 128); g.fillStyle = '#111';
@@ -100,7 +134,8 @@ window.creerScene = function (canvas, W, H) {
   function wrap(txt, n) { const w = txt.split(/\s+/), out = []; let cur = ''; for (const x of w) { if ((cur + ' ' + x).trim().length > n) { if (cur) out.push(cur); cur = x; } else cur = (cur + ' ' + x).trim(); } if (cur) out.push(cur); return out.slice(0, 4); }
   // douanier
   const off = perso({ shirt: '#1d3a8a', pants: '#1d2b55', skin: '#f5c89a', cap: 1, moustache: 1, foulard: 0 }); off.officer = 1;
-  off.g.position.set(6.1, 0.25, -2.8); off.g.rotation.y = -Math.PI / 2 - 0.25 + 0.5;
+  D.add(off.g); off.g.position.set(0.25, 0.3, 0.15); off.g.rotation.y = 0; off.g.scale.setScalar(1.15);
+  const bulle = sprite(['…'], 90, { bg: '#ffffff', fill: '#111', stroke: '#111', lw: 2, scale: 0.006 }); bulle.position.set(-0.9, 3.25, 0.6); bulle.visible = false; D.add(bulle);
   // prison
   const PR = new T.Group(); PR.position.set(-5.6, 0, -8); PR.rotation.y = 0.55; S.add(PR);
   box(3.4, 0.2, 2.6, '#8a8f99', 0, 0.1, 0, PR); box(3.4, 2.6, 0.2, '#9aa0aa', 0, 1.3, -1.3, PR); box(0.2, 2.6, 2.6, '#9aa0aa', -1.7, 1.3, 0, PR); box(0.2, 2.6, 2.6, '#9aa0aa', 1.7, 1.3, 0, PR); box(3.6, 0.25, 2.8, '#ffffff', 0, 2.7, 0, PR);
@@ -123,22 +158,23 @@ window.creerScene = function (canvas, W, H) {
   const fire = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, fog: false }));
   const stem = new T.Mesh(new T.CylinderGeometry(0.6, 1.2, 1, 14), new T.MeshBasicMaterial({ color: '#ffb347', transparent: true, fog: false })); boom.add(fire, stem); let nukeT = 0, shakeT = 0;
   // ---------- foule ----------
-  const chars = new Map(), partants = new Set(); const FRONT = new T.Vector3(3.0, 0, -2.4);
-  const slot = i => new T.Vector3(1.6 - (i % 2) * 0.9, 0, -3.6 - 1.35 * i);
+  const chars = new Map(), partants = new Set(); const FRONT = new T.Vector3(1.25, 0, -2.0);
+  const slot = i => new T.Vector3(0.7 - (i % 2) * 0.7, 0, -7.2 - 1.3 * i);
   function getC(p) { let c = chars.get(p.user); if (!c) { c = perso(); c.g.position.set(rnd(-1, 2), 0, -40); c.id = p.user; const tag = sprite(['@' + String(p.user).slice(0, 18)], 44, { scale: 0.0046 }); tag.position.y = 2.5; c.g.add(tag); chars.set(p.user, c); } return c; }
   function arrive(c, max) { return new Promise(r => { const t0 = performance.now(); (function chk() { if (!c.path.length || performance.now() - t0 > (max || 7000)) { if (c.path.length) { c.g.position.copy(c.path[c.path.length - 1]); c.path = []; } r(); } else setTimeout(chk, 80); })(); }); }
   const api = {};
   api.sync = (queue, current) => { const keep = new Set(); queue.slice(0, 12).forEach((p, i) => { const c = getC(p); keep.add(p.user); c.path = [slot(i + 1)]; c.faceTarget = FRONT; }); if (current) keep.add(current.user);
     for (const [id, c] of chars) if (!keep.has(id)) { S.remove(c.g); chars.delete(id); } };
-  api.vers = async p => { const c = getC(p); c.path = [FRONT.clone()]; await arrive(c, 7000); c.faceTarget = new T.Vector3(6, 0, -2.8); };
+  api.vers = async p => { const c = getC(p); c.path = [FRONT.clone()]; await arrive(c, 7000); c.faceTarget = new T.Vector3(3.4, 0, -2.6); bulle.visible = true; };
   api.parle = (p, txt) => { const c = getC(p); if (c.bubble) c.g.remove(c.bubble); c.bubble = sprite(wrap(txt, 22), 50, { scale: 0.0056 }); c.bubble.position.y = 3.1; c.g.add(c.bubble); };
   function quitte(p) { const c = chars.get(p.user); if (!c) return null; chars.delete(p.user); partants.add(c); if (c.bubble) setTimeout(() => { c.g.remove(c.bubble); }, 1800); return c; }
-  api.verdict = (p, kind) => { const c = quitte(p); lampV.material.color.set(kind === 'prison' ? '#ff9a1f' : kind === 'approved' ? '#2bff6a' : '#ff2b2b'); setTimeout(() => lampV.material.color.set('#555'), 2600); off.stamp = 1; setTimeout(() => off.stamp = 0, 450);
+  api.verdict = (p, kind) => { const c = quitte(p); bulle.visible = false; carAnim = { phase: kind === 'approved' ? 'passe' : 'recule', t: 0 }; if (kind === 'approved') { barOpen = 1; barT = 3.2; } lampV.material.color.set(kind === 'prison' ? '#ff9a1f' : kind === 'approved' ? '#2bff6a' : '#ff2b2b'); setTimeout(() => lampV.material.color.set('#555'), 2600); off.stamp = 1; setTimeout(() => off.stamp = 0, 450);
     if (!c) return;
-    if (kind === 'approved') { barOpen = 1; barT = 3.2; c.jump = 1.6; c.dance = 1.2; setTimeout(() => { c.speed = 3.2; c.path = [new T.Vector3(2.0, 0, 2), new T.Vector3(rnd(-3, 3), 0, 26)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 7000); }, 1100); }
+    if (kind === 'approved') { c.jump = 1.6; c.dance = 1.2; setTimeout(() => { c.speed = 3.2; c.path = [new T.Vector3(0.4, 0, 1.5), new T.Vector3(rnd(-3, 2), 0, 26)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 7000); }, 1100); }
     else if (kind === 'prison') { c.hm.material[4] = c.fSad; c.shake = 1; setTimeout(() => { c.speed = 3.4; c.path = [door(), cellSpot(prisonniers.length % 8)]; prisonniers.push(c); if (prisonniers.length > 8) { const q = prisonniers.shift(); q.path = [door(), new T.Vector3(-14, 0, -20)]; setTimeout(() => { S.remove(q.g); partants.delete(q); }, 6000); } setTimeout(() => c.faceTarget = new T.Vector3(c.g.position.x + 1, 0, 10), 5000); }, 900); }
     else { c.hm.material[4] = c.fSad; c.shake = 1.2; setTimeout(() => { c.speed = 2.6; c.path = [new T.Vector3(-2.5, 0, -4), new T.Vector3(-2.8, 0, -45)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 9000); }, 1300); }
   };
+  api.compteur = n => drawNum(n);
   api.retire = p => { const c = quitte(p); if (c) { c.path = [new T.Vector3(-2.8, 0, -45)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 8000); } };
   api.bus = () => { bus.visible = true; bus.position.set(-2.1, 0, -75); busAnim = { phase: 0, t: 0 }; };
   api.tsunami = () => { wave.visible = true; wave.position.set(0, 4, -70); waveT0 = 4.2; shakeT = 1; };
@@ -172,6 +208,11 @@ window.creerScene = function (canvas, W, H) {
     // barrière
     if (barT > 0) { barT -= dt; if (barT <= 0) barOpen = 0; }
     BAR.rotation.z += ((barOpen ? -1.35 : 0) - BAR.rotation.z) * Math.min(1, dt * 5);
+    // voiture
+    if (carAnim) { const k = carAnim; k.t = (k.t || 0) + dt;
+      if (k.phase === 'passe') { if (k.t > 0.6) car.position.z += dt * 14; if (car.position.z > 30) nouvelleVoiture(); }
+      else if (k.phase === 'recule') { if (k.t > 0.8) { car.position.z -= dt * 10; car.position.x -= dt * 0.4; } if (car.position.z < -40) nouvelleVoiture(); }
+      else if (k.phase === 'arrive') { car.position.z += Math.min(dt * 16, CAR_SPOT.z - car.position.z); car.position.x = CAR_SPOT.x; if (car.position.z >= CAR_SPOT.z - 0.01) carAnim = null; } }
     // bus
     if (busAnim) { const b = busAnim; b.t += dt; if (b.phase === 0) { bus.position.z += dt * 22; if (bus.position.z >= -14) { b.phase = 1; b.t = 0; } } else if (b.phase === 1) { if (b.t > 3) b.phase = 2; } else { bus.position.z += dt * 24; bus.position.x += dt * -0.6; if (bus.position.z > 30) { bus.visible = false; busAnim = null; } } }
     // tsunami

@@ -156,7 +156,7 @@ function render(){
   $('nukeFill').style.width=Math.min(100,likes/likeGoal*100)+'%';$('nukeSub').textContent=`${fmt(likes)} / ${fmt(likeGoal)} likes`;
   const B=$('bulles');B.innerHTML=queue.slice(0,5).map((p,i)=>`<div style="left:${150-i*34}px;top:${i*56}px;transform:scale(${1-i*0.06})">${p.vip?'⭐ ':''}@${esc(String(p.user).slice(0,16))}</div>`).reverse().join('');
   if(window.HUD){HUD.file(queue);HUD.likes(likes,likeGoal);HUD.compteurs(approved,refused,prison);}
-  sc('sync',queue,current);
+  sc('sync',queue,current);sc('compteur',approved);
 }
 async function showCurrent(){
   if(busy)return;

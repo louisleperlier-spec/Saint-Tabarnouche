@@ -30,20 +30,20 @@ body.hud-nocam #hudCam{display:none}
 body.hud-nocam #hudDirect{top:250px}
 
 /* ---------- LAISSEZ-PASSER ---------- */
-#hudLp{left:30px;width:720px;top:432px;background:#fff;border-radius:30px;overflow:hidden;
+#hudLp{left:30px;width:720px;top:426px;background:#fff;border-radius:30px;overflow:hidden;
   box-shadow:0 0 0 6px #5a24d6,0 0 0 11px #111,0 16px 34px rgba(0,0,0,.35);
   transform:translateY(-30px) scale(.92);opacity:0;transition:all .35s cubic-bezier(.3,1.5,.5,1)}
 #hudLp.show{transform:none;opacity:1}
-#hudLp .hd{height:72px;background:linear-gradient(90deg,#7b46ff,#4f1cc4);display:flex;align-items:center;justify-content:space-between;padding:0 26px}
+#hudLp .hd{height:64px;background:linear-gradient(90deg,#7b46ff,#4f1cc4);display:flex;align-items:center;justify-content:space-between;padding:0 26px}
 #hudLp .hd b{font-size:40px;color:#ffd23a;-webkit-text-stroke:3px #2a0f70;paint-order:stroke fill}
 #hudLp .hd span{font-size:26px;color:#fff}
-#hudLp .bd{display:flex;gap:24px;padding:20px 24px 22px}
-#hudLpAv{width:170px;height:170px;border-radius:22px;background:#2a2f45 center/cover;flex:none;display:flex;align-items:center;justify-content:center;
+#hudLp .bd{display:flex;gap:22px;padding:14px 22px 16px}
+#hudLpAv{width:150px;height:150px;border-radius:22px;background:#2a2f45 center/cover;flex:none;display:flex;align-items:center;justify-content:center;
   font-size:84px;box-shadow:0 0 0 5px #111}
-#hudLpNom{font-size:56px;color:#111;line-height:1;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:470px}
+#hudLpNom{font-size:52px;color:#111;line-height:1;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:470px}
 #hudLp .k{font-size:22px;color:#c58b00;letter-spacing:1px}
-#hudLpRaison{font-size:29px;color:#111;line-height:1.14;max-height:68px;overflow:hidden;margin:2px 0 10px}
-#hudLpMet{font-size:34px;color:#5a24d6;line-height:1.05}
+#hudLpRaison{font-size:27px;color:#111;line-height:1.12;max-height:62px;overflow:hidden;margin:2px 0 6px}
+#hudLpMet{font-size:31px;color:#5a24d6;line-height:1.05}
 
 /* ---------- tampon ---------- */
 #hudTampon{z-index:5;left:110px;top:640px;font-size:118px;padding:0 34px;border:13px solid;border-radius:26px;letter-spacing:3px;
@@ -54,54 +54,54 @@ body.hud-nocam #hudDirect{top:250px}
 #hudTampon.prison{color:#8a3cff;border-color:#8a3cff;-webkit-text-stroke:3px #3a138f;font-size:110px}
 
 /* ---------- menu cadeaux (droite) ---------- */
-#hudCad{z-index:6;left:770px;width:290px;top:432px;background:rgba(18,22,44,.72);border-radius:26px;padding:10px 14px;box-shadow:0 0 0 4px #111}
-#hudCad .g{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:2px solid rgba(255,255,255,.1)}
+#hudCad{z-index:6;left:770px;width:290px;top:426px;background:rgba(18,22,44,.72);border-radius:26px;padding:6px 14px;box-shadow:0 0 0 4px #111}
+#hudCad .g{display:flex;align-items:center;gap:12px;padding:3px 0;border-bottom:2px solid rgba(255,255,255,.1)}
 #hudCad .g:last-child{border:0}
-#hudCad .ic{position:relative;width:70px;height:62px;flex:none;font-size:48px;text-align:center;line-height:58px}
-#hudCad .ic b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:19px;line-height:1;background:#111;color:#fff;
+#hudCad .ic{position:relative;width:66px;height:52px;flex:none;font-size:40px;text-align:center;line-height:48px}
+#hudCad .ic b{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font-size:19px;line-height:1;background:#111;color:#fff;
   border-radius:12px;padding:3px 8px;white-space:nowrap}
-#hudCad .lb{color:#fff;font-size:22px;line-height:1.05;text-transform:uppercase}
+#hudCad .lb{color:#fff;font-size:21px;line-height:1.05;text-transform:uppercase}
 #hudCad .g.promo .ic b{background:#ff2d55;animation:hudBlink .8s infinite}
 
 /* ---------- objectif likes ---------- */
-#hudLikes{left:70px;width:640px;top:842px;height:48px;border-radius:26px;background:#3a0f2c;overflow:hidden;box-shadow:0 0 0 5px #111;
+#hudLikes{left:70px;width:640px;top:772px;height:46px;border-radius:26px;background:#3a0f2c;overflow:hidden;box-shadow:0 0 0 5px #111;
   display:flex;align-items:center;justify-content:center}
 #hudLikesFill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff2d7a,#ff9ccc);transition:width .5s}
 #hudLikesTxt{position:relative;color:#fff;font-size:26px;-webkit-text-stroke:5px #3a0f2c;paint-order:stroke fill;white-space:nowrap}
 
 /* ---------- meilleur douanier ---------- */
-#hudBest{left:18px;width:384px;top:920px;height:230px;border-radius:20px;background:radial-gradient(circle at 30% 30%,#2b3f9e,#131c55);
+#hudBest{left:18px;width:384px;top:838px;height:196px;border-radius:20px;background:radial-gradient(circle at 30% 30%,#2b3f9e,#131c55);
   box-shadow:0 0 0 6px #ffd23a,0 0 0 11px #111;overflow:hidden}
 #hudBest:before{content:"";position:absolute;inset:6px;border-radius:14px;
   background:radial-gradient(circle,#fff6c2 0 3px,transparent 4px) 0 0/26px 26px;opacity:.9;
   -webkit-mask:linear-gradient(#000 0 0) top/100% 10px no-repeat,linear-gradient(#000 0 0) bottom/100% 10px no-repeat,
   linear-gradient(#000 0 0) left/10px 100% no-repeat,linear-gradient(#000 0 0) right/10px 100% no-repeat;animation:hudLights 1s steps(2) infinite}
 @keyframes hudLights{50%{background-position:13px 0}}
-#hudBest .t{position:absolute;left:0;right:0;top:22px;text-align:center;font-size:28px;color:#ffd23a;-webkit-text-stroke:5px #111;paint-order:stroke fill}
-#hudBest .felix{position:absolute;left:44px;top:84px;font-size:76px}
-#hudBestAv{position:absolute;left:150px;top:70px;width:104px;height:104px;border-radius:50%;background:#ffd23a center/cover;box-shadow:0 0 0 5px #ffd23a,0 0 0 9px #111;
+#hudBest .t{position:absolute;left:0;right:0;top:16px;text-align:center;font-size:28px;color:#ffd23a;-webkit-text-stroke:5px #111;paint-order:stroke fill}
+#hudBest .felix{position:absolute;left:44px;top:66px;font-size:68px}
+#hudBestAv{position:absolute;left:150px;top:58px;width:92px;height:92px;border-radius:50%;background:#ffd23a center/cover;box-shadow:0 0 0 5px #ffd23a,0 0 0 9px #111;
   display:flex;align-items:center;justify-content:center;font-size:56px}
-#hudBest .n{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:27px;color:#fff;-webkit-text-stroke:5px #111;paint-order:stroke fill;
+#hudBest .n{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:27px;color:#fff;-webkit-text-stroke:5px #111;paint-order:stroke fill;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 18px}
-#hudBest .s{position:absolute;right:26px;top:96px;font-size:22px;color:#ffd23a;-webkit-text-stroke:4px #111;paint-order:stroke fill;text-align:center;line-height:1}
+#hudBest .s{position:absolute;right:26px;top:76px;font-size:22px;color:#ffd23a;-webkit-text-stroke:4px #111;paint-order:stroke fill;text-align:center;line-height:1}
 
 /* ---------- file d'attente (pastilles) ---------- */
-#hudFile{left:418px;top:916px;width:210px}
-#hudFile div{margin:0 auto 8px;width:max-content;max-width:210px;background:#fff;color:#111;border-radius:22px;padding:4px 16px;font-size:23px;
+#hudFile{left:418px;top:838px;width:210px}
+#hudFile div{margin:0 auto 6px;width:max-content;max-width:210px;background:#fff;color:#111;border-radius:22px;padding:4px 16px;font-size:23px;
   box-shadow:0 0 0 4px #111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #hudFile div.vip{background:#ffd23a}
-#hudAttente{left:640px;top:916px;background:#141a3a;color:#ffd23a;font-size:28px;padding:6px 22px;border-radius:24px;box-shadow:0 0 0 4px #111;white-space:nowrap}
+#hudAttente{left:640px;top:838px;background:#141a3a;color:#ffd23a;font-size:28px;padding:6px 22px;border-radius:24px;box-shadow:0 0 0 4px #111;white-space:nowrap}
 
 /* ---------- enseigne DOUANIER ---------- */
-#hudSign{left:640px;top:982px;width:410px;height:100px;background:linear-gradient(180deg,#24328a,#141c5c);border-radius:8px;
+#hudSign{left:640px;top:894px;width:400px;height:84px;background:linear-gradient(180deg,#24328a,#141c5c);border-radius:8px;
   box-shadow:0 0 0 5px #0b0f2e,0 10px 20px rgba(0,0,0,.35);display:flex;align-items:center;gap:16px;padding:0 18px}
-#hudSignAv{width:76px;height:76px;border-radius:50%;flex:none;background:#ffd23a center/cover;box-shadow:0 0 0 4px #ffd23a;display:flex;align-items:center;
+#hudSignAv{width:64px;height:64px;border-radius:50%;flex:none;background:#ffd23a center/cover;box-shadow:0 0 0 4px #ffd23a;display:flex;align-items:center;
   justify-content:center;font-size:42px}
 #hudSign small{display:block;color:#ffd23a;font-size:22px;letter-spacing:1px}
-#hudSign span{display:block;color:#fff;font-size:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;-webkit-text-stroke:4px #0b0f2e;paint-order:stroke fill}
+#hudSign span{display:block;color:#fff;font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;-webkit-text-stroke:4px #0b0f2e;paint-order:stroke fill}
 
 /* ---------- mot d'action ---------- */
-#hudAction{z-index:7;left:0;right:0;top:1168px;text-align:center;transform:scale(0) rotate(-3deg);transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
+#hudAction{z-index:7;left:0;right:0;top:1060px;text-align:center;transform:scale(0) rotate(-3deg);transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
 #hudAction.show{transform:scale(1) rotate(-3deg)}
 #hudAction span{display:inline-block;white-space:nowrap;font-size:104px;line-height:1.05;padding:0 30px;color:#ff3b30;-webkit-text-stroke:15px #fff;paint-order:stroke fill;
   filter:drop-shadow(0 6px 0 #111) drop-shadow(0 0 2px #111)}
@@ -113,7 +113,7 @@ body.hud-nocam #hudDirect{top:250px}
 #hudAction.purple span{color:#a35cff}
 
 /* ---------- sous-titre ---------- */
-#hudSous{left:40px;right:40px;top:1330px;text-align:center;font-size:48px;line-height:1.16;color:#fff;-webkit-text-stroke:11px #111;paint-order:stroke fill;
+#hudSous{left:40px;right:40px;top:1420px;text-align:center;font-size:48px;line-height:1.16;color:#fff;-webkit-text-stroke:11px #111;paint-order:stroke fill;
   opacity:0;transition:opacity .3s}
 #hudSous.show{opacity:1}
 #hudSous .ok{color:#58ff7a}#hudSous .non{color:#ff5a5a}#hudSous .pri{color:#c99bff}
@@ -131,7 +131,7 @@ body.hud-nocam #hudDirect{top:250px}
   justify-content:center;gap:16px;color:#141a3a;font-size:44px;white-space:nowrap}
 
 /* ---------- toast merci ---------- */
-#hudMerci{z-index:6;left:50%;top:1484px;transform:translateX(-50%) scale(0);background:rgba(12,16,40,.9);color:#fff;font-size:32px;padding:10px 28px;border-radius:30px;
+#hudMerci{z-index:6;left:50%;top:1200px;transform:translateX(-50%) scale(0);background:rgba(12,16,40,.9);color:#fff;font-size:32px;padding:10px 28px;border-radius:30px;
   box-shadow:0 0 0 4px #111;white-space:nowrap;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 #hudMerci.show{transform:translateX(-50%) scale(1)}
 #hudMerci b{color:#ffd23a}
