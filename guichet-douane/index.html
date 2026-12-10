@@ -250,7 +250,7 @@ function gift(event){
 }
 function handle(event){
   if(event.type==='status'){$('status').textContent=event.connected?'🔴 EN DIRECT · DOUANE DE NOËL':'🎄 DOUANE DE NOËL · SAINT-T';if(window.HUD)HUD.direct((event.connected?'EN DIRECT · ':'')+HUD.TX.direct);if(event.message)toast(event.message);}
-  else if(event.type==='chat')addCandidate(event);
+  else if(event.type==='chat'){if(/all[oô]\s*doudou/i.test(event.comment||'')&&Date.now()-(window._dd||0)>6000){window._dd=Date.now();big('ALLÔ DOUDOU !',2600,'pill');}addCandidate(event);}
   else if(event.type==='follow')toast(`✅ @${event.user} s’est abonné! Écris « Dans cette ville… »`);
   else if(event.type==='share')toast(`↗️ Merci @${event.user} pour le partage!`);
   else if(event.type==='like')addLikes(event.likeCount,event.totalLikeCount);
