@@ -1,0 +1,187 @@
+// Scène 3D « Douane de Noël » de Saint-Tabarnouche (three.js global)
+window.creerScene = function (canvas, W, H) {
+  const T = THREE;
+  const R = new T.WebGLRenderer({ canvas, antialias: true });
+  R.setPixelRatio(1); R.setSize(W, H, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  if ('outputColorSpace' in R) R.outputColorSpace = T.SRGBColorSpace;
+  const S = new T.Scene(); S.background = new T.Color('#b9c6ea'); S.fog = new T.Fog('#c9d3f0', 40, 110);
+  const cam = new T.PerspectiveCamera(48, W / H, 0.1, 300);
+  const camBase = new T.Vector3(0.2, 5.8, 15.5), camLook = new T.Vector3(0.4, 2.7, -6);
+  cam.position.copy(camBase); const curLook = camLook.clone();
+  const hemi = new T.HemisphereLight('#ffffff', '#9aa6c8', 0.95); S.add(hemi);
+  const sun = new T.DirectionalLight('#fff1dc', 1.0); sun.position.set(-10, 18, 12); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 70 }); S.add(sun);
+  const M = c => new T.MeshLambertMaterial({ color: c });
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  function box(w, h, d, c, x, y, z, p) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), Array.isArray(c) ? c : (c.isMaterial ? c : M(c))); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (p || S).add(m); return m; }
+  function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
+  const font = s => `900 ${s}px "Nunito","Arial Black",system-ui,sans-serif`;
+  function outlined(g, txt, x, y, size, fill, stroke, lw) { g.font = font(size); g.lineJoin = 'round'; g.lineWidth = lw ?? size / 5; g.strokeStyle = stroke || '#111'; if (g.lineWidth) g.strokeText(txt, x, y); g.fillStyle = fill || '#fff'; g.fillText(txt, x, y); }
+  // ---------- sol, route, neige ----------
+  const ground = new T.Mesh(new T.PlaneGeometry(300, 300), M('#f3f6fc')); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
+  const road = new T.Mesh(new T.PlaneGeometry(8.5, 140), M('#3d4250')); road.rotation.x = -Math.PI / 2; road.position.set(0, 0.01, -50); road.receiveShadow = true; S.add(road);
+  for (let z = 6; z > -110; z -= 3.2) { const l = new T.Mesh(new T.PlaneGeometry(0.22, 1.6), M('#f4f4f4')); l.rotation.x = -Math.PI / 2; l.position.set(0, 0.02, z); S.add(l); }
+  for (const sx of [-4.5, 4.5]) { const b = box(0.35, 0.3, 140, '#fdfdfd', sx, 0.15, -50); b.castShadow = false; }
+  const pave = tex(512, 512, (g, w, h) => { g.fillStyle = '#7b7f8a'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const o = (y % 2) * 32; g.fillStyle = `hsl(225,6%,${48 + Math.random() * 14}%)`; g.beginPath(); g.roundRect ? g.roundRect(x * 64 + o + 3, y * 64 + 3, 58, 58, 12) : g.rect(x * 64 + o + 3, y * 64 + 3, 58, 58); g.fill(); } });
+  pave.wrapS = pave.wrapT = T.RepeatWrapping; pave.repeat.set(6, 3);
+  const plaza = new T.Mesh(new T.PlaneGeometry(40, 14), new T.MeshLambertMaterial({ map: pave })); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.03, 11); plaza.receiveShadow = true; S.add(plaza);
+  // collines enneigées + sapins
+  for (let i = 0; i < 14; i++) { const h = new T.Mesh(new T.SphereGeometry(rnd(10, 22), 16, 10), M('#ffffff')); h.position.set(rnd(-90, 90), -rnd(4, 8), rnd(-110, -70)); S.add(h); }
+  function sapin(x, z, s) { s = s || 1; const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); S.add(g); box(0.35, 0.7, 0.35, '#6b4226', 0, 0.35, 0, g); for (let i = 0; i < 3; i++) { const c = new T.Mesh(new T.ConeGeometry(1.3 - i * 0.32, 1.4, 7), M('#1f7a4a')); c.position.y = 1.1 + i * 0.75; c.castShadow = true; g.add(c); const sn = new T.Mesh(new T.ConeGeometry(0.95 - i * 0.26, 0.5, 7), M('#ffffff')); sn.position.y = 1.55 + i * 0.75; g.add(sn); } return g; }
+  for (let z = -2; z > -90; z -= rnd(3, 6)) { sapin(rnd(-14, -6.5), z, rnd(0.8, 1.6)); sapin(rnd(6.5, 14), z - 1, rnd(0.8, 1.6)); }
+  // maisons de village enneigées au loin
+  const wallC = ['#f6d6a8', '#ffffff', '#ffb3c7', '#a8d8ff', '#ffe08a', '#c8f0c0'], roofC = ['#c0392b', '#2e5aa8', '#6b3cff', '#e67e22', '#1f8a5a'];
+  for (let z = -24; z > -80; z -= rnd(7, 9)) for (const sx of [-1, 1]) { const g = new T.Group(); g.position.set(sx * rnd(8.5, 10), 0, z); S.add(g); const w = rnd(4, 5.5), h = rnd(3, 5); box(w, h, 4.5, pick(wallC), 0, h / 2, 0, g); const r = new T.Mesh(new T.ConeGeometry(w * 0.8, 2, 4), M('#ffffff')); r.rotation.y = Math.PI / 4; r.position.y = h + 1; g.add(r); box(0.05, 0.8, 0.9, '#ffe9a8', -sx * (w / 2 + 0.01), 1.6, 0, g).castShadow = false; }
+  // grand sapin de la place + étoile
+  const gs = sapin(-1.5, -34, 4.2); const star = new T.Mesh(new T.OctahedronGeometry(0.9), new T.MeshBasicMaterial({ color: '#ffd23a' })); star.position.set(-1.5, 13.6, -34); S.add(star);
+  // ---------- arche JOYEUX NOËL ----------
+  const candy = tex(64, 256, (g, w, h) => { g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e02f3a'; for (let y = -64; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 32); g.lineTo(w, y + 56); g.lineTo(0, y + 24); g.fill(); } });
+  candy.wrapT = T.RepeatWrapping; candy.repeat.set(1, 2);
+  const AZ = -13;
+  for (const sx of [-5.8, 4.6]) { box(1.1, 8, 1.1, new T.MeshLambertMaterial({ map: candy }), sx, 4, AZ); box(1.5, 0.5, 1.5, '#ffd23a', sx, 8.2, AZ); }
+  const nomT = tex(1024, 200, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7b3cff'); gr.addColorStop(1, '#4d1fb8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'SAINT-TABARNOUCHE', w / 2, h / 2 - 4, 70, '#ffd23a', '#3a138f', 14); });
+  const purple = M('#5a26d0');
+  box(11.6, 2.1, 0.8, [purple, purple, purple, purple, new T.MeshBasicMaterial({ map: nomT }), purple], -0.6, 8.0, AZ);
+  const noelT = tex(512, 128, (g, w, h) => { g.fillStyle = '#d92b3a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'JOYEUX NOËL', w / 2, h / 2 + 4, 74, '#fff', '#7a0f18', 10); });
+  const noel = new T.Mesh(new T.PlaneGeometry(4.4, 1.1), new T.MeshBasicMaterial({ map: noelT })); noel.position.set(-3.0, 9.75, AZ + 0.2); S.add(noel);
+  // guirlande lumineuse
+  const bulbs = []; const bulbC = ['#ff3b5c', '#ffd23a', '#3ff2ff', '#3cff6a', '#ff8af0', '#ffffff'];
+  function guirlande(a, b, n, sag) { for (let i = 0; i <= n; i++) { const t = i / n; const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * sag; const m = new T.Mesh(new T.SphereGeometry(0.11, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); m.position.copy(p); S.add(m); bulbs.push(m); } }
+  guirlande(new T.Vector3(-5.8, 6.8, AZ + 0.6), new T.Vector3(4.6, 6.8, AZ + 0.6), 26, 0.9);
+  // ---------- guichet de douane ----------
+  const D = new T.Group(); D.position.set(5.9, 0, -2.8); D.rotation.y = -0.25; S.add(D);
+  box(2.8, 0.25, 3.2, '#d8dde8', 0, 0.12, 0, D);
+  box(2.6, 1.2, 0.2, '#2346b8', 0, 0.85, -1.5, D); box(2.6, 1.2, 0.2, '#2346b8', 0, 0.85, 1.5, D); box(0.2, 1.2, 3.0, '#2346b8', 1.3, 0.85, 0, D);
+  const frontT = tex(512, 256, (g, w, h) => { g.fillStyle = '#2346b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, 26); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'DOUANE', w / 2, 120, 96, '#ffd23a', '#111', 14); outlined(g, 'de Saint-T', w / 2, 205, 52, '#fff', '#111', 10); });
+  const blue = M('#2346b8'); box(0.22, 1.25, 3.0, [blue, new T.MeshLambertMaterial({ map: frontT }), blue, blue, blue, blue], -1.3, 0.85, 0, D);
+  box(0.12, 1.6, 0.12, '#ffffff', -1.3, 2.25, -1.45, D); box(0.12, 1.6, 0.12, '#ffffff', -1.3, 2.25, 1.45, D); box(0.12, 1.6, 0.12, '#ffffff', 1.3, 2.25, -1.45, D); box(0.12, 1.6, 0.12, '#ffffff', 1.3, 2.25, 1.45, D);
+  box(3.3, 0.35, 3.7, '#ffffff', 0, 3.2, 0, D); box(3.1, 0.2, 3.5, '#2346b8', 0, 3.0, 0, D);
+  for (let i = 0; i <= 12; i++) { const m = new T.Mesh(new T.SphereGeometry(0.1, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); m.position.set(-1.65, 2.85 - Math.sin(i / 12 * Math.PI) * 0.25, -1.75 + i * 3.5 / 12); D.add(m); bulbs.push(m); }
+  box(0.1, 0.5, 0.7, '#222', -0.6, 1.75, 0.8, D); box(0.03, 0.4, 0.6, '#5ec8ff', -0.66, 1.75, 0.8, D);
+  const lampV = new T.Mesh(new T.SphereGeometry(0.22, 12, 10), new T.MeshBasicMaterial({ color: '#555' })); lampV.position.set(-1.3, 3.65, 0); D.add(lampV);
+  // barrière
+  const BAR = new T.Group(); BAR.position.set(4.3, 1.15, -1.4); S.add(BAR);
+  box(0.5, 1.2, 0.5, '#ffd23a', 4.3, 0.6, -1.4); box(0.55, 0.15, 0.55, '#222', 4.3, 1.22, -1.4);
+  const stripes = tex(512, 32, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e02f3a'; g.fillRect(i * 32, 0, 32, h); } });
+  const arm = box(8.4, 0.24, 0.24, new T.MeshLambertMaterial({ map: stripes }), -4.2, 0, 0, BAR);
+  let barOpen = 0, barT = 0;
+  // ---------- personnages ----------
+  const skin = ['#f5c89a', '#e0a878', '#c68a5a', '#8d5a3a', '#ffd9b8'], shirt = ['#e94c8f', '#6b3cff', '#3cb95a', '#ff7b2e', '#2fa8ff', '#e02f3a', '#ffd23a', '#1d2b55', '#00b3a4'], pants = ['#2b3a67', '#333', '#4a3a2a', '#1f4f8a'], hair = ['#2a1a10', '#6b3e1e', '#e8c15a', '#111', '#b5542a', '#ff7bc0'];
+  function faceTex(sk, o) { return tex(128, 128, g => { g.fillStyle = sk; g.fillRect(0, 0, 128, 128); g.fillStyle = '#111';
+    if (o.sad) { g.beginPath(); g.arc(44, 54, 7, 0, 7); g.arc(84, 54, 7, 0, 7); g.fill(); g.lineWidth = 7; g.strokeStyle = '#111'; g.beginPath(); g.arc(64, 104, 20, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); return; }
+    g.beginPath(); g.ellipse(44, 52, 7, 10, 0, 0, 7); g.ellipse(84, 52, 7, 10, 0, 0, 7); g.fill();
+    if (o.moustache) { g.fillRect(36, 74, 56, 12); g.lineWidth = 6; g.strokeStyle = '#111'; g.beginPath(); g.moveTo(48, 98); g.lineTo(80, 98); g.stroke(); return; }
+    g.beginPath(); g.moveTo(36, 76); g.quadraticCurveTo(64, 112, 92, 76); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(44, 78, 40, 7); }); }
+  function perso(o) {
+    o = o || {}; const g = new T.Group(); const sk = o.skin || pick(skin), sh = M(o.shirt || pick(shirt)), pa = M(o.pants || pick(pants)), skm = M(sk);
+    const legL = new T.Group(), legR = new T.Group(), armL = new T.Group(), armR = new T.Group();
+    legL.position.set(-0.19, 0.8, 0); legR.position.set(0.19, 0.8, 0); armL.position.set(-0.57, 1.55, 0); armR.position.set(0.57, 1.55, 0);
+    box(0.37, 0.8, 0.38, pa, 0, -0.4, 0, legL); box(0.37, 0.8, 0.38, pa, 0, -0.4, 0, legR);
+    box(0.37, 0.78, 0.38, sh, 0, -0.36, 0, armL); box(0.37, 0.78, 0.38, sh, 0, -0.36, 0, armR);
+    g.add(legL, legR, armL, armR); box(0.76, 0.8, 0.38, sh, 0, 1.2, 0, g);
+    const head = new T.Group(); head.position.y = 1.6; g.add(head);
+    const fOk = new T.MeshLambertMaterial({ map: faceTex(sk, o) }), fSad = new T.MeshLambertMaterial({ map: faceTex(sk, { sad: 1 }) });
+    const hm = box(0.56, 0.52, 0.56, [skm, skm, skm, skm, fOk, skm], 0, 0.28, 0, head);
+    if (o.cap) { box(0.62, 0.22, 0.62, '#1d3a8a', 0, 0.62, 0, head); box(0.62, 0.05, 0.3, '#1d3a8a', 0, 0.52, 0.4, head); box(0.14, 0.14, 0.02, '#ffd23a', 0, 0.63, 0.32, head); }
+    else if (Math.random() < 0.55) { const tc = pick(['#e02f3a', '#2fa8ff', '#3cb95a', '#ffd23a', '#e94c8f']); box(0.6, 0.24, 0.6, tc, 0, 0.64, 0, head); const pom = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), M('#ffffff')); pom.position.y = 0.84; head.add(pom); }
+    else { const hc = pick(hair); box(0.6, 0.16, 0.6, hc, 0, 0.6, -0.01, head); box(0.6, 0.34, 0.14, hc, 0, 0.42, -0.24, head); }
+    if (o.foulard !== 0 && Math.random() < 0.5) box(0.8, 0.14, 0.42, pick(['#e02f3a', '#3cb95a', '#ffffff']), 0, 1.56, 0, g);
+    S.add(g); return { g, legL, legR, armL, armR, head, hm, fOk, fSad, path: [], speed: 2.6, t: Math.random() * 9, dance: 0, jump: 0 };
+  }
+  function sprite(lines, size, opts) {
+    opts = opts || {}; const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = font(size);
+    const lw = Math.max(...lines.map(l => g.measureText(l).width)) + size * 0.8, lh = size * 1.15; c.width = Math.ceil(lw); c.height = Math.ceil(lh * lines.length + size * 0.5);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (opts.bg) { g.fillStyle = opts.bg; g.beginPath(); g.roundRect ? g.roundRect(2, 2, c.width - 4, c.height - 4, size * 0.4) : g.rect(2, 2, c.width - 4, c.height - 4); g.fill(); }
+    lines.forEach((l, i) => outlined(g, l, c.width / 2, size * 0.25 + lh * (i + 0.5), size, opts.fill || '#fff', opts.stroke || '#111', opts.lw ?? size / 4.5));
+    const t = new T.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = T.SRGBColorSpace;
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.renderOrder = 10; const k = opts.scale || 0.006; s.scale.set(c.width * k, c.height * k, 1); return s;
+  }
+  function wrap(txt, n) { const w = txt.split(/\s+/), out = []; let cur = ''; for (const x of w) { if ((cur + ' ' + x).trim().length > n) { if (cur) out.push(cur); cur = x; } else cur = (cur + ' ' + x).trim(); } if (cur) out.push(cur); return out.slice(0, 4); }
+  // douanier
+  const off = perso({ shirt: '#1d3a8a', pants: '#1d2b55', skin: '#f5c89a', cap: 1, moustache: 1, foulard: 0 }); off.officer = 1;
+  off.g.position.set(6.1, 0.25, -2.8); off.g.rotation.y = -Math.PI / 2 - 0.25 + 0.5;
+  // prison
+  const PR = new T.Group(); PR.position.set(-5.6, 0, -8); PR.rotation.y = 0.55; S.add(PR);
+  box(3.4, 0.2, 2.6, '#8a8f99', 0, 0.1, 0, PR); box(3.4, 2.6, 0.2, '#9aa0aa', 0, 1.3, -1.3, PR); box(0.2, 2.6, 2.6, '#9aa0aa', -1.7, 1.3, 0, PR); box(0.2, 2.6, 2.6, '#9aa0aa', 1.7, 1.3, 0, PR); box(3.6, 0.25, 2.8, '#ffffff', 0, 2.7, 0, PR);
+  for (let x = -1.55; x <= 1.56; x += 0.31) box(0.07, 2.5, 0.07, '#222', x, 1.3, 1.28, PR);
+  const prT = tex(512, 128, (g, w, h) => { g.fillStyle = '#e02f3a'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'PRISON', w / 2, h / 2 + 4, 84, '#fff', '#111', 12); });
+  const prS = new T.Mesh(new T.PlaneGeometry(2.4, 0.6), new T.MeshBasicMaterial({ map: prT })); prS.position.set(0, 3.2, 1.3); PR.add(prS);
+  const prisonniers = []; const cellSpot = i => PR.localToWorld(new T.Vector3(-1.1 + (i % 4) * 0.72, 0, -0.5 + Math.floor(i / 4) * 0.6)); const door = () => PR.localToWorld(new T.Vector3(0, 0, 2.2));
+  // ---------- bus ----------
+  const bus = new T.Group(); bus.visible = false; S.add(bus);
+  const busWin = tex(512, 128, (g, w, h) => { g.fillStyle = '#7b3cff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { g.fillStyle = '#bfe9ff'; g.fillRect(16 + i * 82, 18, 66, 58); } g.fillStyle = '#ffd23a'; g.fillRect(0, 96, w, 14); });
+  const busM = M('#7b3cff'); box(2.6, 2.7, 7.5, [new T.MeshLambertMaterial({ map: busWin }), new T.MeshLambertMaterial({ map: busWin }), busM, busM, busM, busM], 0, 1.75, 0, bus);
+  const busF = tex(256, 256, (g, w, h) => { g.fillStyle = '#7b3cff'; g.fillRect(0, 0, w, h); g.fillStyle = '#bfe9ff'; g.fillRect(20, 20, 216, 110); g.fillStyle = '#fff6a8'; g.beginPath(); g.arc(46, 200, 22, 0, 7); g.arc(210, 200, 22, 0, 7); g.fill(); g.textAlign = 'center'; outlined(g, 'SAINT-T', 128, 170, 34, '#ffd23a', '#111', 6); });
+  const bf = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({ map: busF })); bf.position.set(0, 1.75, 3.76); bus.add(bf);
+  for (const [x, z] of [[-1.3, 2.4], [1.3, 2.4], [-1.3, -2.4], [1.3, -2.4]]) { const w = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.3, 16), M('#222')); w.rotation.z = Math.PI / 2; w.position.set(x, 0.5, z); bus.add(w); }
+  let busAnim = null;
+  // ---------- tsunami / nuke ----------
+  const waveT = tex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.15, '#7fd6ff'); gr.addColorStop(1, '#1560c9'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const wave = new T.Mesh(new T.BoxGeometry(60, 9, 3), new T.MeshLambertMaterial({ map: waveT, transparent: true, opacity: 0.85 })); wave.visible = false; S.add(wave); let waveT0 = 0;
+  const boom = new T.Group(); boom.position.set(0, 0, -55); boom.visible = false; S.add(boom);
+  const fire = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, fog: false }));
+  const stem = new T.Mesh(new T.CylinderGeometry(0.6, 1.2, 1, 14), new T.MeshBasicMaterial({ color: '#ffb347', transparent: true, fog: false })); boom.add(fire, stem); let nukeT = 0, shakeT = 0;
+  // ---------- foule ----------
+  const chars = new Map(), partants = new Set(); const FRONT = new T.Vector3(3.0, 0, -2.4);
+  const slot = i => new T.Vector3(1.6 - (i % 2) * 0.9, 0, -3.6 - 1.35 * i);
+  function getC(p) { let c = chars.get(p.user); if (!c) { c = perso(); c.g.position.set(rnd(-1, 2), 0, -40); c.id = p.user; const tag = sprite(['@' + String(p.user).slice(0, 18)], 44, { scale: 0.0046 }); tag.position.y = 2.5; c.g.add(tag); chars.set(p.user, c); } return c; }
+  function arrive(c, max) { return new Promise(r => { const t0 = performance.now(); (function chk() { if (!c.path.length || performance.now() - t0 > (max || 7000)) { if (c.path.length) { c.g.position.copy(c.path[c.path.length - 1]); c.path = []; } r(); } else setTimeout(chk, 80); })(); }); }
+  const api = {};
+  api.sync = (queue, current) => { const keep = new Set(); queue.slice(0, 12).forEach((p, i) => { const c = getC(p); keep.add(p.user); c.path = [slot(i + 1)]; c.faceTarget = FRONT; }); if (current) keep.add(current.user);
+    for (const [id, c] of chars) if (!keep.has(id)) { S.remove(c.g); chars.delete(id); } };
+  api.vers = async p => { const c = getC(p); c.path = [FRONT.clone()]; await arrive(c, 7000); c.faceTarget = new T.Vector3(6, 0, -2.8); };
+  api.parle = (p, txt) => { const c = getC(p); if (c.bubble) c.g.remove(c.bubble); c.bubble = sprite(wrap(txt, 22), 50, { scale: 0.0056 }); c.bubble.position.y = 3.1; c.g.add(c.bubble); };
+  function quitte(p) { const c = chars.get(p.user); if (!c) return null; chars.delete(p.user); partants.add(c); if (c.bubble) setTimeout(() => { c.g.remove(c.bubble); }, 1800); return c; }
+  api.verdict = (p, kind) => { const c = quitte(p); lampV.material.color.set(kind === 'prison' ? '#ff9a1f' : kind === 'approved' ? '#2bff6a' : '#ff2b2b'); setTimeout(() => lampV.material.color.set('#555'), 2600); off.stamp = 1; setTimeout(() => off.stamp = 0, 450);
+    if (!c) return;
+    if (kind === 'approved') { barOpen = 1; barT = 3.2; c.jump = 1.6; c.dance = 1.2; setTimeout(() => { c.speed = 3.2; c.path = [new T.Vector3(2.0, 0, 2), new T.Vector3(rnd(-3, 3), 0, 26)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 7000); }, 1100); }
+    else if (kind === 'prison') { c.hm.material[4] = c.fSad; c.shake = 1; setTimeout(() => { c.speed = 3.4; c.path = [door(), cellSpot(prisonniers.length % 8)]; prisonniers.push(c); if (prisonniers.length > 8) { const q = prisonniers.shift(); q.path = [door(), new T.Vector3(-14, 0, -20)]; setTimeout(() => { S.remove(q.g); partants.delete(q); }, 6000); } setTimeout(() => c.faceTarget = new T.Vector3(c.g.position.x + 1, 0, 10), 5000); }, 900); }
+    else { c.hm.material[4] = c.fSad; c.shake = 1.2; setTimeout(() => { c.speed = 2.6; c.path = [new T.Vector3(-2.5, 0, -4), new T.Vector3(-2.8, 0, -45)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 9000); }, 1300); }
+  };
+  api.retire = p => { const c = quitte(p); if (c) { c.path = [new T.Vector3(-2.8, 0, -45)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 8000); } };
+  api.bus = () => { bus.visible = true; bus.position.set(-2.1, 0, -75); busAnim = { phase: 0, t: 0 }; };
+  api.tsunami = () => { wave.visible = true; wave.position.set(0, 4, -70); waveT0 = 4.2; shakeT = 1; };
+  api.nuke = () => { nukeT = 7; boom.visible = true; shakeT = 2.5; for (const c of [...chars.values()]) c.fly = { vy: rnd(6, 11), vx: rnd(-3, 3), vz: rnd(-3, 3), spin: rnd(-8, 8) }; };
+  api.fete = () => { for (const c of [off, ...chars.values()]) { c.dance = 4; c.jump = 1; } };
+  // ---------- neige ----------
+  const SN = 1400, sg = new T.BufferGeometry(), sp = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { sp[i * 3] = rnd(-25, 25); sp[i * 3 + 1] = rnd(0, 20); sp[i * 3 + 2] = rnd(-50, 16); }
+  sg.setAttribute('position', new T.BufferAttribute(sp, 3)); S.add(new T.Points(sg, new T.PointsMaterial({ color: '#fff', size: 0.12 })));
+  // ---------- boucle ----------
+  const clock = new T.Clock(), tmp = new T.Vector3();
+  function anim(c, dt) {
+    c.t += dt; let moving = false;
+    if (c.path.length) { tmp.copy(c.path[0]).sub(c.g.position); tmp.y = 0; const d = tmp.length(); if (d < 0.08) c.path.shift(); else { moving = true; tmp.normalize().multiplyScalar(Math.min(d, c.speed * dt)); c.g.position.add(tmp); c.face = Math.atan2(tmp.x, tmp.z); } }
+    else if (c.faceTarget) c.face = Math.atan2(c.faceTarget.x - c.g.position.x, c.faceTarget.z - c.g.position.z);
+    if (c.face !== undefined && !c.officer) { let a = c.face - c.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); c.g.rotation.y += a * Math.min(1, dt * 10); }
+    const sw = moving ? Math.sin(c.t * 9) * 0.7 : 0;
+    c.legL.rotation.x = sw; c.legR.rotation.x = -sw; c.armL.rotation.x = -sw; c.armR.rotation.x = sw; c.armL.rotation.z = 0; c.armR.rotation.z = 0;
+    if (c.dance > 0) { c.dance -= dt; c.armL.rotation.z = -2.6 + Math.sin(c.t * 12) * 0.4; c.armR.rotation.z = 2.6 - Math.sin(c.t * 12) * 0.4; }
+    if (c.officer) { c.armR.rotation.x = c.stamp ? -1.9 : -0.5; c.armL.rotation.x = -0.5; c.head.rotation.y = Math.sin(c.t * 0.7) * 0.2; }
+    let y = c.officer ? 0.25 : 0; if (c.jump > 0) { c.jump -= dt; y += Math.abs(Math.sin(c.jump * 6)) * 0.55; }
+    if (c.shake > 0) { c.shake -= dt; c.head.rotation.y = Math.sin(c.t * 22) * 0.5; } else if (!c.officer) c.head.rotation.y = 0;
+    if (c.fly) { const f = c.fly; f.vy -= 14 * dt; c.g.position.x += f.vx * dt; c.g.position.z += f.vz * dt; c.flyY = (c.flyY || 0) + f.vy * dt; c.g.rotation.x += f.spin * dt; if (c.flyY <= 0 && f.vy < 0) { c.flyY = 0; c.g.rotation.x = 0; delete c.fly; } }
+    c.g.position.y = y + (c.flyY || 0);
+  }
+  function loop() {
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    anim(off, dt); for (const c of chars.values()) anim(c, dt); for (const c of partants) anim(c, dt);
+    const a = sg.attributes.position.array; for (let i = 0; i < SN; i++) { a[i * 3 + 1] -= dt * 1.3; a[i * 3] += Math.sin(t + i) * dt * 0.2; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 20; } sg.attributes.position.needsUpdate = true;
+    bulbs.forEach((b, i) => b.material.color.set(bulbC[(i + Math.floor(t * 3)) % 6]));
+    star.rotation.y += dt;
+    // barrière
+    if (barT > 0) { barT -= dt; if (barT <= 0) barOpen = 0; }
+    BAR.rotation.z += ((barOpen ? -1.35 : 0) - BAR.rotation.z) * Math.min(1, dt * 5);
+    // bus
+    if (busAnim) { const b = busAnim; b.t += dt; if (b.phase === 0) { bus.position.z += dt * 22; if (bus.position.z >= -14) { b.phase = 1; b.t = 0; } } else if (b.phase === 1) { if (b.t > 3) b.phase = 2; } else { bus.position.z += dt * 24; bus.position.x += dt * -0.6; if (bus.position.z > 30) { bus.visible = false; busAnim = null; } } }
+    // tsunami
+    if (waveT0 > 0) { waveT0 -= dt; wave.position.z += dt * 24; wave.position.y = 4 + Math.sin(t * 6) * 0.3; for (const c of chars.values()) if (!c.fly && Math.abs(c.g.position.z - wave.position.z) < 2) c.fly = { vy: rnd(7, 11), vx: rnd(-2, 2), vz: 6, spin: rnd(-6, 6) }; if (waveT0 <= 0) wave.visible = false; }
+    // nuke
+    if (nukeT > 0) { nukeT -= dt; const k = 7 - nukeT; const r = Math.min(8, k * 6); fire.scale.setScalar(r); fire.position.y = 4 + Math.min(10, k * 5); stem.scale.set(r / 4, fire.position.y, r / 4); stem.position.y = fire.position.y / 2; const o = nukeT < 2 ? nukeT / 2 : 1; fire.material.opacity = o; stem.material.opacity = o; if (nukeT <= 0) boom.visible = false; }
+    cam.position.set(camBase.x + Math.sin(t * 0.25) * 0.3, camBase.y + Math.sin(t * 0.4) * 0.06, camBase.z);
+    if (shakeT > 0) { shakeT -= dt; cam.position.x += (Math.random() - .5) * 0.35; cam.position.y += (Math.random() - .5) * 0.35; }
+    cam.lookAt(curLook); R.render(S, cam); requestAnimationFrame(loop);
+  }
+  loop();
+  return api;
+};

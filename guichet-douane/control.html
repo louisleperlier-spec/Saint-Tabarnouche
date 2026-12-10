@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrôles — Guichet Saint-Tabarnouche</title>
+<style>
+ body{margin:0;padding:24px;background:#07111f;color:white;font-family:Arial,sans-serif} h1{font-size:34px} button{width:100%;border:0;border-radius:20px;padding:24px;margin:10px 0;font-size:28px;font-weight:1000;color:white;cursor:pointer}
+ .approve{background:#07883f}.refuse{background:#d90429}.prison{background:#5a189a}.demo{background:#1555a5}.reset{background:#333}
+ label{display:block;margin:22px 0;font-size:22px;font-weight:800} input{width:100%;padding:16px;border-radius:14px;border:0;font-size:24px}
+ p{font-size:20px;line-height:1.4;color:#cfe7ff}
+</style>
+</head>
+<body>
+<h1>🛂 Contrôles de l’officier</h1>
+<p>Verdict du candidat actuellement au guichet. Raccourcis : A, R, P.</p>
+<button class="approve" onclick="verdict('approved')">✅ APPROUVÉ</button>
+<button class="refuse" onclick="verdict('refused')">⛔ REFUSÉ</button>
+<button class="prison" onclick="verdict('prison')">🔒 EN PRISON</button>
+<button class="demo" onclick="demo()">▶️ Envoyer 5 candidats démo</button>
+<button class="demo" onclick="demoGift()">🌹 Tester une rose (Allô doudou)</button>
+<button class="demo" onclick="send({type:'gift',user:'lexi',nickname:'lexi',giftName:'Doughnut',repeatCount:1,coins:30})">🚪 Tester Toc toc (30)</button>
+<button class="demo" onclick="send({type:'gift',user:'js',nickname:'js',giftName:'Gift',repeatCount:1,coins:999})">⚡ Tester le coupe-file (999)</button>
+<button class="demo" onclick="demoLikes()">❤️ Tester +5 000 likes</button>
+<button class="demo" onclick="send({type:'gift',user:'sam',nickname:'sam',giftName:'Money Gun',repeatCount:1,coins:299})">🚌 Tester le bus (299)</button>
+<button class="demo" onclick="send({type:'gift',user:'dy28',nickname:'dy28',giftName:'Tsunami',repeatCount:1,coins:1999})">🌊 Tester le tsunami (1 999)</button>
+<button class="demo" onclick="send({type:'gift',user:'dy28',nickname:'dy28',giftName:'Galaxy',repeatCount:1,coins:1000})">🌌 Tester NOUVEAU DOUANIER (4 999)</button>
+<button class="demo" onclick="send({type:'command',command:'nuke'})">☢️ Tester le NUKE</button>
+<p>L'écran LIVE en 3D : http://localhost:4173/ · Version simple sans 3D (plan B) : http://localhost:4173/index-simple.html</p>
+<button class="demo" onclick="send({type:'command',command:'voiceTest'})">🔊 Tester la voix de l’officier</button>
+<label><input id="tts" type="checkbox" style="width:auto;transform:scale(1.6);margin-right:14px"> Voix automatique de l’officier</label>
+<label>Objectif likes / NUKE<input id="goal" type="number" value="10000" min="100" step="1000"></label>
+<button class="demo" onclick="setGoal()">Appliquer l’objectif</button>
+<button class="reset" onclick="send({type:'command',command:'reset'})">Réinitialiser le jeu</button>
+<script>
+async function send(event){await fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)});}
+function verdict(value){send({type:'command',command:'verdict',value});}
+const rules=[
+ ['marie.qc','Dans cette ville, tout le monde déneige en pyjama.'],
+ ['bobette','Dans cette ville, les chats dirigent le Tabarco.'],
+ ['dy28','Dans cette ville, le macaroni est la monnaie officielle.'],
+ ['marius','Dans cette ville, on met une tuque même en juillet.'],
+ ['lutin','Dans cette ville, on ouvre la case 19 avant Noël.']
+];
+function demo(){rules.forEach(([user,comment],i)=>setTimeout(()=>send({type:'chat',user,nickname:user,comment}),i*650));}
+function demoGift(){send({type:'gift',user:'lutin',nickname:'lutin',giftName:'Rose',repeatCount:1,repeatEnd:true,coins:1});}
+function demoLikes(){send({type:'like',user:'demo',nickname:'demo',likeCount:5000,totalLikeCount:0});}
+function setGoal(){send({type:'command',command:'goal',value:Number(document.getElementById('goal').value)});}
+document.getElementById('tts').addEventListener('change',e=>send({type:'command',command:'tts',value:e.target.checked}));
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='a')verdict('approved');if(k==='r')verdict('refused');if(k==='p')verdict('prison');});
+</script>
+</body>
+</html>

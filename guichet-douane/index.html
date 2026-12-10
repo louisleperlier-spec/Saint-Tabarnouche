@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Douane de Noël — Saint-Tabarnouche</title>
+<style>
+@font-face{font-family:"Nunito";font-weight:900;src:url(nunito-900.woff2) format("woff2")}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:"Nunito","Arial Black",system-ui,sans-serif;font-weight:900}
+#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;overflow:hidden;background:#b9c6ea}
+#scene{position:absolute;inset:0;width:1080px;height:1920px}
+.o{-webkit-text-stroke:8px #111;paint-order:stroke fill;color:#fff}
+.pill{position:absolute;border-radius:40px;box-shadow:0 0 0 5px #111,0 10px 24px rgba(0,0,0,.35);display:flex;align-items:center;gap:14px;white-space:nowrap}
+#status{display:none;left:50%;transform:translateX(-50%);top:250px;background:#1d2b55;color:#fff;font-size:30px;padding:10px 28px}
+#likes{left:40px;width:620px;top:812px;height:58px;background:#2a1063;overflow:hidden;padding:0;justify-content:center}
+#likesFill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff3b8d,#ffb3d6);transition:width .5s}
+#likesText{position:relative;color:#fff;font-size:30px;-webkit-text-stroke:6px #2a1063;paint-order:stroke fill}
+/* légende cadeaux */
+#cad{display:none!important;position:absolute;right:22px;top:640px;width:300px;background:rgba(20,24,48,.78);border-radius:28px;padding:16px 18px;box-shadow:0 0 0 4px #111}
+.g{display:flex;align-items:center;gap:12px;color:#fff;padding:6px 0;border-bottom:2px solid rgba(255,255,255,.12);font-size:23px;line-height:1.05}
+.g:last-child{border:0}.g .e{font-size:40px;width:48px;text-align:center}.g small{display:block;color:#ffd23a;font-size:20px}
+/* douanier + attente */
+#douanier{left:auto;right:40px;top:812px;background:#1d2b55;color:#fff;font-size:30px;padding:10px 26px 10px 12px}
+#douanier .av{width:58px;height:58px;border-radius:50%;background:#ffd23a;display:flex;align-items:center;justify-content:center;font-size:34px}
+#douanier small{display:block;font-size:20px;color:#9fd0ff}
+#attente{left:auto;right:60px;top:898px;background:#ffd23a;color:#1d2b55;font-size:32px;padding:8px 26px}
+/* carte candidat */
+#carte{display:none;position:absolute;left:36px;top:330px;width:640px;background:#fff;border:8px solid #3cb95a;border-radius:30px;box-shadow:0 0 0 5px #111,0 14px 30px rgba(0,0,0,.35);transform:scale(0);transform-origin:top left;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#carte.show{transform:scale(1)}
+#carte .hd{display:flex;justify-content:space-between;background:#3cb95a;color:#fff;font-size:24px;padding:8px 18px}
+#carte .bd{padding:14px 22px 18px}
+#carte .k{font-size:18px;color:#999;letter-spacing:1px}
+#cNom{font-size:40px;color:#1d2b55}
+#cRegle{font-size:28px;color:#1d2b55;line-height:1.15;margin:4px 0 8px}
+#cMetier{font-size:28px;color:#3cb95a}
+#stamp{display:none!important;position:absolute;left:50%;top:930px;margin-left:-260px;width:520px;text-align:center;z-index:5;font-size:90px;padding:2px 22px;border:9px solid;border-radius:18px;transform:rotate(-14deg) scale(3);opacity:0;transition:all .25s cubic-bezier(.3,1.6,.5,1);background:rgba(255,255,255,.9)}
+#stamp.show{transform:rotate(-10deg) scale(1);opacity:1}
+#stamp.approved{color:#1f9d47;border-color:#1f9d47}#stamp.refused{color:#e02f3a;border-color:#e02f3a}#stamp.prison{color:#7b2cbf;border-color:#7b2cbf;font-size:74px}
+/* merci cadeaux */
+#merci{left:50%;transform:translateX(-50%) scale(0);top:1040px;background:rgba(15,20,45,.9);color:#fff;font-size:34px;padding:12px 30px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+#merci.show{transform:translateX(-50%) scale(1)}
+#merci b{color:#ffd23a}
+/* nuke */
+#nuke{display:none!important;left:50%;transform:translateX(-50%);top:1262px;width:460px;height:76px;background:#ffd23a;border:0;justify-content:center;overflow:hidden;padding:0}
+#nukeFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#ff9f1c;transition:width .5s}
+#nukeTxt{position:relative;font-size:42px;color:#111}
+#nukeTxt small{font-size:26px;display:block;text-align:center;margin-top:-6px}
+/* compteurs */
+#habitants{left:30px;top:1318px;background:#3cb95a;color:#fff;font-size:32px;padding:8px 20px}
+#refuses{left:50%;transform:translateX(-50%);top:1318px;background:#e02f3a;color:#fff;font-size:32px;padding:8px 20px}
+#prisonC{right:30px;top:1318px;background:#7b2cbf;color:#fff;font-size:32px;padding:8px 20px}
+#ecris{left:0;right:0;top:1400px;justify-content:center;background:linear-gradient(90deg,#ffd23a,#ffb300);color:#1d2b55;font-size:40px;padding:14px 0;border-radius:0}
+/* annonces */
+#big{position:absolute;left:0;right:0;top:560px;text-align:center;font-size:96px;line-height:1.05;-webkit-text-stroke:14px #111;paint-order:stroke fill;color:#ffd23a;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:5}
+#big.show{transform:scale(1)}
+#toast{position:absolute;left:50%;top:985px;transform:translateX(-50%) translateY(30px);opacity:0;background:#3cb95a;color:#fff;font-size:32px;padding:12px 28px;border-radius:30px;box-shadow:0 0 0 5px #111;white-space:nowrap;transition:all .3s}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#passport{display:none!important;position:absolute;left:50%;top:980px;width:760px;margin-left:-380px;background:linear-gradient(135deg,#fffbe8,#ffe9a0);border:8px solid #c58b00;border-radius:28px;padding:18px 26px;box-shadow:0 0 0 5px #111;transform:scale(.2);opacity:0;transition:all .4s cubic-bezier(.3,1.6,.5,1);z-index:4}
+#passport.show{transform:none;opacity:1}
+#passport .k{font-size:22px;color:#8a5a00}#passport .n{font-size:46px;color:#1d2b55}#passport .m{font-size:26px;color:#e94c8f}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .6s;pointer-events:none;z-index:6}
+.confetti{position:absolute;top:-30px;width:18px;height:28px;animation:fall 3.4s linear forwards;z-index:7}
+@keyframes fall{to{transform:translateY(2000px) rotate(720deg)}}
+
+/* ===== look laissez-passer ===== */
+#lp{position:absolute;left:40px;right:40px;top:330px;background:#fff;border-radius:34px;box-shadow:0 0 0 6px #4b1fb0,0 0 0 11px #111,0 16px 34px rgba(0,0,0,.35);overflow:hidden;transform:translateY(-40px) scale(.9);opacity:0;transition:all .35s cubic-bezier(.3,1.5,.5,1)}
+#lp.show{transform:none;opacity:1}
+#lp .hd{height:78px;background:linear-gradient(90deg,#6b3cff,#4b1fb0);display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+#lp .hd b{font-size:46px;color:#ffd23a;-webkit-text-stroke:3px #2a0f70;paint-order:stroke fill}
+#lp .hd span{font-size:30px;color:#fff}
+#lp .bd{display:flex;gap:30px;padding:22px 30px}
+#lpAv{width:180px;height:180px;border-radius:26px;background:#2a2f45 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:90px;box-shadow:0 0 0 5px #111}
+#lpNom{font-size:64px;color:#111;line-height:1;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:660px}
+#lp .k{font-size:26px;color:#c58b00}
+#lpRaison{font-size:32px;color:#111;line-height:1.15;max-height:74px;overflow:hidden;margin-bottom:8px}
+#lpMet{line-height:1}
+#lpMet .v{font-size:38px;color:#6b3cff}
+#tampon{position:absolute;left:460px;top:560px;font-size:120px;padding:4px 34px;border:12px solid;border-radius:26px;transform:rotate(-8deg) scale(3);opacity:0;transition:all .25s cubic-bezier(.3,1.6,.5,1);z-index:5;letter-spacing:2px;background:rgba(255,255,255,.25)}
+#tampon.show{transform:rotate(-8deg) scale(1);opacity:1}
+#tampon.approved{color:#21b04b;border-color:#21b04b;-webkit-text-stroke:3px #0b5c22}#tampon.refused{color:#e02f3a;border-color:#e02f3a;-webkit-text-stroke:3px #7a0f18}#tampon.prison{color:#8a3cff;border-color:#8a3cff;font-size:96px;-webkit-text-stroke:3px #3a138f}
+#legende{position:absolute;left:30px;right:30px;top:732px;display:flex;gap:8px;justify-content:center}
+#legende div{background:rgba(20,24,48,.85);border-radius:18px;padding:6px 12px;color:#fff;font-size:21px;text-align:center;line-height:1.05;box-shadow:0 0 0 3px #111}
+#legende div i{font-style:normal;font-size:34px;display:block}#legende small{color:#ffd23a;font-size:17px;display:block}
+#bulles{position:absolute;left:250px;top:880px;width:400px;height:300px}
+#bulles div{position:absolute;background:#fff;color:#111;border-radius:30px;padding:6px 22px;font-size:30px;box-shadow:0 0 0 4px #111,0 6px 12px rgba(0,0,0,.3);white-space:nowrap;transition:all .4s}
+#sousTitre{position:absolute;left:30px;right:30px;top:1120px;text-align:center;font-size:50px;line-height:1.18;color:#fff;-webkit-text-stroke:11px #111;paint-order:stroke fill;opacity:0;transition:opacity .3s;z-index:4}
+#sousTitre.show{opacity:1}#sousTitre .ok{color:#58ff7a}#sousTitre .non{color:#ff5a5a}#sousTitre .pri{color:#c99bff}
+</style>
+<link rel="stylesheet" href="hud-douane.css">
+</head>
+<body>
+<div id="stage">
+ <canvas id="scene" width="1080" height="1920"></canvas>
+ <div id="status" class="pill">🎄 DOUANE DE NOËL · SAINT-T</div>
+ <div id="likes" class="pill"><div id="likesFill"></div><span id="likesText">❤️ OBJECTIF LIKES : 0 / 30 000</span></div>
+ <div id="cad">
+  <div class="g"><span class="e">🌌</span><span>DEVENIR LE DOUANIER<small>Galaxie</small></span></div>
+  <div class="g"><span class="e">🌊</span><span>TSUNAMI<small>1 000 pièces et +</small></span></div>
+  <div class="g"><span class="e">🚌</span><span>AVANCE 5 + BUS<small>500 pièces et +</small></span></div>
+  <div class="g"><span class="e">🕊️</span><span>COUPE-FILE<small>Grue en papier</small></span></div>
+  <div class="g"><span class="e">🌹</span><span>AVANCE 1 PLACE<small>Rose</small></span></div>
+ </div>
+ <div id="douanier" class="pill"><div class="av">👮</div><div><small>DOUANIER</small><span id="douanierNom">@saint.tabarnouche</span></div></div>
+ <div id="attente" class="pill">+0 EN ATTENTE</div>
+ <div id="carte"><div class="hd"><span>🏙️ DANS CETTE VILLE…</span><span>DEMANDE D'ENTRÉE</span></div>
+  <div class="bd"><div class="k">CANDIDAT</div><div id="cNom">—</div><div class="k">RAISON D'ENTRER</div><div id="cRegle">—</div><div id="cMetier">—</div></div></div>
+ <div id="stamp"></div>
+ <div id="merci" class="pill">🌹 Merci <b>@—</b></div>
+ <div id="nuke" class="pill"><div id="nukeFill"></div><div id="nukeTxt">☢️ NUKE ! ☢️<small id="nukeSub">0 / 30 000</small></div></div>
+ <div id="habitants" class="pill">✅ <span id="habN">0</span> HABITANTS</div>
+ <div id="refuses" class="pill">⛔ <span id="refN">0</span> REFUSÉS</div>
+ <div id="prisonC" class="pill">🔒 <span id="priN">0</span> EN PRISON</div>
+ <div id="ecris" class="pill">✍️ ÉCRIS « DANS CETTE VILLE… » DANS LE CHAT</div>
+ <div id="passport"><div class="k">PASSEPORT · SAINT-TABARNOUCHE</div><div class="n" id="pNom">—</div><div class="m" id="pMeta">—</div></div>
+
+ <div id="lp"><div class="hd"><b>LAISSEZ-PASSER</b><span id="lpNo">SAINT-TABARNOUCHE · N° 000001</span></div>
+  <div class="bd"><div id="lpAv">🙂</div><div style="min-width:0"><div id="lpNom">@—</div><div class="k">RAISON DE LA VISITE</div><div id="lpRaison">—</div><div id="lpMet"><div class="k">MÉTIER DEMANDÉ</div><div class="v" id="lpMetV">—</div></div></div></div></div>
+ <div id="tampon"></div>
+ <div id="legende"><div><i>🌌</i>DEVENIR LE DOUANIER<small>Galaxie</small></div><div><i>🌊</i>TSUNAMI<small>1 000+</small></div><div><i>🚌</i>AVANCE 5 + BUS<small>500+</small></div><div><i>🕊️</i>COUPE-FILE<small>Grue en papier</small></div><div><i>🌹</i>AVANCE 1<small>Rose</small></div></div>
+ <div id="bulles"></div>
+ <div id="sousTitre"></div>
+ <div id="toast"></div>
+ <div id="big"></div>
+ <div id="flash"></div>
+</div>
+<script src="three.min.js"></script>
+<script src="douane.js"></script>
+<script src="hud-douane.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+function fit(){const s=Math.min(innerWidth/1080,innerHeight/1920);stage.style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener('resize',fit);fit();
+let SC=null;try{SC=creerScene($('scene'),1080,1920);}catch(e){console.error('3D indisponible',e);}
+const sc=(f,...a)=>{try{if(SC)return SC[f](...a)}catch(e){console.error(e)}};
+
+const jobs=['Déneigeur officiel','Boulanger de pâtés','Conducteur du train macaroni','Garde du château de glace','Maître poutine d’or','Pompier de la caserne','Barista du Tim-Tab','Astronaute de Mars','Moniteur de ski','Secrétaire du maire','Caissier du Tabarco','Lutin de l’usine du père Noël','Vendeur de roteux','Chauffeur de zamboni'];
+const colors=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2','#ff6482','#64d2ff'];
+// Mots refusés sans être lus à voix haute (filtre familial)
+const MOTS_INTERDITS=['nigger','nigga','negro','nègre','fag','tapette','pédé','pede','salope','pute','putain','tabarnak','tabarnac','tabarnaque','criss','câlisse','calisse','câliss','calice','osti','esti','hostie','ciboire','fuck','shit','bitch','connard','conne','enculé','encule','suicide','tuer','kill','nazi','hitler','sexe','sex','porn','cul','bite','pénis','penis','viol','drogue','weed','coke'];
+let dossierNo=1,queue=[],current=null,busy=false,approved=0,refused=0,prison=0,likes=0,likeGoal=10000,citizenNo=1,tts=false;
+const priorityUsers=new Set(),seenRules=new Set();
+function clean(s=''){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function sale(t){const n=' '+clean(t).replace(/[^a-z0-9']+/g,' ')+' ';return MOTS_INTERDITS.some(w=>{w=clean(w);return w.length<=5?n.includes(' '+w+' ')||n.includes(' '+w+'s '):n.includes(w)});}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),4200);}
+function merci(html){if(window.HUD){HUD.merci(html);return;}const m=$('merci');m.innerHTML=html;m.classList.add('show');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('show'),4500);}
+function speak(text){if(!tts||!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(text);u.lang='fr-CA';u.rate=1.02;const v=speechSynthesis.getVoices().find(x=>/fr.CA/i.test(x.lang))||speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}
+function confetti(n=90){for(let i=0;i<n;i++){const e=document.createElement('i');e.className='confetti';e.style.left=Math.random()*1080+'px';e.style.background=colors[i%colors.length];e.style.animationDelay=(Math.random()*.7)+'s';stage.appendChild(e);setTimeout(()=>e.remove(),4200);}}
+function big(text,ms=2800,style){if(window.HUD){HUD.action(String(text).replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'),style||'gold',ms);return;}$('big').innerHTML=text;$('big').classList.add('show');clearTimeout(big.t);big.t=setTimeout(()=>$('big').classList.remove('show'),ms);}
+const fmt=n=>Number(n).toLocaleString('fr-CA');
+function render(){
+  $('habN').textContent=fmt(approved);$('refN').textContent=fmt(refused);$('priN').textContent=fmt(prison);
+  $('attente').textContent='+'+queue.length+' EN ATTENTE';
+  $('likesFill').style.width=Math.min(100,likes/likeGoal*100)+'%';$('likesText').textContent=`☢️ NUKE · LIKES : ${fmt(likes)} / ${fmt(likeGoal)}`;
+  $('nukeFill').style.width=Math.min(100,likes/likeGoal*100)+'%';$('nukeSub').textContent=`${fmt(likes)} / ${fmt(likeGoal)} likes`;
+  const B=$('bulles');B.innerHTML=queue.slice(0,5).map((p,i)=>`<div style="left:${150-i*34}px;top:${i*56}px;transform:scale(${1-i*0.06})">${p.vip?'⭐ ':''}@${esc(String(p.user).slice(0,16))}</div>`).reverse().join('');
+  if(window.HUD){HUD.file(queue);HUD.likes(likes,likeGoal);HUD.compteurs(approved,refused,prison);}
+  sc('sync',queue,current);
+}
+async function showCurrent(){
+  if(busy)return;
+  if(!current&&queue.length)current=queue.shift();
+  const card=$('carte'),stamp=$('stamp');stamp.className='';stamp.textContent='';
+  if(!current){card.classList.remove('show');if(window.HUD)HUD.cacherCandidat();render();return;}
+  busy=true;render();const p=current;
+  if(SC)await sc('vers',p);
+  busy=false;if(current!==p)return;
+  $('lpNom').textContent='@'+p.user;$('lpRaison').textContent=p.bad?'« (message censuré par le douanier) »':'« '+p.rule+' »';$('lpMetV').textContent=p.job;$('lpNo').textContent='SAINT-TABARNOUCHE · N° '+String(dossierNo++).padStart(5,'0');
+  const av=$('lpAv');if(p.avatar){av.style.backgroundImage=`url("${p.avatar}")`;av.textContent='';}else{av.style.backgroundImage='none';av.textContent='🙂';}
+  $('lp').classList.add('show');$('tampon').className='';$('sousTitre').classList.remove('show');
+  $('cNom').textContent='@'+p.user;$('cRegle').textContent=p.bad?'« (message censuré par le douanier) »':'« '+p.rule+' »';$('cMetier').textContent='Métier demandé : '+p.job;
+  card.classList.add('show');
+  if(window.HUD)HUD.candidat({user:p.user,avatar:p.avatar,rule:p.rule,job:p.job,bad:p.bad,no:dossierNo-1});
+  if(p.bad){setTimeout(()=>{if(current===p)verdict('refused')},1500);}else speak(p.rule);
+}
+function addCandidate(event){
+  const rule=String(event.comment||'').trim();
+  if(!/dans\s*(cette|cet|cete|sette|sete|ctte|cte|c'?te|ste|cett)\s*vil/.test(clean(rule)))return;
+  const key=event.user+'|'+clean(rule);if(seenRules.has(key))return;seenRules.add(key);
+  if(current&&current.user===event.user)return; if(queue.some(p=>p.user===event.user))return; // une demande à la fois par personne
+  const person={avatar:event.avatar||'',user:event.user||'visiteur',nickname:event.nickname||event.user,rule:rule.slice(0,160),bad:sale(rule),job:jobs[Math.floor(Math.random()*jobs.length)]};
+  if(priorityUsers.has(person.user)){queue.unshift(person);priorityUsers.delete(person.user);toast(`🌹 @${person.user} passe en avant de la file!`);}
+  else queue.push(person);
+  if(!current)showCurrent();else{toast(`🛂 @${person.user} entre dans la file!`);render();}
+}
+
+// ===== réponses du douanier =====
+const DEB_OK=['Ah ouin? {m}, Saint-T en a ben besoin.','{m}? Passe ton passeport au comptoir, je vérifie.','Ça, c\'est une vraie bonne raison. Bienvenue, {m}!','Hmm… j\'ai vérifié ton dossier, {m}. C\'est beau.','Saint-Tabarnouche manquait justement d\'un {m}.'];
+const DEB_NON=['Hmm… ça marche pas pantoute à Saint-T.','Ton dossier sent le fromage, désolé.','Reviens avec une tuque pis on en reparle.','Le maire a dit non. Pas cette fois.','Trop de vibes suspectes dans ta demande.'];
+const DEB_PRI=['Ça, c\'est illégal à Saint-Tabarnouche!','Tu viens d\'avouer un crime devant la douane.','Le chien renifleur a trouvé quelque chose…','Appelle ton avocat, mon ami.'];
+function reponse(p,k){const pk=a=>a[Math.floor(Math.random()*a.length)];const m=p.job.toLowerCase();
+ if(p.bad)return{t:'Langage pas permis à Saint-Tabarnouche.',v:'Refusé!',c:'non'};
+ if(k==='approved')return{t:pk(DEB_OK).replace('{m}',p.job).replace('d\'un '+p.job,'d\'un '+m),v:'Accepté!',c:'ok'};
+ if(k==='prison')return{t:pk(DEB_PRI),v:'En prison!',c:'pri'};
+ return{t:pk(DEB_NON),v:'Refusé!',c:'non'};}
+const MOTS={approved:['BIENVENUE !','ENTRE, MON AMI !','C\'EST BEAU, PASSE !','NOUVEL HABITANT !'],refused:['AU SUIVANT !','GELÉ SUR PLACE !','PAS DE TUQUE, PAS D\'ENTRÉE !','RETOURNE DANS TA RÉGION !','DOSSIER REFUSÉ !'],prison:['EN PRISON !','MENOTTES !','DIRECTION LA CELLULE !']};
+function motAction(p,k){if(p.bad)return 'LANGAGE !';const a=MOTS[k]||MOTS.refused;return a[Math.floor(Math.random()*a.length)];}
+function verdict(kind){
+  if(!current||busy){toast('Aucun candidat au guichet.');return;}
+  const person=current,stamp=$('stamp');
+  const labels={approved:'APPROUVÉ',refused:'REFUSÉ',prison:'EN PRISON'};
+  const tp=$('tampon');tp.textContent={approved:'ACCEPTÉ',refused:'REFUSÉ',prison:'EN PRISON'}[kind];tp.className='show '+kind;
+  const rep=reponse(person,kind);$('sousTitre').innerHTML=esc(rep.t)+' <span class="'+rep.c+'">'+esc(rep.v)+'</span>';$('sousTitre').classList.add('show');
+  if(window.HUD){HUD.tampon(kind);HUD.sousTitre($('sousTitre').innerHTML,4400);HUD.action(motAction(person,kind),{approved:'ok',refused:'',prison:'purple'}[kind],2600);}
+  sc('verdict',person,kind);
+  if(kind==='approved'){approved++;$('pNom').textContent='@'+person.user;$('pMeta').textContent=`Citoyen nº ${String(citizenNo++).padStart(6,'0')} · ${person.job}`;confetti(70);speak(rep.t+' '+rep.v);}
+  else if(kind==='refused'){refused++;speak(rep.t+' '+rep.v);}
+  else{prison++;speak(rep.t+' '+rep.v);}
+  current=null;render();
+  setTimeout(()=>{if(window.HUD)HUD.cacherCandidat();$('passport').classList.remove('show');$('carte').classList.remove('show');$('stamp').className='';$('lp').classList.remove('show');$('tampon').className='';$('sousTitre').classList.remove('show');setTimeout(showCurrent,450);},4200);
+}
+function nuke(){const f=$('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,350);big('☢️ NUKE DU CHAT!<br>Merci pour les likes!',4500);confetti(180);sc('nuke');speak('Objectif de likes atteint! Nuke du chat!');}
+function addLikes(count,total){
+  if(total>likes)likes=total;else likes+=Number(count||0);
+  if(likes>=likeGoal){nuke();likeGoal+=10000;}
+  render();
+}
+const dons=new Map();let roi=null;
+function compteDon(event,coins){const t=(dons.get(event.user)||0)+coins;dons.set(event.user,t);if(!roi||t>roi.total){roi={user:event.user,avatar:event.avatar,total:t};if(window.HUD)HUD.meilleur(roi.user,roi.avatar,roi.total);}}
+function gift(event){
+  if(event.giftType===1&&!event.repeatEnd)return;
+  const name=clean(event.giftName),n=Number(event.repeatCount||1),coins=Number(event.coins||0)*n;
+  const move=(places,label)=>{
+    const i=queue.findIndex(p=>p.user===event.user);
+    if(i>=0){const[p]=queue.splice(i,1);queue.splice(Math.max(0,i-places),0,p);toast(`${label} pour @${event.user}!`);}
+    else if(!(current&&current.user===event.user)){priorityUsers.add(event.user);toast(`${label} pour @${event.user}! Écris ta règle.`);}
+  };
+  compteDon(event,Math.max(coins,n));
+  const U=esc(event.user);
+  if(name.includes('galaxy')||name.includes('galaxie')||coins>=4999){
+    if(window.HUD)HUD.nouveauDouanier(event.user,event.avatar);else $('douanierNom').textContent='@'+event.user;
+    sc('fete');speak(`${event.user} devient le douanier de Saint-Tabarnouche!`);merci(`🌌 Merci <b>@${U}</b>! Nouveau douanier!`);}
+  else if(name.includes('tsunami')||coins>=1999){big('🌊 TSUNAMI !',4000,'blue');confetti(160);sc('tsunami');speak(`Tsunami! Merci ${event.user}!`);merci(`🌊 Merci <b>@${U}</b>! TSUNAMI!`);}
+  else if(coins>=999){move(999,'⚡ COUPE-FILE');big('⚡ COUPE-FILE !',3000,'gold');speak(`Coupe-file pour ${event.user}!`);merci(`⚡ Merci <b>@${U}</b>! Coupe-file`);}
+  else if(coins>=299){move(5,'🚌 AVANCE 5');big('🚌 AVANCE DE 5 !',3000,'gold');sc('bus');speak(`${event.user} avance de cinq places en bus!`);merci(`🚌 Merci <b>@${U}</b>! Avance 5 places`);}
+  else if(coins>=30){move(2,'🚪 TOC TOC');big('🚪 TOC TOC !',2600,'pill');confetti(60);speak(`Toc toc! Merci ${event.user}!`);merci(`🚪 Merci <b>@${U}</b>! Avance 2 places`);}
+  else{move(Math.max(1,n),'🌹 AVANCE');big('ALLÔ DOUDOU !',2600,'pill');speak(`Merci ${event.user}!`);merci(`🌹 Merci <b>@${U}</b> ×${n} ! Saute ${n>1?n+' places':'une place'}`);}
+  render();
+}
+function handle(event){
+  if(event.type==='status'){$('status').textContent=event.connected?'🔴 EN DIRECT · DOUANE DE NOËL':'🎄 DOUANE DE NOËL · SAINT-T';if(window.HUD)HUD.direct(event.connected?'EN DIRECT · LA DOUANE DE SAINT-TABARNOUCHE':'LA DOUANE DE SAINT-TABARNOUCHE');if(event.message)toast(event.message);}
+  else if(event.type==='chat')addCandidate(event);
+  else if(event.type==='follow')toast(`✅ @${event.user} s’est abonné! Écris « Dans cette ville… »`);
+  else if(event.type==='share')toast(`↗️ Merci @${event.user} pour le partage!`);
+  else if(event.type==='like')addLikes(event.likeCount,event.totalLikeCount);
+  else if(event.type==='gift')gift(event);
+  else if(event.type==='command'){
+    if(event.command==='verdict')verdict(event.value);
+    if(event.command==='tts'){tts=Boolean(event.value);toast(tts?'🔊 Voix du douanier activée':'🔇 Voix du douanier désactivée');if(tts)speak('Ici le douanier de Saint-Tabarnouche. La douane est ouverte!');}
+    if(event.command==='voiceTest'){tts=true;speak('Test de voix. Bienvenue à la douane de Saint-Tabarnouche!');}
+    if(event.command==='reset'){queue.forEach(p=>sc('retire',p));if(current)sc('retire',current);queue=[];current=null;busy=false;approved=refused=prison=likes=0;likeGoal=10000;citizenNo=1;dossierNo=1;seenRules.clear();dons.clear();roi=null;$('carte').classList.remove('show');$('douanierNom').textContent='@saint.tabarnouche';if(window.HUD){HUD.cacherCandidat();HUD.douanier('Félix');HUD.meilleur('saint.tabarnouche','',0);}render();}
+    if(event.command==='goal'){likeGoal=Math.max(100,Number(event.value)||30000);render();}
+    if(event.command==='nuke')nuke();
+  }
+}
+window.handle=handle;
+const source=new EventSource('/events');
+source.onmessage=e=>handle(JSON.parse(e.data));
+source.onerror=()=>{$('status').textContent='⚠️ CONNEXION AU SERVEUR PERDUE';};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='a')verdict('approved');if(k==='r')verdict('refused');if(k==='p')verdict('prison');});
+render();
+</script>
+</body>
+</html>
