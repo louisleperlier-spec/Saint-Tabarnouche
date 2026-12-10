@@ -239,7 +239,7 @@ function gift(event){
   compteDon(event,Math.max(coins,n));
   const U=esc(event.user);
   if(name.includes('galaxy')||name.includes('galaxie')||coins>=4999){
-    if(window.HUD)HUD.nouveauDouanier(event.user,event.avatar);else $('douanierNom').textContent='@'+event.user;
+    if(window.HUD)HUD.nouveauDouanier(event.user,event.avatar);else $('douanierNom').textContent='@'+event.user;sc('recruteur',event.user);
     sc('fete');speak(window.EMBAUCHE?`${event.user} devient le recruteur de Saint-Tabarnouche!`:`${event.user} devient le douanier de Saint-Tabarnouche!`);merci(`🌌 Merci <b>@${U}</b>! ${window.EMBAUCHE?'Nouveau recruteur':'Nouveau douanier'}!`);}
   else if(name.includes('tsunami')||coins>=1999){big('🌊 TSUNAMI !',4000,'blue');confetti(160);sc('tsunami');speak(`Tsunami! Merci ${event.user}!`);merci(`🌊 Merci <b>@${U}</b>! TSUNAMI!`);}
   else if(coins>=999){move(999,'⚡ COUPE-FILE');big('⚡ COUPE-FILE !',3000,'gold');speak(`Coupe-file pour ${event.user}!`);merci(`⚡ Merci <b>@${U}</b>! Coupe-file`);}
@@ -259,7 +259,7 @@ function handle(event){
     if(event.command==='verdict')verdict(event.value);
     if(event.command==='tts'){tts=Boolean(event.value);toast(tts?'🔊 Voix du douanier activée':'🔇 Voix du douanier désactivée');if(tts)speak('Ici le douanier de Saint-Tabarnouche. La douane est ouverte!');}
     if(event.command==='voiceTest'){tts=true;speak('Test de voix. Bienvenue à la douane de Saint-Tabarnouche!');}
-    if(event.command==='reset'){queue.forEach(p=>sc('retire',p));if(current)sc('retire',current);queue=[];current=null;busy=false;approved=refused=prison=likes=0;likeGoal=10000;citizenNo=1;dossierNo=1;seenRules.clear();dons.clear();roi=null;$('carte').classList.remove('show');$('douanierNom').textContent='@saint.tabarnouche';if(window.HUD){HUD.cacherCandidat();HUD.douanier(window.EMBAUCHE?'dy28':'Félix');HUD.meilleur('saint.tabarnouche','',0);}render();}
+    if(event.command==='reset'){queue.forEach(p=>sc('retire',p));if(current)sc('retire',current);queue=[];current=null;busy=false;approved=refused=prison=likes=0;likeGoal=10000;citizenNo=1;dossierNo=1;seenRules.clear();dons.clear();roi=null;$('carte').classList.remove('show');$('douanierNom').textContent='@saint.tabarnouche';sc('recruteur','DY28');if(window.HUD){HUD.cacherCandidat();HUD.douanier(window.EMBAUCHE?'dy28':'Félix');HUD.meilleur('saint.tabarnouche','',0);}render();}
     if(event.command==='goal'){likeGoal=Math.max(100,Number(event.value)||30000);render();}
     if(event.command==='nuke')nuke();
   }

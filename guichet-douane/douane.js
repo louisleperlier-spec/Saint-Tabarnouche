@@ -4,7 +4,7 @@ window.creerScene = function (canvas, W, H) {
   const R = new T.WebGLRenderer({ canvas, antialias: true });
   R.setPixelRatio(1); R.setSize(W, H, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   if ('outputColorSpace' in R) R.outputColorSpace = T.SRGBColorSpace;
-  const S = new T.Scene(); S.background = new T.Color('#b9c6ea'); S.fog = new T.Fog('#c9d3f0', 40, 110);
+  let api_wheel = null, setRecruteur = () => {}; const S = new T.Scene(); S.background = new T.Color('#b9c6ea'); S.fog = new T.Fog('#c9d3f0', 40, 110);
   const cam = new T.PerspectiveCamera(48, W / H, 0.1, 300);
   const camBase = new T.Vector3(1.4, 5.6, 15.5), camLook = new T.Vector3(1.6, 3.3, -6);
   cam.position.copy(camBase); const curLook = camLook.clone();
@@ -117,8 +117,11 @@ window.creerScene = function (canvas, W, H) {
     const fOk = new T.MeshLambertMaterial({ map: faceTex(sk, o) }), fSad = new T.MeshLambertMaterial({ map: faceTex(sk, { sad: 1 }) });
     const hm = box(0.56, 0.52, 0.56, [skm, skm, skm, skm, fOk, skm], 0, 0.28, 0, head);
     if (o.cap) { box(0.62, 0.22, 0.62, '#1d3a8a', 0, 0.62, 0, head); box(0.62, 0.05, 0.3, '#1d3a8a', 0, 0.52, 0.4, head); box(0.14, 0.14, 0.02, '#ffd23a', 0, 0.63, 0.32, head); }
+    else if (o.hairC) { box(0.6, 0.18, 0.6, o.hairC, 0, 0.62, -0.01, head); box(0.6, 0.3, 0.14, o.hairC, 0, 0.42, -0.24, head); }
     else if (Math.random() < 0.55) { const tc = pick(['#e02f3a', '#2fa8ff', '#3cb95a', '#ffd23a', '#e94c8f']); box(0.6, 0.24, 0.6, tc, 0, 0.64, 0, head); const pom = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), M('#ffffff')); pom.position.y = 0.84; head.add(pom); }
     else { const hc = pick(hair); box(0.6, 0.16, 0.6, hc, 0, 0.6, -0.01, head); box(0.6, 0.34, 0.14, hc, 0, 0.42, -0.24, head); }
+    if (o.shades) { box(0.5, 0.12, 0.04, '#0a0a0a', 0, 0.36, 0.3, head); }
+    if (o.tie) { box(0.3, 0.7, 0.04, '#ffffff', 0, 1.25, 0.2, g); box(0.12, 0.6, 0.06, o.tie, 0, 1.22, 0.22, g); }
     if (o.foulard !== 0 && Math.random() < 0.5) box(0.8, 0.14, 0.42, pick(['#e02f3a', '#3cb95a', '#ffffff']), 0, 1.56, 0, g);
     S.add(g); return { g, legL, legR, armL, armR, head, hm, fOk, fSad, path: [], speed: 2.6, t: Math.random() * 9, dance: 0, jump: 0 };
   }
@@ -133,9 +136,51 @@ window.creerScene = function (canvas, W, H) {
   }
   function wrap(txt, n) { const w = txt.split(/\s+/), out = []; let cur = ''; for (const x of w) { if ((cur + ' ' + x).trim().length > n) { if (cur) out.push(cur); cur = x; } else cur = (cur + ' ' + x).trim(); } if (cur) out.push(cur); return out.slice(0, 4); }
   // douanier
-  const off = perso({ shirt: '#1d3a8a', pants: '#1d2b55', skin: '#f5c89a', cap: 1, moustache: 1, foulard: 0 }); off.officer = 1;
+  const off = window.EMBAUCHE ? perso({ shirt: '#1c1c28', pants: '#14141c', skin: '#e9b48a', hairC: '#1b120c', shades: 1, tie: '#ffc928', foulard: 0 }) : perso({ shirt: '#1d3a8a', pants: '#1d2b55', skin: '#f5c89a', cap: 1, moustache: 1, foulard: 0 }); off.officer = 1;
   D.add(off.g); off.g.position.set(0.25, 0.3, 0.15); off.g.rotation.y = 0; off.g.scale.setScalar(1.15);
   const bulle = sprite(['…'], 90, { bg: '#ffffff', fill: '#111', stroke: '#111', lw: 2, scale: 0.006 }); bulle.position.set(-0.9, 3.25, 0.6); bulle.visible = false; D.add(bulle);
+  if (window.EMBAUCHE) {
+    // ===== décor de nuit comme la vidéo « Entrevue d'embauche avec DY28 » =====
+    const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 512; { const g = skyC.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#1a1c5c'); gr.addColorStop(0.55, '#7b5cc9'); gr.addColorStop(0.8, '#ff9fb8'); gr.addColorStop(1, '#ffc2d0'); g.fillStyle = gr; g.fillRect(0, 0, 4, 512); }
+    const skyT = new T.CanvasTexture(skyC); if ('colorSpace' in skyT) skyT.colorSpace = T.SRGBColorSpace; S.background = skyT;
+    S.fog.color.set('#6a5ab8'); S.fog.near = 30; S.fog.far = 95; hemi.color.set('#c9d6ff'); hemi.groundColor.set('#6a5aa8'); hemi.intensity = 1.05; sun.color.set('#ffd9b0'); sun.intensity = 0.85;
+    { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < 260; i++) p.push(rnd(-90, 90), rnd(18, 60), rnd(-120, -70)); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); S.add(new T.Points(g, new T.PointsMaterial({ color: '#ffffff', size: 0.35, fog: false }))); }
+    D.visible = false;
+    const O = new T.Group(); O.position.copy(D.position); O.rotation.y = D.rotation.y; S.add(O);
+    O.add(off.g); off.g.position.set(0, 0, -0.1); off.g.scale.setScalar(1.25); O.add(bulle); bulle.position.set(-0.9, 3.4, 0.2);
+    const txt = (lines, w, h, bg) => tex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach(([t, sz, y, col, st]) => outlined(g, t, w / 2, y, sz, col, st || '#111', sz / 7)); });
+    const deskF = new T.MeshLambertMaterial({ map: txt([['DY28', 120, 95, '#2a1a6e', '#ffffff'], ['RECRUTEUR OFFICIEL', 44, 200, '#c8102e', '#ffffff']], 768, 260, '#ffc928') });
+    setRecruteur = n => { n = String(n).toUpperCase().slice(0, 14); deskF.map = txt([[n, n.length > 8 ? 84 : 120, 95, '#2a1a6e', '#ffffff'], ['RECRUTEUR OFFICIEL', 44, 200, '#c8102e', '#ffffff']], 768, 260, '#ffc928'); deskF.needsUpdate = true; };
+    const jaune = M('#ffc928');
+    box(3.6, 1.45, 1.3, [jaune, jaune, M('#ffd75a'), jaune, deskF, jaune], 0, 0.72, 1.15, O);
+    box(3.9, 0.14, 1.55, '#8a5a2b', 0, 1.52, 1.15, O);
+    box(0.8, 0.04, 1.0, '#ffffff', -0.9, 1.61, 1.2, O); box(0.8, 0.04, 1.0, '#f3f0e0', -0.75, 1.64, 1.15, O);
+    for (let k = 0; k < 7; k++) box(0.75, 0.05, 0.95, k % 2 ? '#ffffff' : '#eef3ff', 1.1 + Math.sin(k) * 0.05, 1.63 + k * 0.05, 1.15, O);
+    const tamp = new T.Group(); tamp.position.set(0.55, 1.6, 1.3); O.add(tamp); box(0.14, 0.4, 0.14, '#6b3a1c', 0, 0.3, 0, tamp); box(0.4, 0.14, 0.4, '#c8102e', 0, 0.07, 0, tamp);
+    box(1.6, 2.7, 0.3, '#7a1020', 0, 1.6, -0.9, O);                                  // chaise
+    for (const sx of [-2.6, 2.6]) for (let k = 0; k < 12; k++) box(0.45, 0.42, 0.45, k % 2 ? '#ffffff' : '#ff2d55', sx, 0.21 + k * 0.42, -1.2, O);   // poteaux sucre d'orge
+    const signM = new T.MeshBasicMaterial({ map: txt([["BUREAU D'EMBAUCHE", 92, 82, '#ffd23f'], ['VILLE DE SAINT-TABARNOUCHE', 44, 172, '#ffffff']], 1024, 220, '#1d3fbf') });
+    const bl = M('#1d3fbf'); box(3.9, 0.85, 0.22, [bl, bl, bl, bl, signM, bl], 0.4, 4.3, -1.2, O);
+    for (let i = 0; i <= 18; i++) { const m = new T.Mesh(new T.SphereGeometry(0.1, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); m.position.set(-1.55 + i * 3.9 / 18, 4.82 - Math.sin(i / 18 * Math.PI) * 0.06, -1.05); O.add(m); bulbs.push(m); }
+    const tapis = new T.Mesh(new T.PlaneGeometry(1.6, 14), M('#d8102e')); tapis.rotation.x = -Math.PI / 2; tapis.position.set(1.0, 0.04, -8); S.add(tapis);
+    // grand sapin illuminé derrière le bureau
+    const gsT = sapin(3.0, -9.5, 2.3); for (let i = 0; i < 22; i++) { const b = new T.Mesh(new T.SphereGeometry(0.11, 8, 6), new T.MeshBasicMaterial({ color: bulbC[i % 6] })); const y = 1.0 + (i % 11) * 0.27; const r = 1.25 - (y - 1.0) * 0.36; const a = i * 2.4; b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); gsT.add(b); bulbs.push(b); }
+    const st2 = new T.Mesh(new T.OctahedronGeometry(0.4), new T.MeshBasicMaterial({ color: '#ffd23a' })); st2.position.y = 3.8; gsT.add(st2);
+    // grande roue
+    const wheel = new T.Group(); wheel.position.set(-15, 15, -48); S.add(wheel); api_wheel = wheel;
+    const rim = new T.Mesh(new T.TorusGeometry(8, 0.28, 8, 48), new T.MeshBasicMaterial({ color: '#ff7ad9' })); wheel.add(rim);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; const sp = new T.Mesh(new T.BoxGeometry(0.16, 8, 0.16), new T.MeshBasicMaterial({ color: '#ffffff' })); sp.position.set(Math.cos(a) * 4, Math.sin(a) * 4, 0); sp.rotation.z = a + Math.PI / 2; wheel.add(sp);
+      const cab = new T.Mesh(new T.SphereGeometry(0.6, 10, 8), new T.MeshBasicMaterial({ color: bulbC[i % 5] })); cab.position.set(Math.cos(a) * 8, Math.sin(a) * 8, 0); wheel.add(cab); }
+    box(0.5, 15, 0.5, '#26284a', -16.8, 7.5, -48); box(0.5, 15, 0.5, '#26284a', -13.2, 7.5, -48);
+    // maisons colorées éclairées
+    const WALL = ['#ff9ec4', '#8fe3c8', '#ffd36e', '#b9a3ff', '#8cc8ff', '#ff9f7a'], ROOF = ['#2d3a8c', '#d8264b', '#2d8c5a', '#8a2bd8'];
+    const win = new T.MeshBasicMaterial({ color: '#ffd77a' });
+    [[-9, -8, 0.6], [9.5, -14, -0.5], [-10, -18, 0.3], [-4.5, -24, 0.1], [8, -24, -0.2], [12, -6, -0.9]].forEach(([x, z, ry], i) => {
+      const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; S.add(g); const h = 2.6 + (i % 3) * 0.7;
+      box(3.4, h, 3, WALL[i % 6], 0, h / 2, 0, g); const r = new T.Mesh(new T.ConeGeometry(2.7, 1.6, 4), M(ROOF[i % 4])); r.rotation.y = Math.PI / 4; r.position.y = h + 0.8; r.scale.set(1, 1, 0.88); g.add(r);
+      box(0.7, 1.2, 0.1, '#6b3a1c', 0, 0.6, 1.52, g); for (const sx of [-1.1, 1.1]) { box(0.7, 0.65, 0.08, '#ffffff', sx, 1.2, 1.52, g); const w = new T.Mesh(new T.PlaneGeometry(0.58, 0.52), win); w.position.set(sx, 1.2, 1.57); g.add(w); }
+      for (let k = 0; k <= 8; k++) { const m = new T.Mesh(new T.SphereGeometry(0.08, 6, 5), new T.MeshBasicMaterial({ color: bulbC[k % 6] })); m.position.set(-1.7 + k * 3.4 / 8, h - Math.sin(k / 8 * Math.PI) * 0.15, 1.55); g.add(m); bulbs.push(m); } });
+  }
   // prison
   const PR = new T.Group(); PR.position.set(-5.6, 0, -8); PR.rotation.y = 0.55; S.add(PR);
   box(3.4, 0.2, 2.6, '#8a8f99', 0, 0.1, 0, PR); box(3.4, 2.6, 0.2, '#9aa0aa', 0, 1.3, -1.3, PR); box(0.2, 2.6, 2.6, '#9aa0aa', -1.7, 1.3, 0, PR); box(0.2, 2.6, 2.6, '#9aa0aa', 1.7, 1.3, 0, PR); box(3.6, 0.25, 2.8, '#ffffff', 0, 2.7, 0, PR);
@@ -175,6 +220,7 @@ window.creerScene = function (canvas, W, H) {
     else { c.hm.material[4] = c.fSad; c.shake = 1.2; setTimeout(() => { c.speed = 2.6; c.path = [new T.Vector3(-2.5, 0, -4), new T.Vector3(-2.8, 0, -45)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 9000); }, 1300); }
   };
   api.compteur = n => drawNum(n);
+  api.recruteur = n => setRecruteur(n);
   api.retire = p => { const c = quitte(p); if (c) { c.path = [new T.Vector3(-2.8, 0, -45)]; setTimeout(() => { S.remove(c.g); partants.delete(c); }, 8000); } };
   api.bus = () => { bus.visible = true; bus.position.set(-2.1, 0, -75); busAnim = { phase: 0, t: 0 }; };
   api.tsunami = () => { wave.visible = true; wave.position.set(0, 4, -70); waveT0 = 4.2; shakeT = 1; };
@@ -204,7 +250,7 @@ window.creerScene = function (canvas, W, H) {
     anim(off, dt); for (const c of chars.values()) anim(c, dt); for (const c of partants) anim(c, dt);
     const a = sg.attributes.position.array; for (let i = 0; i < SN; i++) { a[i * 3 + 1] -= dt * 1.3; a[i * 3] += Math.sin(t + i) * dt * 0.2; if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 20; } sg.attributes.position.needsUpdate = true;
     bulbs.forEach((b, i) => b.material.color.set(bulbC[(i + Math.floor(t * 3)) % 6]));
-    star.rotation.y += dt;
+    star.rotation.y += dt; if (api_wheel) api_wheel.rotation.z = t * 0.12;
     // barrière
     if (barT > 0) { barT -= dt; if (barT <= 0) barOpen = 0; }
     BAR.rotation.z += ((barOpen ? -1.35 : 0) - BAR.rotation.z) * Math.min(1, dt * 5);

@@ -164,3 +164,5 @@ body.emb #hudEcris{font-size:34px}
 .hudConf{position:absolute;top:-30px;width:18px;height:28px;animation:hudFall 3.4s linear forwards;z-index:21}
 @keyframes hudFall{to{transform:translateY(2000px) rotate(720deg)}}
 body.emb #hudTampon{font-size:96px}
+body.emb #hudSign{display:none}
+body.emb #hudAttente{left:412px;top:1034px;font-size:22px;padding:4px 14px}
