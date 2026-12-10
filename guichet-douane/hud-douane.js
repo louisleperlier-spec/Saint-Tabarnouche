@@ -21,9 +21,21 @@
 (function () {
   const stage = document.getElementById('stage') || document.body;
   const qs = new URLSearchParams(location.search);
-  document.body.classList.add('hud-on');
+  document.body.classList.add('hud-on'); if (window.EMBAUCHE) document.body.classList.add('emb');
   if (qs.get('cam') === '0') document.body.classList.add('hud-nocam');
 
+  const E = !!window.EMBAUCHE;
+  const TX = E ? {
+    cam: '● EN DIRECT · RECRUTEUR EN CHEF', direct: 'BUREAU D\'EMBAUCHE DE SAINT-TABARNOUCHE', carte: 'MINI CV', num: 'CANDIDAT N°',
+    raison: 'POURQUOI JE VEUX TRAVAILLER ICI', metier: 'POSTE VISÉ', best: '★ EMPLOYÉ DU MOIS ★', role: '💼 RECRUTEUR', chef: 'dy28',
+    nouveau: '💼 NOUVEAU RECRUTEUR !', prend: 'prend les commandes de l\'embauche ! 💼', hab: 'EMBAUCHÉS', ecris: '✍️ ÉCRIS « JE VEUX TRAVAILLER ICI CAR… » 👇',
+    tampon: { approved: 'EMBAUCHÉ', refused: 'REFUSÉ', prison: 'EN PRISON' }, devenir: 'Devenir le recruteur'
+  } : {
+    cam: '● EN DIRECT · DOUANIER EN CHEF', direct: 'LA DOUANE DE SAINT-TABARNOUCHE', carte: 'LAISSEZ-PASSER', num: 'CANDIDAT N°',
+    raison: 'RAISON DE LA VISITE', metier: 'MÉTIER DEMANDÉ', best: '★ MEILLEUR DOUANIER ★', role: '👮 DOUANIER', chef: 'Félix',
+    nouveau: '👮 NOUVEAU DOUANIER !', prend: 'prend les commandes de la douane ! 🛂', hab: 'HABITANTS', ecris: '✍️ ÉCRIS TA RAISON DANS LE CHAT 👇',
+    tampon: { approved: 'ACCEPTÉ', refused: 'REFUSÉ', prison: 'EN PRISON' }, devenir: 'Devenir le douanier'
+  };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString('fr-CA');
   const el = (id, cls, html) => { const d = document.createElement('div'); d.id = id; d.className = 'hud ' + (cls || ''); d.innerHTML = html || ''; stage.appendChild(d); return d; };
@@ -33,30 +45,30 @@
     else { node.style.backgroundImage = 'none'; node.textContent = fallback || '🙂'; }
   };
 
-  el('hudCam', '', '<div class="tag">● EN DIRECT · DOUANIER EN CHEF</div>');
-  el('hudDirect', '', '<i>🎄</i><span class="pt"></span><span id="hudDirectTxt">EN DIRECT · LA DOUANE DE SAINT-TABARNOUCHE</span><i>🎄</i>');
-  el('hudLp', '', `<div class="hd"><b>LAISSEZ-PASSER</b><span id="hudLpNo">CANDIDAT N° 00001</span></div>
+  el('hudCam', '', `<div class="tag">${TX.cam}</div>`);
+  el('hudDirect', '', `<i>🎄</i><span class="pt"></span><span id="hudDirectTxt">${TX.direct}</span><i>🎄</i>`);
+  el('hudLp', '', `<div class="hd"><b>${TX.carte}</b><span id="hudLpNo">${TX.num} 00001</span></div>
     <div class="bd"><div id="hudLpAv">🙂</div><div style="min-width:0">
-      <div id="hudLpNom">@—</div><div class="k">RAISON DE LA VISITE</div><div id="hudLpRaison">—</div>
-      <div class="k">MÉTIER DEMANDÉ</div><div id="hudLpMet">—</div></div></div>`);
+      <div id="hudLpNom">@—</div><div class="k">${TX.raison}</div><div id="hudLpRaison">—</div>
+      <div class="k">${TX.metier}</div><div id="hudLpMet">—</div></div></div>`);
   el('hudCad');
   el('hudLikes', '', '<div id="hudLikesFill"></div><span id="hudLikesTxt">❤️ OBJECTIF LIKES : 0 / 10 000</span>');
-  el('hudBest', '', '<div class="t">★ MEILLEUR DOUANIER ★</div><div class="felix">👮</div><div id="hudBestAv">⭐</div><div class="s" id="hudBestS"></div><div class="n" id="hudBestN">@saint.tabarnouche</div>');
+  el('hudBest', '', `<div class="t">${TX.best}</div><div class="felix">${E ? '🏆' : '👮'}</div><div id="hudBestAv">⭐</div><div class="s" id="hudBestS"></div><div class="n" id="hudBestN">@saint.tabarnouche</div>`);
   el('hudFile');
   el('hudAttente', '', '+0 EN ATTENTE');
-  el('hudSign', '', '<div id="hudSignAv">👮</div><div><small>👮 DOUANIER</small><span id="hudSignN">@Félix</span></div>');
+  el('hudSign', '', `<div id="hudSignAv">${E ? '💼' : '👮'}</div><div><small>${TX.role}</small><span id="hudSignN">@${TX.chef}</span></div>`);
   el('hudSous');
   el('hudAction', '', '<span></span>');
   el('hudMerci');
   el('hudPri', 'hudCpt', '🔒 <span id="hudPriN">0</span> EN PRISON');
-  el('hudHab', 'hudCpt', '✅ <span id="hudHabN">0</span> HABITANTS');
+  el('hudHab', 'hudCpt', `✅ <span id="hudHabN">0</span> ${TX.hab}`);
   el('hudRef', 'hudCpt', '⛔ <span id="hudRefN">0</span> REFUSÉS');
-  el('hudEcris', '', '✍️ ÉCRIS TA RAISON DANS LE CHAT 👇');
+  el('hudEcris', '', TX.ecris);
   el('hudTampon');
   const flags = ['#ff3b30', '#ffcc00', '#34c759', '#0a84ff', '#ff6fb5', '#bf5af2'];
   let f = ''; for (let i = 0; i < 18; i++) f += `<i style="left:${i * 64}px;border-top-color:${flags[i % flags.length]};transform:rotate(${(i % 3 - 1) * 6}deg)"></i>`;
-  el('hudNouveau', '', `<div class="rays"></div><div class="halo"></div><div class="ti">👮 NOUVEAU DOUANIER !</div>
-    <div id="hudNouveauAv">👮</div><div id="hudNouveauNom">@—</div><div class="sub">prend les commandes de la douane ! 🛂</div>
+  el('hudNouveau', '', `<div class="rays"></div><div class="halo"></div><div class="ti">${TX.nouveau}</div>
+    <div id="hudNouveauAv">👮</div><div id="hudNouveauNom">@—</div><div class="sub">${TX.prend}</div>
     <div class="corde"></div><div class="fanions">${f}</div>`);
 
   const timers = {};
@@ -71,7 +83,7 @@
       $('hudLpNom').textContent = '@' + p.user;
       $('hudLpRaison').textContent = p.bad ? '« (message censuré par le douanier) »' : '« ' + (p.rule || '') + ' »';
       $('hudLpMet').textContent = p.job || '—';
-      $('hudLpNo').textContent = 'CANDIDAT N° ' + String(p.no || 1).padStart(5, '0');
+      $('hudLpNo').textContent = TX.num + ' ' + String(p.no || 1).padStart(5, '0');
       av($('hudLpAv'), p.avatar, '🙂');
       $('hudTampon').className = 'hud';
       $('hudLp').classList.add('show');
@@ -79,7 +91,7 @@
     cacherCandidat() { $('hudLp').classList.remove('show'); $('hudTampon').className = 'hud'; },
     tampon(kind) {
       const t = $('hudTampon');
-      t.textContent = { approved: 'ACCEPTÉ', refused: 'REFUSÉ', prison: 'EN PRISON' }[kind] || kind;
+      t.textContent = TX.tampon[kind] || kind;
       t.className = 'hud show ' + kind;
     },
     action(text, style, ms) {
@@ -120,12 +132,13 @@
     }
   };
   HUD.menu([
-    { ic: '🌌', label: 'Devenir le douanier', prix: '4 999' },
+    { ic: '🌌', label: TX.devenir, prix: '4 999' },
     { ic: '🌊', label: 'Tsunami', prix: '1 999' },
     { ic: '⚡', label: 'Coupe-file', prix: '999' },
     { ic: '🚌', label: 'Avance 5 file', prix: '299' },
     { ic: '🚪', label: 'Toc toc · avance 2', prix: '30' },
     { ic: '🌹', label: 'Allô doudou · avance 1', prix: '1' }
   ]);
+  HUD.TX = TX;
   window.HUD = HUD;
 })();

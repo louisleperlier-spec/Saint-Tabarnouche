@@ -60,7 +60,7 @@ window.creerScene = function (canvas, W, H) {
   for (const sx of [-1.65, 1.65]) { box(0.15, 1.1, 2.6, bleu, sx, 0.85, 0, D); box(0.06, 1.95, 2.5, verre, sx, 2.4, 0, D); }   // côtés + vitres
   for (const [x, z] of [[-1.65, -1.3], [1.65, -1.3], [-1.65, 1.3], [1.65, 1.3]]) box(0.16, 3.5, 0.16, '#ffffff', x, 2.05, z, D);
   // comptoir avant
-  const frontT = tex(512, 192, (g, w, h) => { g.fillStyle = '#2346b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, 18); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, 'DOUANE', w / 2 - 30, 100, 92, '#ffd23a', '#111', 14);
+  const frontT = tex(512, 192, (g, w, h) => { g.fillStyle = '#2346b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23a'; g.fillRect(0, 0, w, 18); g.textAlign = 'center'; g.textBaseline = 'middle'; outlined(g, window.EMBAUCHE ? 'EMBAUCHE' : 'DOUANE', w / 2 - 30, 100, window.EMBAUCHE ? 74 : 92, '#ffd23a', '#111', 14);
     g.fillStyle = '#ffd23a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 50, an = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(440 + Math.cos(an) * r, 100 + Math.sin(an) * r); } g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = '#111'; g.stroke(); });
   box(3.3, 1.1, 0.4, [bleu, bleu, bleu, bleu, new T.MeshLambertMaterial({ map: frontT }), bleu], 0, 0.85, 1.25, D);
   box(3.5, 0.14, 0.75, '#f4f6fb', 0, 1.47, 1.15, D);                         // dessus du comptoir

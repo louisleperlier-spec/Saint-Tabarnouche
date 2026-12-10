@@ -129,6 +129,7 @@ body.hud-nocam #hudDirect{top:250px}
 /* ---------- ÉCRIS TA RAISON ---------- */
 #hudEcris{left:70px;right:70px;top:1700px;height:84px;border-radius:44px;background:#ffe23a;box-shadow:0 0 0 6px #111;display:flex;align-items:center;
   justify-content:center;gap:16px;color:#141a3a;font-size:44px;white-space:nowrap}
+body.emb #hudEcris{font-size:34px}
 
 /* ---------- toast merci ---------- */
 #hudMerci{z-index:6;left:50%;top:1200px;transform:translateX(-50%) scale(0);background:rgba(12,16,40,.9);color:#fff;font-size:32px;padding:10px 28px;border-radius:30px;
@@ -162,3 +163,4 @@ body.hud-nocam #hudDirect{top:250px}
 
 .hudConf{position:absolute;top:-30px;width:18px;height:28px;animation:hudFall 3.4s linear forwards;z-index:21}
 @keyframes hudFall{to{transform:translateY(2000px) rotate(720deg)}}
+body.emb #hudTampon{font-size:96px}

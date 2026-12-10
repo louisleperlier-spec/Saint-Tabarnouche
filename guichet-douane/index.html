@@ -123,6 +123,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
  <div id="big"></div>
  <div id="flash"></div>
 </div>
+<script>window.EMBAUCHE=new URLSearchParams(location.search).get('mode')!=='douane';</script>
 <script src="three.min.js"></script>
 <script src="douane.js"></script>
 <script src="hud-douane.js"></script>
@@ -176,7 +177,7 @@ async function showCurrent(){
 }
 function addCandidate(event){
   const rule=String(event.comment||'').trim();
-  if(!/dans\s*(cette|cet|cete|sette|sete|ctte|cte|c'?te|ste|cett)\s*vil/.test(clean(rule)))return;
+  const cr=clean(rule);if(!/dans\s*(cette|cet|cete|sette|sete|ctte|cte|c'?te|ste|cett)\s*vil/.test(cr)&&!(window.EMBAUCHE&&/(travaill|travai|job|emploi|embauch|\bcv\b|engage)/.test(cr)))return;
   const key=event.user+'|'+clean(rule);if(seenRules.has(key))return;seenRules.add(key);
   if(current&&current.user===event.user)return; if(queue.some(p=>p.user===event.user))return; // une demande à la fois par personne
   const person={avatar:event.avatar||'',user:event.user||'visiteur',nickname:event.nickname||event.user,rule:rule.slice(0,160),bad:sale(rule),job:jobs[Math.floor(Math.random()*jobs.length)]};
@@ -189,13 +190,22 @@ function addCandidate(event){
 const DEB_OK=['Ah ouin? {m}, Saint-T en a ben besoin.','{m}? Passe ton passeport au comptoir, je vérifie.','Ça, c\'est une vraie bonne raison. Bienvenue, {m}!','Hmm… j\'ai vérifié ton dossier, {m}. C\'est beau.','Saint-Tabarnouche manquait justement d\'un {m}.'];
 const DEB_NON=['Hmm… ça marche pas pantoute à Saint-T.','Ton dossier sent le fromage, désolé.','Reviens avec une tuque pis on en reparle.','Le maire a dit non. Pas cette fois.','Trop de vibes suspectes dans ta demande.'];
 const DEB_PRI=['Ça, c\'est illégal à Saint-Tabarnouche!','Tu viens d\'avouer un crime devant la douane.','Le chien renifleur a trouvé quelque chose…','Appelle ton avocat, mon ami.'];
-function reponse(p,k){const pk=a=>a[Math.floor(Math.random()*a.length)];const m=p.job.toLowerCase();
+const EMB_OK=['Ton CV m\'a convaincu. {m}, tu commences lundi!','J\'aime ton attitude. Poste de {m}, il est à toi!','Expérience parfaite. Bienvenue dans l\'équipe, {m}!','DY28 a signé ton contrat. Tu es {m} officiel!','Ça, c\'est une vraie motivation. Engagé comme {m}!'];
+const EMB_NON=['Pas assez d\'expérience en déneigement, désolé.','Ton CV a une tache de poutine dessus. Non.','On te rappellera… ou pas.','Le poste est déjà pris par un castor.','Trop de fautes dans ta lettre de motivation.','Reviens quand tu sauras faire une tire sur la neige.'];
+const EMB_PRI=['Ton casier judiciaire est plus long que ton CV!','Tu viens d\'avouer un crime pendant l\'entrevue.','La sécurité va te raccompagner… en prison.'];
+function reponse(p,k){if(window.EMBAUCHE){const pk=a=>a[Math.floor(Math.random()*a.length)];
+ if(p.bad)return{t:'Langage pas permis dans une entrevue.',v:'Refusé!',c:'non'};
+ if(k==='approved')return{t:pk(EMB_OK).replace('{m}',p.job),v:'Embauché!',c:'ok'};
+ if(k==='prison')return{t:pk(EMB_PRI),v:'En prison!',c:'pri'};
+ return{t:pk(EMB_NON),v:'Refusé!',c:'non'};}
+const pk=a=>a[Math.floor(Math.random()*a.length)];const m=p.job.toLowerCase();
  if(p.bad)return{t:'Langage pas permis à Saint-Tabarnouche.',v:'Refusé!',c:'non'};
  if(k==='approved')return{t:pk(DEB_OK).replace('{m}',p.job).replace('d\'un '+p.job,'d\'un '+m),v:'Accepté!',c:'ok'};
  if(k==='prison')return{t:pk(DEB_PRI),v:'En prison!',c:'pri'};
  return{t:pk(DEB_NON),v:'Refusé!',c:'non'};}
 const MOTS={approved:['BIENVENUE !','ENTRE, MON AMI !','C\'EST BEAU, PASSE !','NOUVEL HABITANT !'],refused:['AU SUIVANT !','GELÉ SUR PLACE !','PAS DE TUQUE, PAS D\'ENTRÉE !','RETOURNE DANS TA RÉGION !','DOSSIER REFUSÉ !'],prison:['EN PRISON !','MENOTTES !','DIRECTION LA CELLULE !']};
-function motAction(p,k){if(p.bad)return 'LANGAGE !';const a=MOTS[k]||MOTS.refused;return a[Math.floor(Math.random()*a.length)];}
+const MOTS_EMB={approved:['T\'ES ENGAGÉ !','BIENVENUE DANS L\'ÉQUIPE !','CONTRAT SIGNÉ !','EMBAUCHÉ !'],refused:['ON TE RAPPELLERA !','CV À LA POUBELLE !','PAS ASSEZ D\'EXPÉRIENCE !','AU SUIVANT !','REFUSÉ !'],prison:['CASIER JUDICIAIRE !','MENOTTES !','SÉCURITÉ !']};
+function motAction(p,k){if(p.bad)return 'LANGAGE !';if(window.EMBAUCHE){const a=MOTS_EMB[k]||MOTS_EMB.refused;return a[Math.floor(Math.random()*a.length)];}const a=MOTS[k]||MOTS.refused;return a[Math.floor(Math.random()*a.length)];}
 function verdict(kind){
   if(!current||busy){toast('Aucun candidat au guichet.');return;}
   const person=current,stamp=$('stamp');
@@ -230,7 +240,7 @@ function gift(event){
   const U=esc(event.user);
   if(name.includes('galaxy')||name.includes('galaxie')||coins>=4999){
     if(window.HUD)HUD.nouveauDouanier(event.user,event.avatar);else $('douanierNom').textContent='@'+event.user;
-    sc('fete');speak(`${event.user} devient le douanier de Saint-Tabarnouche!`);merci(`🌌 Merci <b>@${U}</b>! Nouveau douanier!`);}
+    sc('fete');speak(window.EMBAUCHE?`${event.user} devient le recruteur de Saint-Tabarnouche!`:`${event.user} devient le douanier de Saint-Tabarnouche!`);merci(`🌌 Merci <b>@${U}</b>! ${window.EMBAUCHE?'Nouveau recruteur':'Nouveau douanier'}!`);}
   else if(name.includes('tsunami')||coins>=1999){big('🌊 TSUNAMI !',4000,'blue');confetti(160);sc('tsunami');speak(`Tsunami! Merci ${event.user}!`);merci(`🌊 Merci <b>@${U}</b>! TSUNAMI!`);}
   else if(coins>=999){move(999,'⚡ COUPE-FILE');big('⚡ COUPE-FILE !',3000,'gold');speak(`Coupe-file pour ${event.user}!`);merci(`⚡ Merci <b>@${U}</b>! Coupe-file`);}
   else if(coins>=299){move(5,'🚌 AVANCE 5');big('🚌 AVANCE DE 5 !',3000,'gold');sc('bus');speak(`${event.user} avance de cinq places en bus!`);merci(`🚌 Merci <b>@${U}</b>! Avance 5 places`);}
@@ -239,7 +249,7 @@ function gift(event){
   render();
 }
 function handle(event){
-  if(event.type==='status'){$('status').textContent=event.connected?'🔴 EN DIRECT · DOUANE DE NOËL':'🎄 DOUANE DE NOËL · SAINT-T';if(window.HUD)HUD.direct(event.connected?'EN DIRECT · LA DOUANE DE SAINT-TABARNOUCHE':'LA DOUANE DE SAINT-TABARNOUCHE');if(event.message)toast(event.message);}
+  if(event.type==='status'){$('status').textContent=event.connected?'🔴 EN DIRECT · DOUANE DE NOËL':'🎄 DOUANE DE NOËL · SAINT-T';if(window.HUD)HUD.direct((event.connected?'EN DIRECT · ':'')+HUD.TX.direct);if(event.message)toast(event.message);}
   else if(event.type==='chat')addCandidate(event);
   else if(event.type==='follow')toast(`✅ @${event.user} s’est abonné! Écris « Dans cette ville… »`);
   else if(event.type==='share')toast(`↗️ Merci @${event.user} pour le partage!`);
@@ -249,7 +259,7 @@ function handle(event){
     if(event.command==='verdict')verdict(event.value);
     if(event.command==='tts'){tts=Boolean(event.value);toast(tts?'🔊 Voix du douanier activée':'🔇 Voix du douanier désactivée');if(tts)speak('Ici le douanier de Saint-Tabarnouche. La douane est ouverte!');}
     if(event.command==='voiceTest'){tts=true;speak('Test de voix. Bienvenue à la douane de Saint-Tabarnouche!');}
-    if(event.command==='reset'){queue.forEach(p=>sc('retire',p));if(current)sc('retire',current);queue=[];current=null;busy=false;approved=refused=prison=likes=0;likeGoal=10000;citizenNo=1;dossierNo=1;seenRules.clear();dons.clear();roi=null;$('carte').classList.remove('show');$('douanierNom').textContent='@saint.tabarnouche';if(window.HUD){HUD.cacherCandidat();HUD.douanier('Félix');HUD.meilleur('saint.tabarnouche','',0);}render();}
+    if(event.command==='reset'){queue.forEach(p=>sc('retire',p));if(current)sc('retire',current);queue=[];current=null;busy=false;approved=refused=prison=likes=0;likeGoal=10000;citizenNo=1;dossierNo=1;seenRules.clear();dons.clear();roi=null;$('carte').classList.remove('show');$('douanierNom').textContent='@saint.tabarnouche';if(window.HUD){HUD.cacherCandidat();HUD.douanier(window.EMBAUCHE?'dy28':'Félix');HUD.meilleur('saint.tabarnouche','',0);}render();}
     if(event.command==='goal'){likeGoal=Math.max(100,Number(event.value)||30000);render();}
     if(event.command==='nuke')nuke();
   }
