@@ -255,7 +255,18 @@ function handle(event){
   }
 }
 window.handle=handle;
-const source=new EventSource('/events');
+const DEMO=new URLSearchParams(location.search).has('demo');
+if(DEMO){
+  const U=[['yanis.qc','Dans cette ville je suis agent douanier heus heus'],['nana.onyx','Dans cette ville, allô doudou'],['augustin','Dans cette ville tout le monde déneige en pyjama'],['hnz','Dans cette ville le macaroni est gratuit'],['lexi','Dans cette ville on va à l\'école en ski-doo'],['js','Dans cette ville la poutine coule des fontaines'],['dy28','Dans cette ville le maire est un castor'],['cora','Dans cette ville la piste de ski est ouverte 24 h'],['raph','Dans cette ville les motoneiges ont le droit de passage'],['seb','Dans cette ville on va sur la Lune le dimanche']];
+  let i=0,lk=0;const G=[['Rose',1],['Doughnut',30],['Rose',1],['Money Gun',299],['Rose',1],['Gift',999],['Rose',1],['Tsunami',1999],['Rose',1],['Galaxy',4999]];let g=0;
+  const chat=()=>{const [u,c]=U[i++%U.length];handle({type:'chat',user:u+(i>U.length?Math.floor(i/U.length):''),nickname:u,comment:c});};
+  for(let k=0;k<6;k++)setTimeout(chat,300+k*400);
+  setInterval(chat,5000);
+  setInterval(()=>{lk+=137+Math.floor(Math.random()*200);handle({type:'like',likeCount:0,totalLikeCount:lk});},1000);
+  setInterval(()=>{const [n,c]=G[g++%G.length];const u=U[Math.floor(Math.random()*U.length)][0];handle({type:'gift',user:u,nickname:u,giftName:n,repeatCount:1,repeatEnd:true,coins:c});},9000);
+  setInterval(()=>{if(current&&!busy){const r=Math.random();verdict(r<.5?'approved':r<.9?'refused':'prison');}},4500);
+}
+const source=DEMO?{}:new EventSource('/events');
 source.onmessage=e=>handle(JSON.parse(e.data));
 source.onerror=()=>{$('status').textContent='⚠️ CONNEXION AU SERVEUR PERDUE';};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='a')verdict('approved');if(k==='r')verdict('refused');if(k==='p')verdict('prison');});
