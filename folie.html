@@ -12,8 +12,13 @@
 html,body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; margin:0; height:100%; overflow:hidden; background:#000; font-family:'Nunito', 'Arial Rounded MT Bold', Arial, sans-serif; font-weight:900; color:#fff; }
 #stage { position:fixed; inset:0; overflow:hidden; background:#0d1430; }
 body.vert #stage { background:#00ff00; }
-#cam { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
-body.nomirror #cam { transform:none; }
+#cam, #camBg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+#cam { object-fit:contain; }
+#camBg { filter:blur(28px) brightness(.7); transform:scaleX(-1) scale(1.15); display:none; }
+body.cadrage-ajuste #camBg, body.cadrage-moyen #camBg { display:block; }
+body.cadrage-moyen #cam { transform:scaleX(-1) scale(1.6); } body.nomirror.cadrage-moyen #cam { transform:scale(1.6); }
+body.cadrage-plein #cam { object-fit:cover; }
+body.nomirror #cam { transform:none; } body.nomirror #camBg { transform:scale(1.15); }
 #fond { position:absolute; inset:0; display:none;
   background:
     linear-gradient(180deg, transparent 78%, #e9f1ff 78%),
@@ -110,6 +115,7 @@ body.nofeed #feed { display:none; }
 <div id="stage">
   <div id="shakeWrap">
     <div id="fond"></div>
+    <video id="camBg" autoplay muted playsinline></video>
     <video id="cam" autoplay muted playsinline></video>
     <canvas id="fx"></canvas>
   </div>
@@ -142,6 +148,7 @@ body.nofeed #feed { display:none; }
     <div class="grid">
       <button id="btnCalme">😌 Mode calme : NON</button><button id="btnFeed">💬 Chat à l'écran : OUI</button>
       <button id="btnCam">📷 Caméra : OUI</button><button id="btnMirror">↔️ Miroir</button>
+      <button id="btnCadrage">🔍 Cadrage</button><span></span>
       <button id="btnVolDown">🔉 Volume −</button><button id="btnVolUp">🔊 Volume +</button>
       <button id="btnReco" class="ok">📡 Reconnecter au LIVE</button><button id="btnResetCt" class="warn">Remettre les compteurs à 0</button>
     </div>
@@ -208,12 +215,16 @@ function save() { localStorage.setItem('stfolie', JSON.stringify(S)); }
 document.body.classList.toggle('calme', !!S.calme);
 
 /* ---------------- Caméra ---------------- */
-const cam = document.getElementById('cam');
+const cam = document.getElementById('cam'), camBg = document.getElementById('camBg');
+let CADRAGE = Q.get('cadrage') || localStorage.getItem('stfolie-cadrage') || 'ajuste';
+function setCadrage(c) { CADRAGE = c; localStorage.setItem('stfolie-cadrage', c); document.body.classList.toggle('cadrage-ajuste', c === 'ajuste'); document.body.classList.toggle('cadrage-plein', c === 'plein'); document.body.classList.toggle('cadrage-moyen', c === 'moyen');
+  const b = document.getElementById('btnCadrage'); if (b) b.textContent = '🔍 Cadrage : ' + ({ ajuste:'TOUT DÉZOOMÉ', moyen:'MOYEN', plein:'PLEIN ÉCRAN (zoomé)' }[c] || c); }
+setCadrage(CADRAGE);
 async function startCam() {
   if (MODE !== 'camera') { cam.style.display = 'none'; return; }
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:1280}, height:{ideal:720}, facingMode:'user' }, audio:false });
-    cam.srcObject = st; document.getElementById('camHelp').style.display = 'none';
+    cam.srcObject = st; camBg.srcObject = st; document.getElementById('camHelp').style.display = 'none';
   } catch (e) {
     document.body.classList.add('fond');
     const h = document.getElementById('camHelp'); h.style.display = 'block';
@@ -814,6 +825,7 @@ addEventListener('keydown', e => {
   if (KEYS[k]) command({ action: 'effect', id: KEYS[k] });
   else if (k === 'q') startGame('question'); else if (k === 'g') startGame('devinette'); else if (k === 'm') startGame('mot'); else if (k === 'v') startGame('vote');
   else if (k === 'escape' || k === 'x') endGame();
+  else if (k === 'z') setCadrage({ ajuste:'moyen', moyen:'plein', plein:'ajuste' }[CADRAGE] || 'ajuste');
 });
 
 /* =====================================================================
@@ -954,6 +966,7 @@ refreshReg();
 $('btnCalme').onclick = () => { command({ action: 'calme', on: !S.calme }); refreshReg(); };
 $('btnFeed').onclick = () => { CFG.feed = !CFG.feed; saveCfg(); document.body.classList.toggle('nofeed', !CFG.feed); refreshReg(); };
 $('btnCam').onclick = () => { CFG.cam = !CFG.cam; saveCfg(); if (CFG.cam) { cam.style.display = ''; document.body.classList.remove('fond'); startCam(); } else { try { cam.srcObject && cam.srcObject.getTracks().forEach(t => t.stop()); } catch {} cam.srcObject = null; cam.style.display = 'none'; document.body.classList.add('fond'); } refreshReg(); };
+$('btnCadrage').onclick = () => setCadrage({ ajuste:'moyen', moyen:'plein', plein:'ajuste' }[CADRAGE] || 'ajuste'); setCadrage(CADRAGE);
 $('btnMirror').onclick = () => document.body.classList.toggle('nomirror');
 $('btnVolDown').onclick = () => { VOL = clamp(VOL - .2, 0, 1.6); SND.ding(); };
 $('btnVolUp').onclick = () => { VOL = clamp(VOL + .2, 0, 1.6); SND.ding(); };
