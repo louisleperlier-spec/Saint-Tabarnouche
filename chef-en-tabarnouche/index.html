@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Chef en tabarnouche — Saint-Tabarnouche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Nunito";font-weight:900;src:url(nunito-900.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#140a24;font-family:"Nunito",system-ui,sans-serif;font-weight:900;color:#fff}
+#stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center center;overflow:hidden;
+  background:linear-gradient(#1b0f3d 0%,#2c1757 38%,#4a2160 62%,#2a1238 100%)}
+.out{text-shadow:0 5px 0 #000,0 -2px 0 #000,3px 0 0 #000,-3px 0 0 #000,3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000}
+.out2{text-shadow:0 3px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000,2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+
+/* Décor */
+#decor{position:absolute;left:0;top:560px;width:1080px;height:1000px}
+#neige{position:absolute;inset:0;pointer-events:none;z-index:1}
+.flocon{position:absolute;top:-20px;color:#fff;opacity:.8;animation:tombe linear infinite}
+@keyframes tombe{to{transform:translateY(2000px) translateX(40px)}}
+
+/* Titre */
+#titre{position:absolute;top:22px;left:0;right:0;text-align:center;z-index:5}
+#titre .t1{display:inline-block;font-size:70px;line-height:1;color:#ffd23f;transform:rotate(-2deg);letter-spacing:1px}
+#titre .t1 b{color:#ff5a3c}
+#titre .t2{font-size:30px;color:#bfe3ff;margin-top:4px}
+#etat{position:absolute;bottom:14px;left:14px;max-width:700px;white-space:nowrap;overflow:hidden;z-index:6;font-size:20px;background:#0008;border-radius:20px;padding:6px 14px;display:flex;align-items:center;gap:8px}
+#etat i{width:14px;height:14px;border-radius:50%;background:#ff4d4d;display:inline-block}
+#etat.ok i{background:#43e06b}
+body.propre #etat{display:none}
+
+/* Barre de colère */
+#hud{position:absolute;top:150px;left:30px;right:30px;display:flex;gap:16px;z-index:5;align-items:stretch}
+.boite{background:rgba(10,5,25,.72);border:4px solid #000;border-radius:22px;padding:10px 16px}
+#colereBox{flex:1.4}
+#colereBox .lab{display:flex;justify-content:space-between;font-size:30px}
+#colereBox .lab span:first-child{color:#ff7a5c}
+#jauge{height:30px;margin-top:6px;border-radius:16px;background:#000;overflow:hidden;border:3px solid #000}
+#jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff8a00,#ff2d2d);transition:width .5s}
+#furaxBox{flex:.75;text-align:center;font-size:28px;color:#ff5a5a}
+#furaxBox .n{font-size:44px;color:#fff;line-height:1.05}
+#likesBox{flex:1;text-align:center;font-size:24px;color:#ffb3d1}
+#likesBox .n{font-size:38px;color:#fff;line-height:1.1}
+
+/* Cadeaux */
+#cadeaux{position:absolute;top:290px;left:30px;right:30px;display:flex;gap:10px;z-index:5}
+.cad{flex:1;border:4px solid #000;border-radius:20px;padding:8px 4px 10px;text-align:center;position:relative;box-shadow:0 6px 0 #0007}
+.cad .ico{font-size:44px;line-height:1.1}
+.cad .prix{font-size:22px;background:#ffcf33;color:#3a2600;border-radius:12px;display:inline-block;padding:1px 10px;margin:2px 0 4px}
+.cad .eff{font-size:21px;line-height:1.05}
+.cad.c1{background:linear-gradient(#ff6b8a,#c2185b)}.cad.c2{background:linear-gradient(#5cc8ff,#1565c0)}
+.cad.c3{background:linear-gradient(#ffd54f,#e69500)}.cad.c4{background:linear-gradient(#ff8a50,#d84315)}.cad.c5{background:linear-gradient(#b388ff,#5e35b1)}
+.cad.actif{animation:clignote .5s 4}
+@keyframes clignote{50%{transform:scale(1.12);filter:brightness(1.6)}}
+
+/* Top likes */
+#top{position:absolute;top:452px;left:30px;right:30px;display:flex;align-items:center;gap:12px;z-index:5;background:rgba(10,5,25,.72);border:4px solid #000;border-radius:20px;padding:6px 14px}
+#top .lab{font-size:24px;color:#ff7aa8;line-height:1;text-align:center}
+#top .pers{flex:1;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#top .pers small{display:block;color:#ffd23f;font-size:22px}
+
+/* Bulle du chef */
+#bulle{position:absolute;top:540px;left:40px;right:40px;z-index:7;background:#fffaf0;color:#1d1230;border:5px solid #000;border-radius:28px;padding:14px 22px 18px;box-shadow:0 10px 0 #0008;text-align:center;min-height:150px;display:flex;flex-direction:column;justify-content:center;transition:transform .2s}
+#bulle .qui{font-size:26px;color:#a0207a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bulle .txt{font-size:50px;line-height:1.05;word-break:break-word}
+#bulle.verdict{padding-right:200px;text-align:left}
+#bulle.pop{transform:scale(1.05)}
+#badge{position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(6deg) scale(0);width:170px;border-radius:20px;border:5px solid #000;padding:6px 0 8px;text-align:center;color:#fff;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+#badge.on{transform:translateY(-50%) rotate(6deg) scale(1)}
+#badge .s{font-size:64px;line-height:1}#badge .s small{font-size:30px}
+#badge .v{font-size:24px;letter-spacing:1px}
+#badge.ok{background:#1faa4b}#badge.ko{background:#d6263b}#badge.or{background:linear-gradient(#ffe066,#e6a100);color:#3a2600}
+
+/* Scène */
+#scene{position:absolute;left:0;top:700px;width:1080px;height:860px;z-index:3}
+#foule{position:absolute;left:0;top:40px;width:1080px;height:520px}
+#chef{position:absolute;left:290px;top:0;width:500px;height:640px;transform-origin:50% 100%}
+#table{position:absolute;left:-20px;right:-20px;top:560px;height:330px;background:
+  repeating-conic-gradient(#e33 0 25%,#fff 0 50%) 0 0/88px 88px;border-top:8px solid #7a1010;transform:perspective(600px) rotateX(28deg);transform-origin:50% 0;box-shadow:0 -10px 30px #0008}
+#assiette{position:absolute;left:290px;top:560px;width:500px;height:230px;z-index:4}
+#plat{position:absolute;left:50%;top:40px;transform:translateX(-50%);width:460px;height:170px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 45%,#fff 0 52%,#e7e7ef 53% 60%,#fff 61% 70%,#cfd0dd 71%);box-shadow:0 14px 0 #0005}
+#bouffe{position:absolute;left:0;right:0;top:-70px;height:200px;text-align:center;font-size:150px;line-height:1;white-space:nowrap;filter:drop-shadow(0 8px 4px #0006);transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
+#bouffe.cache{transform:scale(0)}
+#bouffe span{display:inline-block;margin:0 -24px}
+#bouffe span:nth-child(2){transform:translateY(22px) scale(.85)}
+#bouffe span:nth-child(3){transform:translateY(-8px) scale(.75)}
+#sauce{position:absolute;left:50%;top:60px;width:300px;height:110px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#7a3b12,#5a2a0a 70%,transparent 72%);display:none}
+#cloche{position:absolute;left:50%;top:-140px;width:420px;height:270px;transform:translateX(-50%);transition:transform .6s cubic-bezier(.5,-0.4,.4,1.4),opacity .6s;z-index:2}
+#cloche.leve{transform:translate(-50%,-520px) rotate(-25deg);opacity:0}
+#etoiles{position:absolute;left:0;right:0;top:-80px;height:200px;pointer-events:none;z-index:3}
+
+/* Bas */
+#ecris{position:absolute;top:1505px;left:40px;right:40px;z-index:6;background:linear-gradient(#ffe36b,#ffbf1f);color:#3a1d00;border:5px solid #000;border-radius:26px;text-align:center;padding:8px 10px 10px;box-shadow:0 8px 0 #0008}
+#ecris .a{font-size:52px;line-height:1.05}
+#ecris .b{font-size:28px;color:#8a2a00;height:36px;overflow:hidden}
+#file{position:absolute;top:1640px;right:30px;width:560px;z-index:6;background:rgba(10,5,25,.85);border:4px solid #000;border-radius:24px;padding:12px 16px;display:grid;grid-template-columns:1fr 130px;gap:6px 12px}
+#file .lab{font-size:22px;color:#ffd23f}
+#file .pro{font-size:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#file .nb{grid-row:span 2;background:#ffd23f;color:#3a2600;border-radius:18px;text-align:center;border:4px solid #000;display:flex;flex-direction:column;justify-content:center}
+#file .nb b{font-size:62px;line-height:1}#file .nb span{font-size:20px}
+#file .ens{grid-column:span 2;font-size:22px;color:#cdd8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#recu{position:absolute;top:1660px;left:30px;width:440px;z-index:6;font-size:22px;color:#cdd8ff;background:rgba(10,5,25,.6);border:4px solid #000;border-radius:20px;padding:10px 14px;display:none}
+#recu b{color:#7dff8a}
+
+/* Effets */
+#flash{position:absolute;inset:0;z-index:20;pointer-events:none;background:#f00;opacity:0;transition:opacity .4s}
+#annonce{position:absolute;left:0;right:0;top:820px;z-index:21;text-align:center;pointer-events:none;opacity:0;transform:scale(.4);transition:all .35s cubic-bezier(.3,1.7,.5,1)}
+#annonce.on{opacity:1;transform:scale(1)}
+#annonce .a{font-size:120px;line-height:1;color:#ff3b3b}
+#annonce .b{font-size:50px;color:#fff;margin-top:10px}
+#confettis{position:absolute;inset:0;z-index:19;pointer-events:none}
+.conf{position:absolute;font-size:70px;animation:vole 2.2s ease-out forwards}
+@keyframes vole{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.secoue{animation:secoue .5s 3}
+@keyframes secoue{20%{transform:translate(-14px,6px)}40%{transform:translate(12px,-8px)}60%{transform:translate(-10px,4px)}80%{transform:translate(8px,-4px)}}
+#invite{display:none;color:#ffd23f}
+#invite img{width:40px;height:40px;border-radius:50%;border:5px solid #ffd23f;vertical-align:middle;margin-right:8px;object-fit:cover}
+
+/* Chef : expressions */
+#chef .rouge{transition:fill .5s}
+#chef.f1 .peau{fill:#f3a07a}#chef.f2 .peau{fill:#ec6a4f}#chef.f3 .peau{fill:#e2412f}
+#chef .yeuxF,#chef .bouche2,#chef .bouche3,#chef .bouche4,#chef .vapeur,#chef .joues,#chef .tel{display:none}
+#chef.goute .yeuxO{display:none}#chef.goute .yeuxF{display:inline}
+#chef.content .bouche1{display:none}#chef.content .bouche2{display:inline}#chef.content .joues{display:inline}
+#chef.fache .bouche1{display:none}#chef.fache .bouche3{display:inline}
+#chef.fache .sg{transform:rotate(18deg)}#chef.fache .sd{transform:rotate(-18deg)}
+#chef.f3 .vapeur,#chef.furax .vapeur{display:inline}
+#chef.furax .bouche1,#chef.furax .bouche3{display:none}#chef.furax .bouche4{display:inline}
+#chef.furax .sg{transform:rotate(26deg)}#chef.furax .sd{transform:rotate(-26deg)}
+#chef .sg{transform-origin:200px 250px;transition:transform .3s}#chef .sd{transform-origin:300px 250px;transition:transform .3s}
+#chef.goute .bras{transform:rotate(-38deg)}#chef .bras{transform-origin:400px 470px;transition:transform .5s}
+#chef.tel .tel{display:inline}#chef.tel .bras{transform:rotate(-70deg)}
+#chef .respire{animation:respire 2.4s ease-in-out infinite;transform-origin:250px 640px}
+@keyframes respire{50%{transform:scaleY(1.015)}}
+#chef.furax .respire{animation:tremble .12s infinite}
+@keyframes tremble{50%{transform:translateX(5px)}}
+.vapeur path{animation:fume 1s ease-out infinite}
+@keyframes fume{0%{opacity:0;transform:translateY(20px)}40%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+#chef.saute{animation:saute .5s}
+@keyframes saute{40%{transform:translateY(-40px) scale(1.04)}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="decor" viewBox="0 0 1080 1000" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="nuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c1757"/><stop offset="1" stop-color="#5b2a6e"/></linearGradient>
+    </defs>
+    <circle cx="900" cy="60" r="55" fill="#fff6c8" opacity=".95"/><circle cx="880" cy="45" r="55" fill="#2c1757"/>
+    <!-- clocher -->
+    <g fill="#24123f"><rect x="470" y="110" width="140" height="300"/><polygon points="470,110 540,-40 610,110"/><rect x="535" y="-80" width="10" height="50"/><rect x="520" y="-62" width="40" height="8"/></g>
+    <rect x="515" y="170" width="50" height="70" rx="25" fill="#ffd66b"/>
+    <g id="maisons"></g>
+    <g id="guirlande"></g>
+    <rect x="0" y="560" width="1080" height="440" fill="#d9e4ff"/>
+    <rect x="0" y="560" width="1080" height="16" fill="#fff"/>
+  </svg>
+  <div id="neige"></div>
+
+  <div id="titre"><div class="t1 out">LE CHEF EN <b>TABARNOUCHE</b></div><div class="t2 out2" id="sousTitre">Resto de Saint-Tabarnouche · Chef Ti-Guy goûte TES plats</div><div class="t2 out2" id="invite"></div></div>
+  <div id="etat"><i></i><span>Connexion…</span></div>
+
+  <div id="hud">
+    <div class="boite" id="colereBox"><div class="lab out2"><span>😡 COLÈRE</span><span id="colTxt">0 %</span></div><div id="jauge"><i></i></div></div>
+    <div class="boite" id="furaxBox"><div class="out2">FURAX</div><div class="n out2" id="furaxTxt">0 / 3</div></div>
+    <div class="boite" id="likesBox"><div class="out2">Saint-T s'illumine dans</div><div class="n out2" id="likesTxt">1000 ♥</div></div>
+  </div>
+
+  <div id="cadeaux">
+    <div class="cad c1" data-t="1"><div class="ico">🌹</div><div class="prix">1</div><div class="eff out2">Ton plat passe 1er</div></div>
+    <div class="cad c2" data-t="2"><div class="ico">☎️</div><div class="prix">10+</div><div class="eff out2">Mémé appelle le chef</div></div>
+    <div class="cad c3" data-t="3"><div class="ico">🏆</div><div class="prix">99+</div><div class="eff out2">10/10 garanti</div></div>
+    <div class="cad c4" data-t="4"><div class="ico">🌶️</div><div class="prix">299+</div><div class="eff out2">Piment fort</div></div>
+    <div class="cad c5" data-t="5"><div class="ico">👨‍🍳</div><div class="prix">1000+</div><div class="eff out2">Deviens le chef</div></div>
+  </div>
+
+  <div id="top"><div class="lab">TOP<br>LIKES</div><div class="pers" id="top1"></div><div class="pers" id="top2"></div><div class="pers" id="top3"></div></div>
+
+  <div id="bulle"><div class="qui" id="qui">Le resto est ouvert !</div><div class="txt" id="txt">Écris ton plat dans le chat 🍽️</div>
+    <div id="badge"><div class="s" id="note">7<small>/10</small></div><div class="v" id="verdict">VALIDÉ</div></div></div>
+
+  <div id="scene">
+    <svg id="foule" viewBox="0 0 1080 520"></svg>
+    <div id="table"></div>
+    <svg id="chef" viewBox="0 0 500 640">
+      <g class="respire">
+        <!-- corps -->
+        <path d="M70 640 Q70 470 250 450 Q430 470 430 640 Z" fill="#fdfdfd" stroke="#000" stroke-width="6"/>
+        <g fill="#222"><circle cx="215" cy="540" r="9"/><circle cx="285" cy="540" r="9"/><circle cx="215" cy="595" r="9"/><circle cx="285" cy="595" r="9"/></g>
+        <path d="M170 455 L250 520 L330 455 L300 445 L250 485 L200 445 Z" fill="#d62828" stroke="#000" stroke-width="5"/>
+        <!-- bras avec cuillère -->
+        <g class="bras">
+          <path d="M380 500 Q450 520 455 600" stroke="#000" stroke-width="58" fill="none" stroke-linecap="round"/>
+          <path d="M380 500 Q450 520 455 600" stroke="#fdfdfd" stroke-width="46" fill="none" stroke-linecap="round"/>
+          <rect x="448" y="470" width="12" height="150" rx="6" fill="#b9bcc8" stroke="#000" stroke-width="3"/>
+          <ellipse cx="454" cy="465" rx="24" ry="32" fill="#c9ccd8" stroke="#000" stroke-width="4"/>
+          <circle cx="455" cy="605" r="26" class="peau rouge" fill="#f6c9a0" stroke="#000" stroke-width="5"/>
+          <g class="tel"><rect x="430" y="420" width="46" height="84" rx="10" fill="#222" stroke="#000" stroke-width="4"/><rect x="437" y="430" width="32" height="56" rx="4" fill="#5cc8ff"/></g>
+        </g>
+        <!-- tête -->
+        <rect x="215" y="390" width="70" height="70" class="peau rouge" fill="#f6c9a0" stroke="#000" stroke-width="5"/>
+        <ellipse cx="250" cy="300" rx="125" ry="135" class="peau rouge" fill="#f6c9a0" stroke="#000" stroke-width="6"/>
+        <ellipse cx="128" cy="305" rx="22" ry="34" class="peau rouge" fill="#f6c9a0" stroke="#000" stroke-width="5"/>
+        <ellipse cx="372" cy="305" rx="22" ry="34" class="peau rouge" fill="#f6c9a0" stroke="#000" stroke-width="5"/>
+        <g class="joues" fill="#ff7b8a" opacity=".6"><ellipse cx="170" cy="340" rx="26" ry="15"/><ellipse cx="330" cy="340" rx="26" ry="15"/></g>
+        <!-- yeux -->
+        <g class="yeuxO"><ellipse cx="200" cy="285" rx="24" ry="28" fill="#fff" stroke="#000" stroke-width="5"/><ellipse cx="300" cy="285" rx="24" ry="28" fill="#fff" stroke="#000" stroke-width="5"/>
+          <circle cx="205" cy="290" r="11" fill="#000"/><circle cx="295" cy="290" r="11" fill="#000"/></g>
+        <g class="yeuxF" stroke="#000" stroke-width="7" fill="none" stroke-linecap="round"><path d="M178 290 Q200 305 222 290"/><path d="M278 290 Q300 305 322 290"/></g>
+        <!-- sourcils -->
+        <rect class="sg" x="168" y="236" width="64" height="16" rx="8" fill="#3b2412"/>
+        <rect class="sd" x="268" y="236" width="64" height="16" rx="8" fill="#3b2412"/>
+        <!-- nez -->
+        <ellipse cx="250" cy="330" rx="28" ry="24" class="peau rouge" fill="#eeb38a" stroke="#000" stroke-width="5"/>
+        <!-- bouches -->
+        <path class="bouche1" d="M215 395 Q250 405 285 395" stroke="#000" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path class="bouche2" d="M200 385 Q250 440 300 385 Z" fill="#7a1a1a" stroke="#000" stroke-width="6"/>
+        <path class="bouche3" d="M210 405 Q250 380 290 405" stroke="#000" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <g class="bouche4"><rect x="200" y="380" width="100" height="44" rx="14" fill="#7a1a1a" stroke="#000" stroke-width="6"/><rect x="208" y="386" width="84" height="12" fill="#fff"/><rect x="208" y="406" width="84" height="12" fill="#fff"/></g>
+        <!-- moustache -->
+        <path d="M250 355 Q205 340 175 372 Q160 385 140 372 Q150 400 190 392 Q230 385 250 370 Q270 385 310 392 Q350 400 360 372 Q340 385 325 372 Q295 340 250 355 Z" fill="#3b2412" stroke="#000" stroke-width="4"/>
+        <!-- toque -->
+        <rect x="150" y="150" width="200" height="60" fill="#fff" stroke="#000" stroke-width="6"/>
+        <path d="M150 160 Q90 120 120 70 Q130 20 190 35 Q215 -5 260 10 Q310 -5 330 40 Q400 30 390 95 Q410 140 350 160 Z" fill="#fff" stroke="#000" stroke-width="6"/>
+        <text id="toqueTxt" x="250" y="193" text-anchor="middle" font-size="30" font-family="Nunito" font-weight="900" fill="#d62828">TI-GUY</text>
+        <g class="vapeur" fill="#fff" opacity=".9"><path d="M95 200 q-20 -30 0 -60 q20 -30 0 -60" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M405 200 q20 -30 0 -60 q-20 -30 0 -60" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" style="animation-delay:.4s"/></g>
+      </g>
+    </svg>
+    <div id="assiette">
+      <div id="plat"></div><div id="sauce"></div>
+      <div id="bouffe" class="cache"></div>
+      <svg id="cloche" viewBox="0 0 420 270"><path d="M20 250 Q20 40 210 30 Q400 40 400 250 Z" fill="#e3e6ef" stroke="#000" stroke-width="7"/><path d="M60 200 Q70 80 180 60" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round" opacity=".8"/><rect x="0" y="240" width="420" height="26" rx="13" fill="#c9cdd9" stroke="#000" stroke-width="6"/><circle cx="210" cy="24" r="22" fill="#ffcf33" stroke="#000" stroke-width="6"/></svg>
+      <div id="etoiles"></div>
+    </div>
+  </div>
+
+  <div id="ecris"><div class="a">Écris ton plat dans le chat !</div><div class="b" id="ticker">Abonne-toi · le chef goûte TOUT</div></div>
+  <div id="file">
+    <div><div class="lab">PROCHAIN</div><div class="pro" id="pro">—</div></div>
+    <div class="nb"><span>EN FILE</span><b id="nb">0</b></div>
+    <div class="ens" id="ens">Ensuite : —</div>
+    <div class="ens" id="recuF" style="color:#7dff8a">Bien reçu : —</div>
+  </div>
+
+  <div id="confettis"></div>
+  <div id="flash"></div>
+  <div id="annonce"><div class="a out" id="annA">FURAX !</div><div class="b out2" id="annB"></div></div>
+</div>
+<script src="chef.js"></script>
+</body>
+</html>

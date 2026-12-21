@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Contrôles — Le Chef en tabarnouche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:600 16px system-ui,sans-serif;background:#1d0f33;color:#fff;margin:0;padding:18px;max-width:780px}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:15px;color:#ffd23f;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+#etat{padding:10px 14px;border-radius:12px;background:#3a1620}
+#etat.ok{background:#14432a}
+.grille{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:700 15px system-ui;border:0;border-radius:12px;padding:12px 14px;background:#3b2a78;color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.2)}
+button.vert{background:#1d7a43}button.rouge{background:#9b2335}button.or{background:#a37800}button.bleu{background:#1d5c9b}
+input{font:700 15px system-ui;padding:10px;border-radius:10px;border:0}
+p.aide{color:#c9b3ff;font-weight:500;line-height:1.4}
+code{background:#000a;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<h1>👨‍🍳 Le Chef en tabarnouche — contrôles</h1>
+<div id="etat">Connexion au serveur…</div>
+
+<h2>Le plat en cours</h2>
+<div class="grille">
+  <button class="vert" onclick="cmd({action:'forcer',note:8})">✅ Forcer VALIDÉ (8/10)</button>
+  <button class="or" onclick="cmd({action:'forcer',note:10})">🏆 Forcer 10/10</button>
+  <button class="rouge" onclick="cmd({action:'forcer',note:1})">❌ Forcer REFUSÉ (1/10)</button>
+  <button onclick="cmd({action:'sauter'})">🗑️ Sauter ce plat</button>
+</div>
+<p class="aide">« Forcer » marche si tu cliques pendant que le chef goûte (avant la note).</p>
+
+<h2>Le resto</h2>
+<div class="grille">
+  <button onclick="cmd({action:'pause',on:true})">⏸ Pause</button>
+  <button class="vert" onclick="cmd({action:'pause',on:false})">▶️ Reprendre</button>
+  <button class="rouge" onclick="cmd({action:'furax'})">😡 FURAX maintenant</button>
+  <button onclick="cmd({action:'colere',n:20})">+20 % colère</button>
+  <button onclick="cmd({action:'colere',n:-30})">−30 % colère</button>
+  <button onclick="cmd({action:'illumine'})">✨ Saint-T s'illumine</button>
+  <button onclick="cmd({action:'invite_fin'})">👨‍🍳 Finir le chef invité</button>
+  <button onclick="if(confirm('Vider toute la file de plats ?'))cmd({action:'vider'})">🧹 Vider la file</button>
+</div>
+<div class="grille" style="margin-top:8px">
+  <input id="plat" placeholder="poutine au homard" style="width:260px"><input id="qui" placeholder="pseudo" style="width:130px">
+  <button class="bleu" onclick="cmd({action:'plat',plat:v('plat')||undefined,nickname:v('qui')||'Louis'})">➕ Ajouter ce plat</button>
+</div>
+
+<h2>Tester un cadeau (comme si quelqu'un l'envoyait)</h2>
+<div class="grille">
+  <button class="vert" onclick="cmd({action:'cadeau',coins:1})">🌹 1 : passe 1er</button>
+  <button class="bleu" onclick="cmd({action:'cadeau',coins:30})">☎️ 10+ : Mémé appelle</button>
+  <button class="or" onclick="cmd({action:'cadeau',coins:99})">🏆 99+ : 10/10 garanti</button>
+  <button class="rouge" onclick="cmd({action:'cadeau',coins:299})">🌶️ 299+ : piment fort</button>
+  <button onclick="cmd({action:'cadeau',coins:1000,nickname:'Test'})">👨‍🍳 1000+ : deviens le chef</button>
+  <button onclick="cmd({action:'likes',n:100})">❤️ +100 likes</button>
+  <button onclick="cmd({action:'abonne'})">➕ Abonnement</button>
+</div>
+
+<h2>Réglages</h2>
+<div class="grille">
+  <button onclick="cmd({action:'voix',on:true})">🗣️ Voix ON</button>
+  <button onclick="cmd({action:'voix',on:false})">🤐 Voix OFF</button>
+  <button onclick="cmd({action:'son',on:true})">🔊 Son ON</button>
+  <button onclick="cmd({action:'son',on:false})">🔇 Son OFF</button>
+  <button onclick="cmd({action:'demo',on:true})">🤖 Démo ON</button>
+  <button onclick="cmd({action:'demo',on:false})">⏹ Démo OFF</button>
+  <button class="rouge" onclick="fetch('/command',{method:'POST',body:JSON.stringify({type:'reconnect'})})">🔄 Reconnecter TikTok</button>
+  <button onclick="if(confirm('Nouvelle partie : tout remettre à zéro (file, colère, top likes) ?'))cmd({action:'nouvelle'})">🆕 Nouvelle partie</button>
+</div>
+<p class="aide">« Reconnecter TikTok » : à faire UNE fois quand tu es en direct si le voyant reste rouge.<br>
+Écran du jeu : <code>http://localhost:4181/</code> · sans voix : <code>http://localhost:4181/?voix=0</code></p>
+
+<h2>Derniers événements</h2>
+<div id="log" style="font-weight:500;font-size:14px;color:#e0d4ff;line-height:1.5"></div>
+
+<script>
+const v=id=>document.getElementById(id).value.trim();
+function cmd(o){fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'command',...o})});}
+const log=document.getElementById('log');
+const es=new EventSource('/events');
+es.onmessage=m=>{const e=JSON.parse(m.data);
+  if(e.type==='status'){const d=document.getElementById('etat');d.className=e.connected?'ok':'';d.textContent=(e.connected?'🟢 ':'🔴 ')+e.message;return;}
+  if(e.type==='like'||e.type==='roomUser')return;
+  const t=new Date().toLocaleTimeString('fr-CA');
+  const txt=e.type==='gift'?`🎁 ${e.nickname} → ${e.giftName||'cadeau'} x${e.repeatCount} (${e.coins} pièces)`:e.type==='chat'?`💬 ${e.nickname} : ${e.comment}`:e.type==='command'?`⚙️ ${e.action}`:`${e.type} · ${e.nickname||''}`;
+  log.insertAdjacentHTML('afterbegin',`<div>${t} — ${txt.replace(/</g,'&lt;')}</div>`);
+  while(log.children.length>30)log.lastChild.remove();
+};
+es.onerror=()=>{document.getElementById('etat').className='';document.getElementById('etat').textContent='🔴 Serveur arrêté — relance DEMARRER-CHEF-MAC.command';};
+</script>
+</body>
+</html>
