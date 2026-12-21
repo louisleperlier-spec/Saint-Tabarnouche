@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Cadeau géant — Saint-Tabarnouche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Nunito";font-weight:900;src:url(nunito-900.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1430;font-family:"Nunito",system-ui,sans-serif;font-weight:900;color:#fff;cursor:default}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center center;pointer-events:none}
+.out{-webkit-text-stroke:0;text-shadow:0 5px 0 #000,0 -2px 0 #000,3px 0 0 #000,-3px 0 0 #000,3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000,0 10px 18px rgba(0,0,0,.45)}
+
+/* Compteur */
+#compteur{position:absolute;top:150px;left:0;right:0;text-align:center}
+#compteur .titre{font-size:54px;color:#ffe066;letter-spacing:1px}
+#compteur .nombre{font-size:190px;line-height:.95;color:#fff;font-variant-numeric:tabular-nums;transition:transform .12s}
+#compteur .nombre.bump{transform:scale(1.08)}
+#compteur .nombre.rouge{color:#ff4d4d}
+#compteur .nombre.vert{color:#7dff8a}
+#barre{margin:10px auto 0;width:620px;height:26px;border-radius:14px;background:rgba(0,0,0,.55);border:4px solid #000;overflow:hidden}
+#barre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3b3b,#ffd23f,#5cff6d);transition:width .3s}
+#ouverts{margin-top:8px;font-size:30px;color:#bfe3ff}
+
+#popups{position:absolute;z-index:5;top:600px;left:0;right:0;height:300px}
+.pop{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:64px;animation:monte 1.8s ease-out forwards}
+.pop.rouge{color:#ff4d4d}.pop.vert{color:#7dff8a}.pop.bleu{color:#8fdcff}.pop.or{color:#ffd23f}
+.pop small{display:block;font-size:38px;color:#fff;text-align:center}
+@keyframes monte{0%{opacity:0;transform:translate(-50%,40px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.1)}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-120px) scale(1)}}
+
+/* Menu des cadeaux */
+#menu{position:absolute;right:22px;top:640px;width:280px;background:rgba(8,14,40,.6);border:4px solid rgba(255,255,255,.18);border-radius:26px;padding:16px 16px 10px}
+#menu h3{font-size:26px;color:#ffe066;text-align:center;margin-bottom:8px}
+.ligne{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:2px solid rgba(255,255,255,.08)}
+.ligne:first-of-type{border-top:0}
+.prix{min-width:78px;text-align:center;font-size:24px;background:#ffcf33;color:#3a2600;border-radius:14px;padding:3px 8px}
+.effet{font-size:24px;line-height:1.05}
+.effet.mal{color:#ff8080}
+.ligne.actif{animation:clignote .6s 3}
+@keyframes clignote{50%{background:rgba(255,230,100,.35);border-radius:12px}}
+#gratuit{margin-top:8px;font-size:21px;color:#bfe3ff;text-align:center;line-height:1.2}
+
+/* Top */
+#top{position:absolute;left:22px;top:640px;width:250px}
+.carte{background:rgba(8,14,40,.6);border:4px solid rgba(255,255,255,.18);border-radius:26px;padding:14px;margin-bottom:14px}
+.carte h4{font-size:22px;white-space:nowrap;color:#ffe066;margin-bottom:8px;text-align:center}
+#topCadeau{display:flex;align-items:center;gap:12px}
+#topCadeau img,#topCadeau .av{width:62px;height:62px;border-radius:50%;border:4px solid #ffd23f;object-fit:cover;background:#2b3a78;display:flex;align-items:center;justify-content:center;font-size:36px;flex:none}
+#topCadeau .nom{font-size:24px;line-height:1.05;word-break:break-all}
+#topCadeau .pc{font-size:26px;color:#ffd23f}
+.rang{display:flex;justify-content:space-between;font-size:22px;padding:3px 0;gap:8px}
+.rang span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rang b{color:#7dff8a;flex:none}
+#topSabo .rang b{color:#ff8080}
+
+/* Likes */
+#likes{margin-top:8px;text-align:center;font-size:24px;color:#ffb3cb}
+#likes .lb{height:22px;border-radius:12px;background:rgba(0,0,0,.55);border:4px solid #000;overflow:hidden;margin-top:6px}
+#likes .lb i{display:block;height:100%;width:0;background:#ff5d8f;transition:width .2s}
+
+/* Annonces */
+#annonce{position:absolute;z-index:6;left:40px;right:40px;top:820px;text-align:center;opacity:0;transform:scale(.7);transition:opacity .25s,transform .25s}
+#annonce.on{opacity:1;transform:scale(1)}
+#annonce .gros{font-size:110px;line-height:1}
+#annonce .petit{font-size:52px;margin-top:10px;color:#fff}
+#gel{position:absolute;left:0;right:0;top:540px;text-align:center;font-size:64px;color:#8fdcff;display:none}
+#outil{position:absolute;left:0;right:0;top:545px;text-align:center;font-size:52px;color:#ffd23f;display:none}
+
+#etat{position:absolute;left:18px;top:18px;font-size:22px;background:rgba(0,0,0,.5);padding:6px 14px;border-radius:14px;display:flex;align-items:center;gap:8px}
+#etat i{width:16px;height:16px;border-radius:50%;background:#ff4d4d;display:inline-block}
+#etat.ok i{background:#5cff6d}
+.propre #etat{display:none}
+#son{position:fixed;right:10px;bottom:10px;font:700 14px system-ui;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:10px;pointer-events:none}
+.propre #son{display:none}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="stage">
+  <div id="etat"><i></i><span>Connexion…</span></div>
+
+  <div id="compteur">
+    <div class="titre out">🎁 COUCHES RESTANTES</div>
+    <div class="nombre out" id="nombre">1 000</div>
+    <div id="barre"><i></i></div>
+    <div id="ouverts" class="out">Cadeaux ouverts : 0</div>
+  </div>
+  <div id="gel" class="out">❄️ GELÉ <span>20</span> s</div>
+  <div id="outil" class="out"></div>
+  <div id="popups"></div>
+
+  <div id="top">
+    <div class="carte">
+      <h4>👑 TOP CADEAU</h4>
+      <div id="topCadeau"><div class="av">🎁</div><div><div class="nom out">Personne encore</div><div class="pc"></div></div></div>
+    </div>
+    <div class="carte"><h4>✂️ COUPEURS</h4><div id="topCoupe"></div></div>
+    <div class="carte"><h4>😈 SABOTEURS</h4><div id="topSabo"></div></div>
+  </div>
+
+  <div id="menu"><h3>TES CADEAUX…</h3><div id="lignes"></div>
+    <div id="gratuit">❤️ 100 likes = −1 couche<br>➕ Abonne-toi = −5 · 🔁 Partage = −3</div>
+    <div id="likes">❤️ <span id="likesTxt">0 / 100</span><div class="lb"><i></i></div></div>
+  </div>
+
+
+  <div id="annonce" class="out"><div class="gros"></div><div class="petit"></div></div>
+</div>
+<div id="son">🔇 Clique une fois pour le son</div>
+<script src="three.min.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Contrôles — Cadeau géant</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:600 16px system-ui,sans-serif;background:#0e1633;color:#fff;margin:0;padding:18px;max-width:760px}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:15px;color:#ffd23f;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+#etat{padding:10px 14px;border-radius:12px;background:#3a1620}
+#etat.ok{background:#14432a}
+.grille{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 15px system-ui;border:0;border-radius:12px;padding:12px 14px;background:#2b3a78;color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.2)}
+button.vert{background:#1d7a43}button.rouge{background:#9b2335}button.or{background:#a37800}button.bleu{background:#1d5c9b}
+input{font:700 15px system-ui;width:100px;padding:10px;border-radius:10px;border:0}
+p.aide{color:#9fb3e6;font-weight:500;line-height:1.4}
+code{background:#000a;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<h1>🎁 Le Cadeau géant — contrôles</h1>
+<div id="etat">Connexion au serveur…</div>
+
+<h2>Tester un cadeau (comme si quelqu'un l'envoyait)</h2>
+<div class="grille" id="cadeaux"></div>
+
+<h2>Gratuit</h2>
+<div class="grille">
+  <button onclick="cmd({action:'likes',n:100})">❤️ +100 likes</button>
+  <button onclick="cmd({action:'abonne'})">➕ Abonnement</button>
+  <button onclick="cmd({action:'partage'})">🔁 Partage</button>
+</div>
+
+<h2>Partie</h2>
+<div class="grille">
+  <button class="vert" onclick="cmd({action:'couper',n:+v('n1')})">✂️ Couper</button><input id="n1" value="50">
+  <button class="rouge" onclick="cmd({action:'ajouter',n:+v('n2')})">😈 Ajouter</button><input id="n2" value="50">
+  <button onclick="cmd({action:'fixer',n:+v('n3')})">🔢 Mettre le compteur à</button><input id="n3" value="1000">
+</div>
+<div class="grille" style="margin-top:8px">
+  <button class="or" onclick="cmd({action:'ouvrir'})">🎉 Ouvrir maintenant</button>
+  <button class="bleu" onclick="cmd({action:'degeler'})">🔥 Dégeler</button>
+  <button onclick="if(confirm('Tout remettre à zéro (tops, compteur, cadeaux ouverts) ?'))cmd({action:'nouvelle'})">🆕 Nouvelle partie</button>
+</div>
+
+<h2>Réglages</h2>
+<div class="grille">
+  <button onclick="cmd({action:'demo',on:true})">🤖 Démo ON</button>
+  <button onclick="cmd({action:'demo',on:false})">⏹ Démo OFF</button>
+  <button onclick="cmd({action:'son',on:true})">🔊 Son ON</button>
+  <button onclick="cmd({action:'son',on:false})">🔇 Son OFF</button>
+  <button class="rouge" onclick="fetch('/command',{method:'POST',body:JSON.stringify({type:'reconnect'})})">🔄 Reconnecter TikTok</button>
+</div>
+<p class="aide">« Reconnecter TikTok » : à faire UNE fois quand tu es en direct si le voyant reste rouge (le serveur peut rester accroché à l'ancien live).<br>
+Écran du jeu : <code>http://localhost:4180/</code> · départ à 5 000 couches : <code>http://localhost:4180/?couches=5000</code></p>
+
+<h2>Derniers événements</h2>
+<div id="log" style="font-weight:500;font-size:14px;color:#cdd8ff;line-height:1.5"></div>
+
+<script>
+const EFFETS=[[1,'✂️ 1 pièce : −1'],[5,'😈 5 : +20'],[10,'✂️ 10+ : −20'],[99,'🪚 99 : outil'],[199,'❄️ 199 : gel'],[299,'💥 299 : −150'],[999,'💀 999 : RESET'],[4999,'🎉 4999 : ouvre']];
+document.getElementById('cadeaux').innerHTML=EFFETS.map(([c,t])=>`<button class="${c===5||c===199||c===999?'rouge':'vert'}" onclick="cmd({action:'cadeau',coins:${c},nickname:'Test'})">${t}</button>`).join('');
+const v=id=>document.getElementById(id).value;
+function cmd(o){fetch('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'command',...o})});}
+const log=document.getElementById('log');
+const es=new EventSource('/events');
+es.onmessage=m=>{const e=JSON.parse(m.data);
+  if(e.type==='status'){const d=document.getElementById('etat');d.className=e.connected?'ok':'';d.textContent=(e.connected?'🟢 ':'🔴 ')+e.message;return;}
+  if(e.type==='like'||e.type==='roomUser'||e.type==='chat')return;
+  const t=new Date().toLocaleTimeString('fr-CA');
+  const txt=e.type==='gift'?`🎁 ${e.nickname} → ${e.giftName||'cadeau'} x${e.repeatCount} (${e.coins} pièces)`:e.type==='command'?`⚙️ ${e.action}`:`${e.type} · ${e.nickname||''}`;
+  log.insertAdjacentHTML('afterbegin',`<div>${t} — ${txt.replace(/</g,'&lt;')}</div>`);
+  while(log.children.length>25)log.lastChild.remove();
+};
+es.onerror=()=>{document.getElementById('etat').className='';document.getElementById('etat').textContent='🔴 Serveur arrêté — relance DEMARRER-MAC.command';};
+</script>
+</body>
+</html>
