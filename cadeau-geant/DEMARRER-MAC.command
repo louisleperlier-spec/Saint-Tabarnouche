@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Double-clic pour lancer Le Cadeau géant de Saint-Tabarnouche
 cd "$(dirname "$0")"
+export PATH="$HOME/.local/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js n'est pas installé. Installe la version LTS depuis https://nodejs.org/ puis relance ce fichier."
   read -k 1 "?Appuie sur une touche pour fermer."
