@@ -10,6 +10,10 @@ const C3 = (function (global) {
   'use strict';
   var Q3 = new URLSearchParams(location.search);
   var basse = Q3.get('qualite') === 'basse';
+  // Mode « peint » (défaut) : chef et foule = images peintes (chef2d.js), 3D = table, assiette, cloche, projectiles.
+  // ?style=3d remet le chef et la foule en 3D.
+  var MODE_2D = Q3.get('style') !== '3d';
+  global.MODE_2D = MODE_2D;
   var canvas = document.getElementById('gl');
 
   // =========================================================================
@@ -491,6 +495,12 @@ const C3 = (function (global) {
   }
 
   var FRAME_INTERVAL = 1000 / (basse ? 24 : 30), lastFrameTime = 0, lastTick = 0;
+  if (MODE_2D) {
+    chefRoot.visible = false; crowdGroup.visible = false;
+    // caméra plus haute : la table et l'assiette montent devant le chef peint
+    camera.position.set(0, 2.2, 7.8); camera.lookAt(0, 1.5, 0.3);
+    plateGroup.scale.setScalar(0.78);
+  }
   function animate(now) {
     global.requestAnimationFrame(animate);
     if (!lastFrameTime) lastFrameTime = now;
@@ -498,7 +508,8 @@ const C3 = (function (global) {
     var dt = Math.min(0.08, (now - (lastTick || now)) / 1000);
     lastTick = now; lastFrameTime = now;
     state.time += dt;
-    updateChef(dt); updateVillagers(dt); updateProps(dt);
+    if (!MODE_2D) { updateChef(dt); updateVillagers(dt); }
+    updateProps(dt);
     renderer.render(scene, camera);
   }
   global.requestAnimationFrame(animate);

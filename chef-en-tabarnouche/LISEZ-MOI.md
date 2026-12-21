@@ -39,3 +39,4 @@ Il tourne sur le port 4181 : tu peux le lancer EN MÊME TEMPS que le Cadeau géa
 - La fenêtre noire du serveur dit « Voix du chef : ElevenLabs ✅ » quand c'est bon. Sans clé, c'est la voix du Mac (moins drôle).
 - Chaque phrase est gardée dans `cache-voix/` : une phrase déjà dite ne coûte plus rien. Le nom du plat est lu avec le modèle rapide (pas cher).
 - Sans voix : `http://localhost:4181/?voix=0` ou touche V. Si le Mac rame : `http://localhost:4181/?qualite=basse`.
+- Look « peint » (Ti-Guy dessiné + marché de Noël) par défaut. Pour revenir au chef 3D : `http://localhost:4181/?style=3d`.

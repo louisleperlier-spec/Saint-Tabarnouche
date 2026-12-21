@@ -73,7 +73,7 @@ body.propre #etat{display:none}
 
 /* Scène */
 #scene{position:absolute;left:0;top:600px;width:1080px;height:1000px;z-index:3}
-#gl{width:100%;height:100%;display:block}
+#gl{position:relative;width:100%;height:100%;display:block}
 
 /* Bas */
 #ecris{position:absolute;top:1505px;left:40px;right:40px;z-index:6;background:linear-gradient(#ffe36b,#ffbf1f);color:#3a1d00;border:5px solid #000;border-radius:26px;text-align:center;padding:8px 10px 10px;box-shadow:0 8px 0 #0008}
@@ -101,6 +101,20 @@ body.propre #etat{display:none}
 @keyframes secoue{20%{transform:translate(-14px,6px)}40%{transform:translate(12px,-8px)}60%{transform:translate(-10px,4px)}80%{transform:translate(8px,-4px)}}
 #invite{display:none;color:#ffd23f}
 #invite img{width:40px;height:40px;border-radius:50%;border:3px solid #ffd23f;vertical-align:middle;margin-right:8px;object-fit:cover}
+
+/* ---- Mode peint (chef2d.js) ---- */
+#fondPeint{position:absolute;left:-20px;top:560px;width:1120px;height:1010px;object-fit:cover;object-position:50% 60%;display:none;z-index:0;transform-origin:50% 80%}
+body.peint #fondPeint{display:block}
+body.peint #decor{display:none}
+#chef2d{position:absolute;left:540px;top:110px;width:0;height:720px;transform-origin:0 100%;pointer-events:none}
+#chef2d .tete{position:absolute;left:0;top:0;height:720px;transform:translateX(-50%);opacity:0}
+#chef2d .tete.on{opacity:1}
+#chef2d .tete img{height:720px;width:auto;display:block;filter:drop-shadow(0 18px 24px rgba(20,8,40,.55))}
+#chef2d .rouge{position:absolute;inset:0;opacity:0;mix-blend-mode:multiply;
+  background:radial-gradient(ellipse 34% 24% at 50% 56%,#ff1e1e 0,#ff3a3a 55%,rgba(255,60,60,0) 100%);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%}
+#toqueNom{position:absolute;display:none;transform:translate(-50%,-50%) rotate(-2deg);background:#fff;color:#d62828;
+  font-size:40px;line-height:1;padding:8px 14px;border-radius:14px;white-space:nowrap;max-width:230px;overflow:hidden;box-shadow:0 0 0 4px #fff}
 </style>
 </head>
 <body>
@@ -118,6 +132,7 @@ body.propre #etat{display:none}
     <rect x="0" y="560" width="1080" height="440" fill="#d9e4ff"/>
     <rect x="0" y="560" width="1080" height="16" fill="#fff"/>
   </svg>
+  <img id="fondPeint" src="img/fond-marche.jpg" alt="">
   <div id="neige"></div>
 
   <div id="titre"><div class="t1 out">LE CHEF EN <b>TABARNOUCHE</b></div><div class="t2 out2" id="sousTitre">Resto de Saint-Tabarnouche · Chef Ti-Guy goûte TES plats</div><div class="t2 out2" id="invite"></div></div>
@@ -158,6 +173,7 @@ body.propre #etat{display:none}
 </div>
 <script src="three.min.js"></script>
 <script src="chef3d.js"></script>
+<script src="chef2d.js"></script>
 <script src="chef.js"></script>
 </body>
 </html>
