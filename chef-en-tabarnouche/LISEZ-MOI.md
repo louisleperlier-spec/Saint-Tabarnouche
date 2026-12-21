@@ -1,6 +1,6 @@
 # 👨‍🍳 Le Chef en tabarnouche — 2e jeu du live (Saint-Tabarnouche)
 
-Le chat écrit un plat. Chef Ti-Guy le goûte devant tout le monde et donne une note sur 10 (VALIDÉ, REFUSÉ ou TOQUE D'OR).
+Le chat écrit un plat. Chef Ti-Guy (en 3D) le goûte devant tout le monde et donne une note sur 10 (VALIDÉ, REFUSÉ ou TOQUE D'OR).
 Chaque refus le rend plus fâché. À 100 % de colère : FURAX (il lance la bouffe). 3 FURAX = le resto ferme 15 s.
 
 ## Lancer (Mac)
@@ -33,4 +33,9 @@ Il tourne sur le port 4181 : tu peux le lancer EN MÊME TEMPS que le Cadeau géa
 ## Contrôles
 `http://localhost:4181/control.html` : forcer VALIDÉ/REFUSÉ/10 sur le plat en cours, sauter, pause, vider la file, ajouter un plat, tester les cadeaux, voix on/off.
 
-La voix utilise la voix française du Mac (Amélie si installée). Sans voix : `http://localhost:4181/?voix=0`.
+## La voix du chef (il HURLE)
+- Voix ElevenLabs « Alex » (accent québécois), modèle v3 avec le ton : il hurle quand c'est refusé, il crie de joie au 10/10, il pète sa coche au FURAX.
+- La clé ElevenLabs est reprise toute seule des anciens outils du live (Live-Guerre dans Téléchargements, guichet sur le Bureau). Sinon, colle-la dans un fichier `cle-elevenlabs.txt` à côté de server.mjs.
+- La fenêtre noire du serveur dit « Voix du chef : ElevenLabs ✅ » quand c'est bon. Sans clé, c'est la voix du Mac (moins drôle).
+- Chaque phrase est gardée dans `cache-voix/` : une phrase déjà dite ne coûte plus rien. Le nom du plat est lu avec le modèle rapide (pas cher).
+- Sans voix : `http://localhost:4181/?voix=0` ou touche V. Si le Mac rame : `http://localhost:4181/?qualite=basse`.

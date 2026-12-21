@@ -8,9 +8,10 @@
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const CLE = 'chef-tabarnouche-v1';
+const FILM = Q.has('film');
 
 // ---------- Réglages ----------
-const DUREE = { goute: 2600, mache: 2200, verdict: 4800, pause: 700 };   // un plat ≈ 10 s
+const DUREE = FILM ? { goute: 1700, mache: 1500, verdict: 3200, pause: 400 } : { goute: 2600, mache: 2200, verdict: 4800, pause: 700 };   // un plat ≈ 10 s
 const LIKES_ILLUMINE = 1000;      // likes pour « Saint-T s'illumine »
 const MAX_FILE = 80;
 const MINUTES_CHEF_INVITE = 3;
@@ -57,23 +58,6 @@ if (Q.has('propre')) document.body.classList.add('propre');
     f.style.animationDuration = (9 + Math.random() * 12) + 's'; f.style.animationDelay = (-Math.random() * 20) + 's';
     n.appendChild(f);
   }
-  // Foule de villageois (tuques de Saint-T)
-  const foule = $('foule');
-  const peaux = ['#f6c9a0', '#e0a77a', '#a86b45', '#6b4229', '#f2d2b6', '#c88a5e'];
-  const tuques = ['#d62828', '#1d6fd6', '#1faa4b', '#ffcf33', '#ff7ae0', '#7b3fe4', '#ff8a00'];
-  const pos = [[70, 120], [190, 70], [860, 70], [990, 120], [120, 260], [950, 260], [260, 230], [820, 230], [30, 380], [1050, 380], [200, 400], [880, 400]];
-  pos.forEach(([cx, cy], k) => {
-    const s = cy > 300 ? 1.25 : cy > 200 ? 1.1 : 0.95;
-    const p = peaux[k % 6], t = tuques[k % 7];
-    foule.insertAdjacentHTML('beforeend', `<g class="villageois" transform="translate(${cx} ${cy}) scale(${s})">
-      <path d="M-70 200 Q-70 90 0 85 Q70 90 70 200 Z" fill="${tuques[(k + 3) % 7]}" stroke="#000" stroke-width="5"/>
-      <circle r="58" cy="30" fill="${p}" stroke="#000" stroke-width="5"/>
-      <path d="M-60 10 Q-60 -60 0 -62 Q60 -60 60 10 Z" fill="${t}" stroke="#000" stroke-width="5"/>
-      <rect x="-64" y="0" width="128" height="20" rx="8" fill="#fff" stroke="#000" stroke-width="4"/>
-      <circle cy="-66" r="16" fill="#fff" stroke="#000" stroke-width="4"/>
-      <circle cx="-20" cy="38" r="7"/><circle cx="20" cy="38" r="7"/>
-      <path class="bv" d="M-16 62 Q0 72 16 62" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/></g>`);
-  });
 })();
 
 // ---------- État (gardé si la page se recharge) ----------
@@ -145,6 +129,7 @@ const PHRASES = {
 };
 const hasard = (a) => a[Math.floor(Math.random() * a.length)];
 function juger(item) {
+  if (item.film) return { note: item.film.note, cat: item.film.cat, ligne: item.film.ligne, clip: item.film.clip };
   const s = sansAccents(item.plat);
   if (item.censure) return { note: 0, cat: 'censure' };
   if (item.garanti) return { note: 10, cat: 'dix' };
@@ -191,25 +176,95 @@ const SON = {
   couronne: () => { [392, 523, 659, 784, 1046].forEach((f, i) => bip(f, 0.4, 'square', 0.12, 0, i * 0.13)); },
   like: () => { [784, 988, 1175, 1568].forEach((f, i) => bip(f, 0.3, 'sine', 0.18, 0, i * 0.08)); }
 };
-let voixFr = null;
+// Voix : ElevenLabs par le serveur (/tts, voix québécoise qui hurle) sinon la voix française du Mac
+const VOIX_FURAX = '[furious] [shouting] LÀ, C\'EST ASSEZ! [screaming] JE SUIS EN TABARNOUCHE! TOUT LE MONDE DEHORS!';
+const VOIX_FERME = '[furious] [screaming] C\'EST ASSEZ! JE FERME LE RESTO! [shouting] TOUT LE MONDE DEHORS! TOUT DE SUITE!';
+const VOIX_MEME = '[surprised] Allô? [softly] Ah… Mémé… [sighs] Oui… oui… je me calme. Promis, Mémé.';
+const TON = { degueu: '[disgusted] [shouting]', ananas: '[angry] [shouting]', censure: '[angry] [shouting]', zero: '[angry] [shouting]', bas: '[angry] [shouting]', moyen: '[sarcastic]', bon: '[excited]', quebec: '[excited] [happy]', dix: '[excited] [shouting]' };
+const NOTE_TXT = ['ZÉRO sur dix', 'UN sur dix', 'DEUX sur dix', 'TROIS sur dix', 'QUATRE sur dix', 'Cinq sur dix', 'Six sur dix', 'Sept sur dix', 'Huit sur dix', 'NEUF sur dix', 'DIX SUR DIX'];
+function ttsVerdict(v, ligne) {
+  const fin = v.note === 10 ? ' DIX SUR DIX!' : v.note < 5 ? ` ${NOTE_TXT[v.note]}! REFUSÉ!` : ` ${NOTE_TXT[v.note]}.`;
+  return `${TON[v.cat] || '[angry]'} ${ligne}${fin}`;
+}
+const ttsPlat = (p) => `Hmm… ${p}?`;
+for (const k of Object.keys(SON)) { const f = SON[k]; SON[k] = (...a) => { if (window.__journal) window.__journal.push({ t: performance.now(), son: k }); return f(...a); }; }
+let voixFr = null, voixServeur = location.protocol !== 'file:';
 function choisirVoix() {
   const v = speechSynthesis.getVoices();
   voixFr = v.find((x) => /fr[-_]CA/i.test(x.lang)) || v.find((x) => /^fr/i.test(x.lang)) || null;
 }
 if ('speechSynthesis' in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
-function dire(t) {
-  if (!voixOn || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[^\p{L}\p{N}\s.,!?'’/-]/gu, '')); if (voixFr) u.voice = voixFr; u.lang = voixFr?.lang || 'fr-CA'; u.rate = 1.08; u.pitch = 0.8; speechSynthesis.speak(u); } catch {}
+const cacheClips = new Map();
+function chargerClip(texte, modele = 'eleven_v3') {
+  if (!voixOn || !voixServeur || !texte) return Promise.resolve(null);
+  const cle = modele + '|' + texte;
+  if (cacheClips.has(cle)) return cacheClips.get(cle);
+  const pr = fetch('/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: texte, model: modele }) })
+    .then((r) => { if (r.status === 503) voixServeur = false; if (!r.ok) throw new Error('tts ' + r.status); return r.arrayBuffer(); })
+    .then((buf) => { const a = ac(); return a ? a.decodeAudioData(buf) : null; })
+    .catch(() => null);
+  cacheClips.set(cle, pr);
+  if (cacheClips.size > 120) cacheClips.delete(cacheClips.keys().next().value);
+  return pr;
 }
+const prechargerVerdict = (v, ligne) => chargerClip(ttsVerdict(v, ligne));
+const fichiersFilm = {};
+const v_url = (p) => Object.keys(fichiersFilm).find((k) => fichiersFilm[k] === p);
+function chargerFichier(url) {
+  if (!fichiersFilm[url]) fichiersFilm[url] = fetch(url).then((r) => r.arrayBuffer()).then((b) => ac().decodeAudioData(b)).catch(() => null);
+  return fichiersFilm[url];
+}
+let sourceVoix = null, analyseur = null;
+function analyseurVoix() {
+  const a = ac(); if (!a) return null;
+  if (!analyseur) {
+    analyseur = a.createAnalyser(); analyseur.fftSize = 512; analyseur.connect(a.destination);
+    const data = new Uint8Array(analyseur.fftSize);
+    if (!FILM) C3.amplitude(() => { analyseur.getByteTimeDomainData(data); let m = 0; for (let i = 0; i < data.length; i += 4) m = Math.max(m, Math.abs(data[i] - 128)); return m / 128; });
+  }
+  return analyseur;
+}
+// Joue un clip déjà chargé (promesse) ; sinon la voix du Mac. Retourne la durée en ms.
+async function jouerClip(promesse, texteMac, fort, macSiEchec = true) {
+  if (!voixOn) return 0;
+  let buf = null;
+  try { buf = await Promise.race([promesse, attendre(2500).then(() => null)]); } catch {}
+  if (buf) {
+    try { sourceVoix?.stop(); } catch {}
+    try { speechSynthesis.cancel(); } catch {}
+    const a = ac(), s = a.createBufferSource(); s.buffer = buf;
+    const g = a.createGain(); g.gain.value = 1.0; s.connect(g).connect(analyseurVoix());
+    s.start(); sourceVoix = s;
+    const ms = buf.duration * 1000; C3.parle(ms, fort ? 1.15 : 1);
+    if (window.__journal) window.__journal.push({ t: performance.now(), voix: v_url(promesse) || texteMac });
+    return ms;
+  }
+  return macSiEchec ? direMac(texteMac, fort) : 0;
+}
+function direMac(t, fort) {
+  if (!voixOn || !('speechSynthesis' in window) || !t) return 0;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t.replace(/\[[^\]]*\]/g, '').replace(/[^\p{L}\p{N}\s.,!?'’/-]/gu, ''));
+    if (voixFr) u.voice = voixFr; u.lang = voixFr?.lang || 'fr-CA';
+    u.rate = fort ? 1.25 : 1.08; u.pitch = fort ? 1.35 : 0.85; u.volume = 1;
+    const ms = Math.max(1200, t.length * 75);
+    u.onstart = () => C3.parle(ms, fort ? 1.15 : 1);
+    u.onend = () => C3.parle(0);
+    speechSynthesis.speak(u);
+    return ms;
+  } catch { return 0; }
+}
+function parler(tts, texteMac, fort, modele, macSiEchec = true) {
+  if (FILM) return tts === VOIX_FURAX ? jouerClip(chargerFichier('voix-demo/furax.mp3'), 'voix-demo/furax.mp3', true) : 0;
+  return jouerClip(chargerClip(tts, modele), texteMac, fort, macSiEchec);
+}
+function dire(t) { return direMac(t, false); }
 
 // ---------- Affichage ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const chef = $('chef');
-function niveauColere() {
-  chef.classList.toggle('f1', S.colere >= 30 && S.colere < 60);
-  chef.classList.toggle('f2', S.colere >= 60 && S.colere < 85);
-  chef.classList.toggle('f3', S.colere >= 85);
-}
+let exprCourante = '';
+function niveauColere() { C3.colere(S.colere); }
 function majHud() {
   $('colTxt').textContent = `${Math.round(S.colere)} %`;
   $('jauge').querySelector('i').style.width = `${S.colere}%`;
@@ -222,6 +277,7 @@ function majHud() {
 }
 function majFile() {
   const f = S.file;
+  f.slice(0, 2).forEach((x) => { if (!x.censure) chargerClip(ttsPlat(x.plat), 'eleven_flash_v2_5'); });
   $('pro').textContent = f[0] ? '@' + f[0].nom : '—';
   $('nb').textContent = f.length;
   $('ens').textContent = f.length > 1 ? 'Ensuite : ' + f.slice(1, 4).map((x, i) => `@${x.nom} n°${i + 2}`).join(' · ') : 'Ensuite : écris ton plat!';
@@ -239,10 +295,7 @@ function bulle(qui, txt, verdict = null) {
   } else bd.className = '';
   b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 200);
 }
-function expression(e) {
-  chef.classList.remove('goute', 'content', 'fache', 'furax', 'tel');
-  if (e) chef.classList.add(...e.split(' '));
-}
+function expression(e) { exprCourante = e || ''; C3.expr(e || 'neutre'); }
 function annonce(a, b, ms = 3000, couleur = '#ff3b3b') {
   $('annA').textContent = a; $('annB').textContent = b || ''; $('annA').style.color = couleur;
   $('annonce').classList.add('on'); clearTimeout(annonce.t); annonce.t = setTimeout(() => $('annonce').classList.remove('on'), ms);
@@ -266,7 +319,7 @@ function allumerCadeau(t) { const c = document.querySelector(`.cad[data-t="${t}"
 function nomChef() { return S.invite && S.invite.fin > Date.now() ? S.invite.nom : null; }
 function majInvite() {
   const n = nomChef();
-  $('toqueTxt').textContent = n ? n.slice(0, 10).toUpperCase() : 'TI-GUY';
+  C3.toque(n ? n.slice(0, 14).toUpperCase() : 'TI-GUY');
   const inv = $('invite');
   $('sousTitre').style.display = n ? 'none' : 'block';
   if (n) { inv.style.display = 'block'; const min = Math.ceil((S.invite.fin - Date.now()) / 60000); inv.innerHTML = `${S.invite.avatar ? `<img src="${esc(S.invite.avatar)}" referrerpolicy="no-referrer">` : '👨‍🍳 '}Chef invité : @${esc(n)} <span style="color:#fff">(${min} min)</span>`; }
@@ -283,28 +336,26 @@ function changerColere(d, ev) {
 let bloque = 0;
 function furax() {
   S.colere = 0; S.furax++;
-  expression('furax'); chef.classList.add('saute');
-  setTimeout(() => chef.classList.remove('saute'), 600);
+  expression('furax');
   SON.furax(); flash('#f00', 0.6); secouer();
-  confettis(['🍝', '🍕', '🥖', '🧀', '🍅', '🥔', '🍗'], 34, [540, 1250]);
-  document.querySelectorAll('.villageois .bv').forEach((b) => b.setAttribute('d', 'M-14 66 Q0 52 14 66'));
+  C3.lancer(['🍝', '🍕', '🥖', '🧀', '🍅', '🥔', '🍗', '🌭']); C3.foule('peur', 4500);
   if (S.furax >= 3) {
     S.furax = 0; S.fermetures++;
     annonce('RESTO FERMÉ!', 'Chef Ti-Guy a lancé sa toque… réouverture dans 15 s', 6000);
-    dire('C\'est assez! Je ferme le resto! Tout le monde dehors!');
+    parler(VOIX_FERME, 'C\'est assez! Je ferme le resto! Tout le monde dehors!', true);
     bloque = Date.now() + 15000;
   } else {
     annonce('FURAX !', `Chef Ti-Guy pète sa coche (${S.furax}/3)`, 3200);
-    dire(hasard(['Là, c\'est assez! Je suis en tabarnouche!', 'Qui m\'a envoyé ça?! Je vire fou!', 'Je lance la nappe! Tout le monde dehors!']));
+    parler(VOIX_FURAX, 'Là, c\'est assez! Je suis en tabarnouche! Tout le monde dehors!', true);
     bloque = Date.now() + 4500;
   }
-  setTimeout(() => { document.querySelectorAll('.villageois .bv').forEach((b) => b.setAttribute('d', 'M-16 62 Q0 72 16 62')); if (!enCours) expression(''); }, 4000);
+  setTimeout(() => { if (!enCours) expression(''); }, 4500);
   majHud(); sauver();
 }
 
 // ---------- File et boucle de dégustation ----------
-let enCours = null, pause = false, demo = Q.has('demo') || location.protocol === 'file:';
-function ajouterPlat(ev, texte) {
+let enCours = null, pause = false, demo = !FILM && (Q.has('demo') || location.protocol === 'file:');
+function ajouterPlat(ev, texte, film) {
   const plat = nettoyer(texte);
   if (!estUnPlat(plat)) return;
   const user = ev.user || ev.nickname;
@@ -312,7 +363,7 @@ function ajouterPlat(ev, texte) {
   if (S.file.some((x) => x.user === user)) return;           // un plat à la fois par personne
   if (S.file.length >= MAX_FILE) return;
   const censure = motInterdit(plat);
-  const item = { user, nom: (ev.nickname || user || 'visiteur').slice(0, 20), avatar: ev.avatar || '', plat: censure ? '🤐 (plat censuré)' : plat, censure, n: ++S.numero };
+  const item = { user, nom: (ev.nickname || user || 'visiteur').slice(0, 20), avatar: ev.avatar || '', plat: censure ? '🤐 (plat censuré)' : plat, censure, n: ++S.numero, film };
   if (S.garantis[user]) { item.garanti = true; delete S.garantis[user]; }
   if (S.prioritaires[user]) { delete S.prioritaires[user]; S.file.unshift(item); }
   else S.file.push(item);
@@ -324,7 +375,7 @@ let sauter = false, forcer = null;
 async function boucle() {
   for (;;) {
     if (pause || Date.now() < bloque || !S.file.length) {
-      if (!S.file.length && !pause && Date.now() >= bloque && !boucle.vide) { boucle.vide = true; bulle('Le resto est ouvert!', 'Écris ton plat dans le chat 🍽️'); $('cloche').classList.remove('leve'); $('bouffe').classList.add('cache'); $('sauce').style.display = 'none'; expression(''); }
+      if (!S.file.length && !pause && Date.now() >= bloque && !boucle.vide) { boucle.vide = true; bulle('Le resto est ouvert!', 'Écris ton plat dans le chat 🍽️'); C3.cloche(false); C3.montrerBouffe(false); expression(''); }
       await attendre(400); continue;
     }
     boucle.vide = false;
@@ -332,32 +383,36 @@ async function boucle() {
     sauter = false; forcer = null;
     // 1. On amène le plat sous la cloche
     const ill = illustrer(item.plat);
-    $('cloche').classList.remove('leve'); $('bouffe').classList.add('cache'); $('sauce').style.display = 'none';
-    $('bouffe').innerHTML = ill.emojis.map((e) => `<span>${e}</span>`).join('');
+    C3.cloche(false); C3.montrerBouffe(false);
     const chefNom = nomChef();
+    let v = juger(item);
+    let ligne = v.ligne || hasard(PHRASES[v.cat]);
+    let clipVerdict = v.clip ? chargerFichier(v.clip) : prechargerVerdict(v, ligne);             // la voix se prépare pendant qu'il goûte
     bulle(`@${item.nom} • ${hasard(PHRASES.goute)}`, item.plat);
     expression(''); SON.cloche();
-    if (voixOn) dire(item.censure ? 'Hmm, c\'est quoi ça?' : item.plat);
+    setTimeout(() => C3.plat(ill.emojis, ill.sauce), 500);
+    parler(item.censure ? null : ttsPlat(item.plat), item.censure ? 'Hmm, c\'est quoi ça?' : item.plat, false, 'eleven_flash_v2_5', !voixServeur);
     await attendre(DUREE.goute); if (sauter) continue;
     // 2. On lève la cloche, le chef goûte
-    $('cloche').classList.add('leve'); SON.leve();
-    setTimeout(() => { $('bouffe').classList.remove('cache'); $('sauce').style.display = ill.sauce ? 'block' : 'none'; }, 250);
+    C3.cloche(true); SON.leve();
+    setTimeout(() => C3.montrerBouffe(true), 200);
     await attendre(700);
     expression('goute'); SON.miam();
     await attendre(DUREE.mache); if (sauter) continue;
     // 3. Verdict
-    let v = juger(item);
-    if (forcer != null) v = { note: forcer, cat: forcer === 10 ? 'dix' : forcer >= 6 ? 'bon' : 'bas' };
-    const ligne = hasard(PHRASES[v.cat]);
+    if (forcer != null && forcer !== v.note) {
+      v = { note: forcer, cat: forcer === 10 ? 'dix' : forcer >= 6 ? 'bon' : 'bas' };
+      ligne = hasard(PHRASES[v.cat]); clipVerdict = prechargerVerdict(v, ligne);
+    }
     bulle(`${chefNom ? 'Chef @' + chefNom : '@' + item.nom} • ${item.plat}`, ligne, v);
-    dire(ligne + (v.note === 10 ? '' : ` ${v.note} sur 10.`));
     S.servis++;
-    if (v.note === 10) { expression('content'); SON.dix(); confettis(['⭐', '🏆', '👨‍🍳', '✨', '🎉'], 30, [540, 1250]); annonce('TOQUE D\'OR', `@${item.nom} · 10/10`, 2600, '#ffd23f'); changerColere(-20); }
-    else if (v.note >= 6) { expression('content'); SON.ok(); confettis(['✨', '⭐'], 8, [540, 1250]); changerColere(-8); }
-    else { expression('fache'); SON.ko(); secouer(); changerColere(v.cat === 'degueu' || v.cat === 'censure' ? 30 : 12 + Math.round(Math.random() * 12), item); }
+    if (v.note === 10) { expression('content'); SON.dix(); confettis(['⭐', '🏆', '👨‍🍳', '✨', '🎉'], 30, [540, 1250]); annonce('TOQUE D\'OR', `@${item.nom} · 10/10`, 2600, '#ffd23f'); C3.foule('joie', 4000); changerColere(-20); }
+    else if (v.note >= 6) { expression('content'); SON.ok(); confettis(['✨', '⭐'], 8, [540, 1250]); C3.foule('joie', 2500); changerColere(-8); }
+    else { expression('fache'); SON.ko(); secouer(); C3.foule('peur', 2500); changerColere(v.cat === 'degueu' || v.cat === 'censure' ? 30 : 12 + Math.round(Math.random() * 12), item); }
+    const duree = await jouerClip(clipVerdict, ligne + ` ${v.note} sur 10.`, v.note < 6 || v.note === 10);
     enCours = null;
-    await attendre(DUREE.verdict);
-    if (!chef.classList.contains('furax')) expression('');
+    await attendre(Math.max(DUREE.verdict, duree + 900));
+    if (exprCourante !== 'furax') expression('');
     await attendre(DUREE.pause);
   }
 }
@@ -379,9 +434,9 @@ function effetCadeau(unit, ev, fois) {
   } else if (ef.t === 2) {
     SON.tel(); expression('tel');
     bulle('☎️ Mémé appelle le chef…', `« Calme-toi mon Ti-Guy! » (merci @${nom})`);
-    dire('Allô Mémé? Oui… oui… je me calme. Promis.');
+    parler(VOIX_MEME, 'Allô Mémé? Oui… oui… je me calme. Promis.', false);
     changerColere(-30 * fois);
-    setTimeout(() => { if (!enCours) expression(''); else chef.classList.remove('tel'); }, 3500);
+    setTimeout(() => { if (exprCourante === 'tel') expression(''); }, 4000);
   } else if (ef.t === 3) {
     SON.couronne();
     const i = S.file.findIndex((x) => x.user === user);
@@ -392,13 +447,13 @@ function effetCadeau(unit, ev, fois) {
   } else if (ef.t === 4) {
     SON.piment(); flash('#ff6a00', 0.5);
     annonce('🌶️ PIMENT FORT!', `@${nom} a pimenté le chef`, 2400, '#ff8a00');
-    confettis(['🌶️', '🔥'], 22, [540, 1250]);
+    confettis(['🌶️', '🔥'], 22, [540, 1250]); C3.lancer(['🌶️', '🔥']);
     changerColere(50 * fois, ev);
   } else if (ef.t === 5) {
     SON.couronne(); confettis(['👨‍🍳', '⭐', '🎉', '🏆'], 40, [540, 1100]);
     S.invite = { nom, avatar: ev.avatar || '', fin: Date.now() + MINUTES_CHEF_INVITE * 60000 };
     annonce('NOUVEAU CHEF!', `@${nom} prend la toque ${MINUTES_CHEF_INVITE} min`, 3500, '#b388ff');
-    dire(`Nouveau chef! ${nom} prend ma toque!`);
+    parler(`[excited] [shouting] Nouveau chef! ${nom} prend ma toque!`, `Nouveau chef! ${nom} prend ma toque!`, false);
     S.colere = 0; majInvite();
   }
   majHud(); sauver();
@@ -510,4 +565,11 @@ addEventListener('keydown', (e) => {
   else if (k === 'n' && confirm('Nouvelle partie (tout remettre à zéro)?')) commande({ action: 'nouvelle' });
 });
 
+if (FILM) {
+  S = neuf(); voixOn = true;
+  window.__journal = [];
+  window.filmPlat = (nom, plat, note, cat, ligne, clip) => { chargerFichier(clip); ajouterPlat({ user: nom, nickname: nom }, plat, { note, cat, ligne, clip }); };
+  window.filmEv = (ev) => onEvent(ev);
+  chargerFichier('voix-demo/furax.mp3');
+}
 majHud(); majInvite(); boucle();
