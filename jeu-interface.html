@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Saint-Tabarnouche · Interface du jeu (aperçu web)</title>
+<meta name="description" content="L'interface du jeu Roblox Saint-Tabarnouche, jouable dans le navigateur : bâtir ta maison, travailler, boutique, téléphone, Monde des Cadeaux.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<!--
+  Style des boutons et icônes : pack « Icons & Buttons · Refined » d'Intelfy (skill roblox-ui-packs de
+  github.com/Intelfy-Co/virality-skills, MIT), inspiré de Welcome to Bloxburg (universe 88070565,
+  gameplay-icons-buttons-e-refined v2 + mobile-menu v2 + paycheck v2). Ce sont des dessins originaux
+  d'Intelfy; le jeu et ses créateurs ne commanditent pas ce pack. Icônes manquantes (pièce, cadeau, sac,
+  téléport, trophée, options, étoile, content) dessinées dans le même style pour Saint-Tabarnouche.
+-->
+<style>
+:root{
+  --ink:#121023; --base:#fbfeff; --action:#0072f1; --muted:#7e828d;
+  --f:'Fredoka',system-ui,sans-serif; --t:'Luckiest Guy','Fredoka',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1830;font-family:var(--f);color:#fff;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+
+/* ---------- monde (fond) ---------- */
+#monde{position:fixed;inset:0;overflow:hidden}
+#monde .fond{position:absolute;inset:-3%;background:center/cover no-repeat;transition:opacity .6s;animation:respire 24s ease-in-out infinite alternate}
+#monde .fond.cache{opacity:0}
+@keyframes respire{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.2%,.8%)}}
+#monde::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,10,50,.35));pointer-events:none}
+#neige{position:absolute;inset:0;pointer-events:none}
+#monde.cadeaux .fond{filter:hue-rotate(-40deg) saturate(1.3) brightness(.9)}
+
+/* ---------- calque UI mis à l'échelle (comme un ScreenGui) ---------- */
+#ui{position:fixed;left:0;top:0;transform-origin:0 0}
+
+/* texte blanc à contour foncé (UIStroke) */
+.contour{color:#fff;text-shadow:
+  -2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),
+  0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink),0 3px 0 var(--ink)}
+.contour-fin{color:#fff;text-shadow:-1.5px -1.5px 0 var(--ink),1.5px -1.5px 0 var(--ink),-1.5px 1.5px 0 var(--ink),1.5px 1.5px 0 var(--ink),0 2px 0 var(--ink)}
+
+/* ---------- bouton « Refined » (recette du pack) ----------
+   cadre = couleur de base foncée + contour 4 px #121023 + ombre 3 px
+   surface = dégradé haut→bas, liseré blanc 56 %, reflet hud-gloss 18 %, petit trait blanc en haut à gauche */
+.rb{--b:#3c87b3;--s1:#91fffc;--s2:#52cafa;position:relative;display:inline-grid;place-items:center;
+  background:var(--b);border:3px solid var(--ink);border-radius:16px;box-shadow:0 3.3px 0 rgba(18,16,35,.52);transition:transform .08s}
+.rb::before{content:"";position:absolute;left:3px;right:3px;top:3px;bottom:9px;border-radius:12px;
+  background:linear-gradient(var(--s1),var(--s2));box-shadow:inset 0 0 0 2px rgba(255,255,255,.56)}
+.rb::after{content:"";position:absolute;left:11%;top:6%;width:78%;height:78%;background:url(interface/icones/hud-gloss.svg) center/contain no-repeat;opacity:.18;pointer-events:none}
+.rb>.trait{position:absolute;left:13px;top:7px;width:22px;height:3px;border-radius:2px;background:#fff;z-index:1}
+.rb>img,.rb>span,.rb>b{position:relative;z-index:2}
+.rb:active,.rb.enfonce{transform:translateY(2px) scale(.96)}
+.rb.rond{border-radius:999px}.rb.rond::before{border-radius:999px}
+.bleu{--b:#3c87b3;--s1:#91fffc;--s2:#52cafa}
+.rose{--b:#a83b8f;--s1:#ff91b3;--s2:#fa52c1}
+.orange{--b:#a84548;--s1:#ffc391;--s2:#fa6352}
+.vert{--b:#2f8a45;--s1:#c3ff91;--s2:#4fd86a}
+.jaune{--b:#b0762a;--s1:#fff391;--s2:#fbbd3c}
+.mauve{--b:#5b3ca8;--s1:#d2b8ff;--s2:#9a6cfa}
+.rouge{--b:#a32a3a;--s1:#ff9a91;--s2:#f5455a}
+.action{--b:#0050b0;--s1:#6cc0ff;--s2:#0f7ff5}
+.gris{--b:#59607a;--s1:#e6ebf5;--s2:#b4bdd0}
+
+/* ---------- barre du haut style Roblox ---------- */
+#barreRoblox{position:absolute;left:12px;top:10px;display:flex;gap:10px}
+.rbx{width:40px;height:40px;border-radius:12px;background:rgba(18,16,35,.55);display:grid;place-items:center;backdrop-filter:blur(6px)}
+.rbx svg{width:22px;height:22px}
+
+/* ---------- carte joueur ---------- */
+#joueur{position:absolute;left:12px;top:60px;display:flex;align-items:center;gap:8px}
+#avatar{width:58px;height:58px;border-radius:16px;border:3px solid var(--ink);background:linear-gradient(#bff1ff,#6cc7ff);position:relative;overflow:hidden;box-shadow:0 3px 0 rgba(18,16,35,.5)}
+#avatar .tete{position:absolute;left:13px;top:9px;width:26px;height:26px;background:#f7c99a;border:2px solid var(--ink);border-radius:5px}
+#avatar .tete::before,#avatar .tete::after{content:"";position:absolute;top:8px;width:4px;height:6px;background:var(--ink);border-radius:2px}
+#avatar .tete::before{left:5px}#avatar .tete::after{right:5px}
+#avatar .tuque{position:absolute;left:11px;top:3px;width:30px;height:12px;background:#e63b4d;border:2px solid var(--ink);border-radius:9px 9px 3px 3px}
+#avatar .corps{position:absolute;left:7px;top:36px;width:38px;height:24px;background:#3b6fe0;border:2px solid var(--ink);border-radius:5px}
+#avatar .corps::after{content:"ST";position:absolute;left:0;right:0;top:2px;text-align:center;font:700 10px var(--f);color:#fff}
+#infos{display:flex;flex-direction:column;gap:4px}
+#pseudo{font-size:17px;font-weight:700;line-height:1}
+#niveau{display:flex;align-items:center;gap:5px}
+#badgeNiv{background:#ffc038;color:var(--ink);font-weight:700;font-size:12px;border:2px solid var(--ink);border-radius:8px;padding:0 6px;line-height:18px}
+#xp{width:118px;height:16px;border:2.5px solid var(--ink);border-radius:9px;background:#2a2740;overflow:hidden;position:relative}
+#xp i{position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(#b6ff9c,#3fcf4f);border-radius:6px;transition:width .5s}
+#xp em{position:absolute;inset:0;font:700 10px/12px var(--f);font-style:normal;text-align:center}
+
+/* compteurs (pièces, revenu) */
+#compteurs{position:absolute;left:12px;top:128px;display:flex;flex-direction:column;gap:6px}
+.compteur{display:flex;align-items:center;height:34px;padding:0 4px 0 0;background:rgba(18,16,35,.62);border:2.5px solid var(--ink);border-radius:18px;min-width:150px}
+.compteur img{width:38px;height:38px;margin:-4px 2px -4px -8px}
+.compteur b{font-size:19px;flex:1;font-weight:700}
+.compteur .plus{width:26px;height:26px;border-radius:9px;font-size:20px;line-height:1}
+.compteur.petit{height:26px;min-width:0;padding-right:10px}
+.compteur.petit img{width:28px;height:28px;margin:-3px 2px -3px -6px}
+.compteur.petit b{font-size:14px}
+.bond{animation:bond .35s}
+@keyframes bond{40%{transform:scale(1.15)}}
+
+/* ---------- bandeau ville + lieu ---------- */
+#bandeau{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;pointer-events:none}
+#bandeau small{display:block;font:600 12px var(--f);letter-spacing:2px;opacity:.95}
+#bandeau strong{display:block;font:400 28px/1 var(--t);letter-spacing:.5px;margin-top:2px}
+#objectif{margin:6px auto 0;display:inline-flex;align-items:center;gap:6px;background:#27282f;border-radius:6px;padding:4px 10px 4px 6px;font:600 13px var(--f);color:var(--base);pointer-events:auto;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#objectif img{width:20px;height:20px}
+#objectif .barre{width:60px;height:7px;border-radius:4px;background:#4a4c57;overflow:hidden}
+#objectif .barre i{display:block;height:100%;width:33%;background:#ffc038}
+
+/* ---------- mini-carte (en haut à droite : le joystick la cachait en bas à gauche) ---------- */
+#carte{position:absolute;right:12px;top:10px;width:142px;height:142px;border:3px solid var(--ink);border-radius:22px;overflow:hidden;background:#dfe6f5;box-shadow:0 3px 0 rgba(18,16,35,.5);cursor:pointer}
+#carte canvas{width:100%;height:100%;display:block}
+#carte .nord{position:absolute;top:3px;left:50%;transform:translateX(-50%);font:700 11px var(--f)}
+#carte .lieu{position:absolute;bottom:0;left:0;right:0;background:rgba(18,16,35,.72);font:600 11px/18px var(--f);text-align:center}
+
+/* ---------- colonne de droite ---------- */
+#droite{position:absolute;right:14px;top:166px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#gratuit{width:118px;height:52px;font:400 19px var(--t);gap:0;animation:pulse 1.4s ease-in-out infinite}
+#gratuit span{display:flex;flex-direction:column;align-items:center;line-height:1}
+#gratuit small{font:700 11px var(--f)}
+#gratuit .bulle{position:absolute;right:-7px;top:-9px;z-index:3;background:#ff3b5c;border:2.5px solid var(--ink);border-radius:999px;font:700 12px/18px var(--f);padding:0 6px}
+@keyframes pulse{50%{transform:scale(1.06) rotate(-2deg)}}
+.ronds{display:flex;gap:8px}
+.rond-btn{width:50px;height:50px}
+.rond-btn img{width:34px;height:34px;margin-top:-5px}
+
+/* ---------- barre du bas : 6 boutons carrés ---------- */
+#barre{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:9px;align-items:flex-end}
+.case{display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+.case .rb{width:72px;height:66px}
+.case .rb img{width:50px;height:50px;margin-top:-6px}
+.case label{font:700 13px var(--f);pointer-events:none;margin-top:-1px}
+.case kbd{position:absolute;left:4px;top:3px;z-index:3;font:700 10px/14px var(--f);width:15px;text-align:center;border-radius:5px;background:rgba(18,16,35,.7);color:#fff}
+.case .notif{position:absolute;right:-5px;top:-7px;z-index:3;min-width:22px;height:22px;border-radius:999px;background:#ff3b5c;border:2.5px solid var(--ink);font:700 12px/17px var(--f);text-align:center;padding:0 4px;display:none}
+.case .notif.on{display:block;animation:bond .4s}
+
+/* humeur (pill de statut) */
+#humeur{position:absolute;left:12px;bottom:14px;height:58px;width:172px;border-radius:999px;cursor:pointer}
+#humeur::before{border-radius:999px;bottom:8px}
+#humeur img{position:absolute;left:5px;top:3px;width:46px;height:46px}
+#humeur .txt{position:absolute;left:54px;right:12px;top:7px;font:700 17px var(--f);text-align:left;display:flex;justify-content:space-between}
+#humeur .jauge{position:absolute;left:56px;right:16px;bottom:15px;height:8px;border-radius:4px;background:rgba(18,16,35,.35);overflow:hidden;z-index:2}
+#humeur .jauge i{display:block;height:100%;width:80%;background:#fff;border-radius:4px;transition:width .4s}
+
+/* quart de travail en cours */
+#quart{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);width:300px;background:rgba(18,16,35,.78);border:3px solid var(--ink);border-radius:14px;padding:7px 10px 9px;display:none;text-align:center}
+#quart.on{display:block}
+#quart b{font-size:15px;display:block;margin-bottom:5px}
+#quart .barre{height:14px;border-radius:7px;background:#3a3752;overflow:hidden;border:2px solid var(--ink)}
+#quart .barre i{display:block;height:100%;width:0;background:linear-gradient(#91fffc,#2fa9f2)}
+
+/* toasts */
+#toasts{position:absolute;left:50%;top:92px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:60}
+.toast{display:flex;align-items:center;gap:7px;background:var(--base);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:5px 12px 5px 6px;font:700 14px var(--f);box-shadow:0 3px 0 rgba(18,16,35,.5);animation:toast 2.6s forwards}
+.toast img{width:28px;height:28px}
+.toast.mal{background:#ffe1e1}
+@keyframes toast{0%{opacity:0;transform:translateY(-10px) scale(.9)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+#ui.fenOn #toasts{top:4px}
+img.mini,.compteur img.mini{width:1.15em;height:1.15em;vertical-align:-.22em;margin:0 1px}
+.pieceVole{position:absolute;width:30px;height:30px;z-index:70;pointer-events:none;transition:all .7s cubic-bezier(.5,-.3,.7,1)}
+
+/* ---------- fenêtres ---------- */
+#voile{position:absolute;inset:0;background:rgba(18,16,35,.45);display:none;z-index:40}
+#voile.on{display:block}
+.fen{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;z-index:50;
+  width:640px;height:352px;background:var(--base);border:4px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 rgba(18,16,35,.55);color:var(--ink);display:flex;flex-direction:column;transition:transform .16s cubic-bezier(.3,1.6,.6,1),opacity .12s}
+.fen.on{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+.entete{--h1:#91fffc;--h2:#52cafa;--hb:#3c87b3;position:relative;height:54px;flex:none;border-radius:19px 19px 0 0;background:linear-gradient(var(--h1),var(--h2));border-bottom:4px solid var(--ink);display:flex;align-items:center;padding:0 60px 0 14px;gap:8px}
+.entete::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--hb);opacity:.55}
+.entete img{width:44px;height:44px;margin-top:-4px;position:relative;z-index:1}
+.entete h2{margin:0;font:400 26px/1 var(--t);letter-spacing:.5px;position:relative;z-index:1}
+.entete .x{position:absolute;right:8px;top:6px;width:44px;height:42px;z-index:2}
+.entete .x b{font:700 22px var(--f);margin-top:-6px}
+.corps{flex:1;min-height:0;display:flex;gap:10px;padding:10px;background:#eef4fb;border-radius:0 0 20px 20px}
+.onglets{display:flex;flex-direction:column;gap:6px;width:142px;flex:none;overflow:auto}
+.onglet{display:flex;align-items:center;gap:6px;height:36px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:700 13px var(--f);padding:0 8px;text-align:left;box-shadow:0 2px 0 rgba(18,16,35,.4)}
+.onglet .em{font-size:18px}
+.onglet.sel{color:#fff;background:var(--c,#0072f1)}
+.grille{flex:1;overflow:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;align-content:start;padding:2px 4px 6px 2px}
+.grille::-webkit-scrollbar,.onglets::-webkit-scrollbar,.liste::-webkit-scrollbar{width:8px}
+.grille::-webkit-scrollbar-thumb,.onglets::-webkit-scrollbar-thumb,.liste::-webkit-scrollbar-thumb{background:#b4bdd0;border-radius:4px}
+.article{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 2px 0 rgba(18,16,35,.35);position:relative}
+.article .em{font-size:34px;line-height:44px;height:44px;width:100%;text-align:center;background:linear-gradient(#f3f7ff,#dfe8f7);border-radius:9px}
+.article .nom{font:700 12px/1.1 var(--f);text-align:center;height:27px;display:flex;align-items:center}
+.article .prix{display:flex;align-items:center;gap:2px;font:700 13px var(--f)}
+.article .prix img{width:20px;height:20px}
+.article .acheter{width:100%;height:30px;border-width:2.5px;border-radius:10px}
+.article .acheter::before{border-radius:8px;bottom:6px}
+.article .acheter span{font:700 13px var(--f);margin-top:-4px}
+.article .possede{position:absolute;right:-6px;top:-7px;background:#4fd86a;border:2.5px solid var(--ink);border-radius:999px;font:700 11px/16px var(--f);color:#fff;padding:0 5px;display:none}
+.article.a .possede{display:block}
+.secoue{animation:secoue .35s}
+@keyframes secoue{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+/* emplois */
+.liste{flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:2px 4px 4px 2px}
+.emploi{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 8px;box-shadow:0 2px 0 rgba(18,16,35,.35)}
+.emploi .em{font-size:28px;width:42px;height:42px;display:grid;place-items:center;background:#e7f4ff;border-radius:10px}
+.emploi .txt{flex:1;line-height:1.15}
+.emploi .txt b{font-size:15px}
+.emploi .txt small{display:block;font:600 12px var(--f);color:var(--muted)}
+.emploi .sal{display:flex;align-items:center;gap:2px;font:700 15px var(--f);color:#1f9a39}
+.emploi .sal img{width:22px}
+.emploi .rb{height:36px;padding:0 12px}
+.emploi .rb::before{bottom:7px}
+.emploi .rb span{font:700 14px var(--f);margin-top:-5px}
+.grade{font:700 11px var(--f);background:#ffc038;border:2px solid var(--ink);border-radius:7px;padding:0 5px;margin-left:4px;vertical-align:2px}
+.cote{width:170px;flex:none;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;font:600 13px var(--f)}
+.cote h3{margin:0;font:400 18px var(--t);color:var(--ink)}
+.cote .gros{font:700 26px var(--f);display:flex;align-items:center;gap:4px}
+.cote .gros img{width:30px}
+
+/* boutique */
+.passe{background:#fff;border:3px solid var(--ink);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 0 rgba(18,16,35,.35)}
+.passe .haut{height:74px;display:grid;place-items:center;font-size:44px;background:linear-gradient(var(--a),var(--b));border-bottom:3px solid var(--ink);position:relative}
+.passe .haut em{position:absolute;left:6px;top:5px;font:700 10px/15px var(--f);font-style:normal;color:#fff;background:#ff3b5c;border:2px solid var(--ink);border-radius:6px;padding:0 4px}
+.passe .bas{padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center}
+.passe b{font-size:14px;line-height:1.05}
+.passe small{font:600 11px/1.15 var(--f);color:var(--muted);height:26px}
+.passe .rb{width:100%;height:30px;border-width:2.5px;border-radius:10px}
+.passe .rb::before{bottom:6px;border-radius:8px}
+.passe .rb span{font:700 14px var(--f);margin-top:-4px}
+.robux{display:inline-block;width:15px;height:15px;border:2.5px solid currentColor;border-radius:4px;transform:rotate(45deg) scale(.8);vertical-align:-2px;margin-right:4px}
+
+/* téléphone (d'après le pack mobile-menu) */
+#fenTel{width:290px;height:384px;background:none;border:0;box-shadow:none}
+.tel{position:relative;width:100%;height:100%;border-radius:46px;background:linear-gradient(#2368d1,#003cbb 40%,#1153c3 70%,#0e2e87);border:8px solid #111325;box-shadow:0 6px 0 rgba(18,16,35,.55);padding:12px 18px;color:#fff}
+.tel .ecran{position:absolute;left:9px;right:9px;top:9px;height:40px;border-radius:28px;background:#e9edff;color:#0e2e87;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font:700 14px var(--f)}
+.tel .batt{width:22px;height:11px;border:2px solid #0e2e87;border-radius:3px;position:relative}
+.tel .batt::after{content:"";position:absolute;inset:1px 3px 1px 1px;background:#0e2e87}
+.apps{position:absolute;top:60px;left:20px;right:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px 12px}
+.app{display:flex;flex-direction:column;align-items:center;gap:3px}
+.app i{width:58px;height:58px;border-radius:13px;display:grid;place-items:center;background:var(--c);box-shadow:0 3px 0 rgba(0,0,0,.25),inset 0 -4px 0 rgba(0,0,0,.15)}
+.app i img{width:40px;height:40px}
+.app span{font:700 11px var(--f)}
+.tel .gear{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;background:#13378d;display:grid;place-items:center}
+.tel .gear img{width:30px}
+.tel .fermer{position:absolute;right:-12px;top:-12px;width:42px;height:40px;z-index:3}
+.tel .fermer b{font:700 20px var(--f);margin-top:-6px}
+
+/* sac */
+.case-sac{aspect-ratio:1;background:#fff;border:3px solid var(--ink);border-radius:12px;display:grid;place-items:center;font-size:30px;position:relative;box-shadow:0 2px 0 rgba(18,16,35,.3)}
+.case-sac small{position:absolute;right:4px;bottom:1px;font:700 12px var(--f)}
+.case-sac.vide{background:#dfe6f2;border-style:dashed;border-color:#9aa6c0;box-shadow:none}
+.grille.sac{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+
+/* téléport */
+.dest{display:flex;flex-direction:column;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 2px 0 rgba(18,16,35,.35);text-align:left}
+.dest .img{height:70px;background:center/cover;position:relative}
+.dest .img em{position:absolute;left:6px;bottom:5px;font:400 15px var(--t);font-style:normal}
+.dest .bas{padding:5px 7px;font:600 11px/1.2 var(--f);color:var(--muted);height:38px}
+.dest.ici{outline:4px solid #4fd86a}
+
+/* gratuit : 7 jours */
+.jours{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-content:center}
+.jour{border:3px solid var(--ink);border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;padding:6px 2px;gap:3px;font:700 12px var(--f);box-shadow:0 2px 0 rgba(18,16,35,.35)}
+.jour .em{font-size:30px}
+.jour.pris{background:#c8f5cf;opacity:.8}
+.jour.auj{background:linear-gradient(#fff9c4,#ffe082);transform:scale(1.07)}
+.jour.j7{grid-column:span 1;background:linear-gradient(#ffe1f3,#ffb0dc)}
+
+/* monde des cadeaux */
+#zoneCadeau{flex:1;background:radial-gradient(ellipse at 50% 85%,#fff 0 30%,#dbe7ff 31%,#b9cdf5);border:3px solid var(--ink);border-radius:16px;position:relative;overflow:hidden;display:grid;place-items:center;cursor:pointer}
+#grosCadeau{width:150px;transition:transform .06s}
+#grosCadeau.frappe{transform:scale(.9) rotate(-6deg)}
+#vieCadeau{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:200px;height:18px;border:3px solid var(--ink);border-radius:9px;background:#3a3752;overflow:hidden}
+#vieCadeau i{display:block;height:100%;width:100%;background:linear-gradient(#ffb4a8,#ff4f4f);transition:width .1s}
+#vieCadeau em{position:absolute;inset:0;font:700 11px/12px var(--f);font-style:normal;color:#fff;text-align:center}
+.degat{position:absolute;font:700 20px var(--f);pointer-events:none;animation:degat .7s forwards}
+@keyframes degat{to{transform:translateY(-50px);opacity:0}}
+#bestiole{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#fffbe0,#fff 70%);gap:4px;text-align:center}
+#bestiole.on{display:flex;animation:bond .5s}
+#bestiole .em{font-size:64px;line-height:1}
+#bestiole b{font:400 24px var(--t)}
+#bestiole .rar{font:700 13px var(--f);border:2.5px solid var(--ink);border-radius:8px;padding:1px 8px;color:#fff}
+.mesBestioles{display:flex;flex-wrap:wrap;gap:4px}
+.mesBestioles span{font-size:20px;background:#eef4fb;border-radius:8px;padding:1px 3px}
+
+/* paie (d'après le pack paycheck) */
+#fenPaie{width:520px;height:330px}
+.cheque{flex:1;margin:4px;background:repeating-linear-gradient(0deg,#e8f6ee 0 2px,#f3fbf6 2px 6px);border:3px solid var(--ink);border-radius:12px;padding:10px 16px;position:relative;font:600 13px var(--f);color:#2d4a3a;display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.cheque .gros{font:700 17px var(--f);color:var(--ink)}
+.cheque .ligne{border-bottom:2px solid #9cc5ae;padding-bottom:2px}
+.cheque .montant{border:2.5px solid var(--ink);border-radius:8px;background:#fff;padding:0 10px;font:700 18px var(--f);color:#1f7a3a;align-self:center}
+.cheque .detail{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px}
+.cheque .total{grid-column:1/-1;display:flex;justify-content:space-between;font:700 15px var(--f);color:var(--ink);border-top:2px dashed #9cc5ae;padding-top:4px}
+.cheque .signature{position:absolute;right:20px;bottom:30px;width:120px;opacity:.85}
+.cheque .micr{grid-column:1/-1;font:500 11px monospace;letter-spacing:2px;color:#6b8a78;margin-top:2px}
+.btns{display:flex;gap:10px;justify-content:center;padding:0 0 6px}
+.btns .rb{height:44px;min-width:130px}
+.btns .rb::before{bottom:8px}
+.btns .rb span{font:700 18px var(--f);margin-top:-6px}
+
+/* options */
+.opt{display:flex;align-items:center;justify-content:space-between;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:5px 8px 5px 12px;font:700 14px var(--f)}
+.bascule{width:64px;height:30px;border:3px solid var(--ink);border-radius:999px;background:#c8cfdc;position:relative;transition:background .15s}
+.bascule::after{content:"";position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:left .15s}
+.bascule.on{background:#4fd86a}.bascule.on::after{left:36px}
+
+/* intro + crédit */
+#intro{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at center,rgba(40,20,90,.55),rgba(18,16,35,.88));text-align:center;transition:opacity .4s}
+#intro.part{opacity:0;pointer-events:none}
+body.joue #credit{display:none}
+#intro h1{margin:0;font:400 54px/1 var(--t);letter-spacing:1px}
+#intro p{margin:0;font:600 15px var(--f);max-width:470px;opacity:.95}
+#intro .rb{height:60px;width:200px;margin-top:8px}
+#intro .rb::before{bottom:10px}
+#intro .rb span{font:400 26px var(--t);margin-top:-6px}
+#intro .date{font:700 14px var(--f);background:#ff3b5c;border:3px solid var(--ink);border-radius:10px;padding:2px 10px}
+#credit{position:fixed;left:0;right:0;text-align:center;bottom:6px;font:500 9px var(--f);color:rgba(255,255,255,.65);z-index:5;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="monde">
+  <div class="fond" id="fondA"></div>
+  <div class="fond cache" id="fondB"></div>
+  <canvas id="neige"></canvas>
+</div>
+
+<div id="ui">
+  <!-- barre du haut façon Roblox (menu + chat) -->
+  <div id="barreRoblox">
+    <button class="rbx" title="Menu" data-ouvre="fenOptions"><svg viewBox="0 0 24 24" fill="#fff"><rect x="3" y="5" width="18" height="2.6" rx="1.3"/><rect x="3" y="10.7" width="18" height="2.6" rx="1.3"/><rect x="3" y="16.4" width="18" height="2.6" rx="1.3"/></svg></button>
+    <button class="rbx" title="Clavardage" id="btnChat"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></button>
+  </div>
+
+  <!-- carte joueur -->
+  <div id="joueur">
+    <div id="avatar"><div class="corps"></div><div class="tete"></div><div class="tuque"></div></div>
+    <div id="infos">
+      <div id="pseudo" class="contour">Citoyen_ST</div>
+      <div id="niveau"><span id="badgeNiv">NIV. 7</span><div id="xp"><i></i><em class="contour-fin">40 / 100 XP</em></div></div>
+    </div>
+  </div>
+  <div id="compteurs">
+    <div class="compteur" id="cPieces"><img src="interface/icones/piece.svg" alt=""><b class="contour-fin" id="nbPieces">2 450</b><button class="rb vert plus" data-ouvre="fenBoutique" title="Plus de pièces"><b class="contour-fin">+</b></button></div>
+    <div class="compteur petit" id="cRevenu"><img src="interface/icones/cadeau.svg" alt=""><b class="contour-fin" id="nbRevenu">+3</b></div>
+  </div>
+
+  <!-- bandeau ville + lieu -->
+  <div id="bandeau">
+    <small class="contour-fin">SAINT-TABARNOUCHE</small>
+    <strong class="contour" id="nomLieu">Centre-ville</strong>
+    <div id="objectif" title="Objectifs du jour"><img src="interface/icones/etoile.svg" alt=""><span id="txtObj">Objectif du jour 1/3</span><span class="barre"><i id="barObj"></i></span></div>
+  </div>
+
+  <!-- mini-carte -->
+  <div id="carte" data-ouvre="fenTeleport" title="Carte · se téléporter"><canvas id="cv" width="284" height="284"></canvas><span class="nord contour-fin">N</span><span class="lieu" id="carteLieu">Centre-ville</span></div>
+
+  <!-- colonne de droite : GRATUIT + ronds -->
+  <div id="droite">
+    <button class="rb vert" id="gratuit" data-ouvre="fenGratuit"><span class="trait"></span><span class="contour">GRATUIT<small id="minuteur">Jour 3 prêt!</small></span><span class="bulle">1</span></button>
+    <div class="ronds">
+      <button class="rb rond rouge rond-btn" data-ouvre="fenTeleport" title="Téléport (T)"><img src="interface/icones/teleport.svg" alt=""></button>
+      <button class="rb rond jaune rond-btn" data-ouvre="fenClassement" title="Classement"><img src="interface/icones/trophee.svg" alt=""></button>
+      <button class="rb rond gris rond-btn" data-ouvre="fenOptions" title="Options"><img src="interface/icones/options.svg" alt=""></button>
+    </div>
+  </div>
+
+  <!-- humeur -->
+  <button class="rb orange" id="humeur" title="Humeur"><span class="trait"></span><img src="interface/icones/content.svg" id="imgHumeur" alt=""><span class="contour txt" id="txtHumeur">HEUREUX <em style="font-style:normal">▴</em></span><span class="jauge"><i id="jHumeur"></i></span></button>
+
+  <!-- quart de travail -->
+  <div id="quart"><b class="contour-fin" id="txtQuart">Au travail : Barista</b><div class="barre"><i id="barQuart"></i></div></div>
+
+  <!-- barre du bas -->
+  <div id="barre">
+    <div class="case"><button class="rb bleu" data-ouvre="fenTravail"><span class="trait"></span><img src="interface/icones/work.svg" alt=""></button><kbd>1</kbd><label class="contour-fin">Travail</label></div>
+    <div class="case"><button class="rb rose" data-ouvre="fenBatir"><span class="trait"></span><img src="interface/icones/build.svg" alt=""></button><kbd>2</kbd><label class="contour-fin">Bâtir</label></div>
+    <div class="case"><button class="rb bleu" data-ouvre="fenBoutique"><span class="trait"></span><img src="interface/icones/store.svg" alt=""></button><kbd>3</kbd><label class="contour-fin">Boutique</label></div>
+    <div class="case"><button class="rb rose" data-ouvre="fenTel"><span class="trait"></span><img src="interface/icones/phone.svg" alt=""></button><kbd>4</kbd><label class="contour-fin">Téléphone</label><span class="notif on" id="notifTel">2</span></div>
+    <div class="case"><button class="rb jaune" data-ouvre="fenSac"><span class="trait"></span><img src="interface/icones/sac.svg" alt=""></button><kbd>5</kbd><label class="contour-fin">Sac</label><span class="notif" id="notifSac">0</span></div>
+    <div class="case"><button class="rb rouge" data-ouvre="fenCadeaux"><span class="trait"></span><img src="interface/icones/cadeau.svg" alt=""></button><kbd>6</kbd><label class="contour-fin">Cadeaux</label></div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="voile"></div>
+
+  <!-- ===== Bâtir ===== -->
+  <section class="fen" id="fenBatir">
+    <div class="entete" style="--h1:#ff91b3;--h2:#fa52c1;--hb:#a83b8f"><img src="interface/icones/build.svg" alt=""><h2 class="contour">Bâtir ta maison</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps"><div class="onglets" id="ongletsBatir"></div><div class="grille" id="grilleBatir"></div></div>
+  </section>
+
+  <!-- ===== Travail ===== -->
+  <section class="fen" id="fenTravail">
+    <div class="entete"><img src="interface/icones/work.svg" alt=""><h2 class="contour">Emplois de Saint-T</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps"><div class="liste" id="listeEmplois"></div>
+      <div class="cote"><h3>Ta paie</h3><div class="gros"><img src="interface/icones/piece.svg" alt=""><span id="totalGagne">0</span></div><span>gagnées en travaillant</span><hr style="border:0;border-top:2px dashed #c3cde0;width:100%;margin:2px 0">
+      <span>Promotion aux <b>5 quarts</b> : +25 % de salaire.</span><span style="color:var(--muted)">Employé → Expert → Chef → Patron</span></div></div>
+  </section>
+
+  <!-- ===== Boutique ===== -->
+  <section class="fen" id="fenBoutique">
+    <div class="entete"><img src="interface/icones/store.svg" alt=""><h2 class="contour">Boutique</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps"><div class="onglets" id="ongletsBoutique"></div><div class="grille" id="grilleBoutique" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div></div>
+  </section>
+
+  <!-- ===== Téléphone ===== -->
+  <section class="fen" id="fenTel">
+    <div class="tel">
+      <div class="ecran"><span id="heureTel">19 h 25</span><span>Saint-T 5G</span><span class="batt"></span></div>
+      <div class="apps" id="apps"></div>
+      <button class="gear" data-ouvre="fenOptions" title="Options"><img src="interface/icones/tel-gear.svg" alt=""></button>
+      <button class="rb rouge fermer" data-ferme><b class="contour-fin">✕</b></button>
+    </div>
+  </section>
+
+  <!-- ===== Sac ===== -->
+  <section class="fen" id="fenSac">
+    <div class="entete" style="--h1:#fff391;--h2:#fbbd3c;--hb:#b0762a"><img src="interface/icones/sac.svg" alt=""><h2 class="contour">Ton sac</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps"><div class="grille sac" id="grilleSac"></div>
+      <div class="cote"><h3>Comment ça marche</h3><span>Achète des objets dans <b>Bâtir</b>, ils arrivent ici.</span><span>Clique un objet pour le placer sur ton terrain.</span><span style="color:var(--muted)">Ta maison est sauvegardée même si tu quittes.</span></div></div>
+  </section>
+
+  <!-- ===== Monde des Cadeaux ===== -->
+  <section class="fen" id="fenCadeaux">
+    <div class="entete" style="--h1:#ff9a91;--h2:#f5455a;--hb:#a32a3a"><img src="interface/icones/cadeau.svg" alt=""><h2 class="contour">Monde des Cadeaux</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps">
+      <div id="zoneCadeau" title="Frappe le cadeau!">
+        <div id="vieCadeau"><i id="barVie"></i><em id="txtVie">10 / 10</em></div>
+        <img id="grosCadeau" src="interface/icones/cadeau.svg" alt="Cadeau à frapper">
+        <div id="bestiole"><span class="em" id="emBest">🐿️</span><b class="contour" id="nomBest">Écureuil gris</b><span class="rar" id="rarBest">Commun</span><span style="font:700 13px var(--f)" id="gainBest">+1 🪙/s</span></div>
+      </div>
+      <div class="cote"><h3 id="zoneNom">🏘️ Rue Principale</h3><span>Outil : <b id="outilNom">🧹 Pelle en plastique</b></span><span>Frappe les cadeaux : une bestiole québécoise sort et te donne des pièces chaque seconde.</span><span>Tes bestioles :</span><div class="mesBestioles" id="mesBest"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== Téléport ===== -->
+  <section class="fen" id="fenTeleport">
+    <div class="entete" style="--h1:#ff9a91;--h2:#f5455a;--hb:#a32a3a"><img src="interface/icones/teleport.svg" alt=""><h2 class="contour">Se téléporter</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps"><div class="grille" id="grilleTp" style="grid-template-columns:repeat(3,1fr)"></div></div>
+  </section>
+
+  <!-- ===== Gratuit ===== -->
+  <section class="fen" id="fenGratuit" style="height:300px">
+    <div class="entete" style="--h1:#c3ff91;--h2:#4fd86a;--hb:#2f8a45"><img src="interface/icones/etoile.svg" alt=""><h2 class="contour">Cadeau gratuit du jour</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps" style="flex-direction:column"><div class="jours" id="jours"></div>
+      <div class="btns"><button class="rb vert" id="btnReclamer"><span class="trait"></span><span class="contour">Réclamer!</span></button></div></div>
+  </section>
+
+  <!-- ===== Classement ===== -->
+  <section class="fen" id="fenClassement">
+    <div class="entete" style="--h1:#fff391;--h2:#fbbd3c;--hb:#b0762a"><img src="interface/icones/classement.svg" alt=""><h2 class="contour">Classement de la ville</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps"><div class="liste" id="listeClassement"></div>
+      <div class="cote"><h3>Mur des OG</h3><span>Les plus grands donateurs des lives TikTok ont leur nom gravé dans la ville.</span><span style="color:var(--muted)">Ton rang : <b id="monRang">#42</b></span></div></div>
+  </section>
+
+  <!-- ===== Options ===== -->
+  <section class="fen" id="fenOptions" style="width:460px">
+    <div class="entete" style="--h1:#e6ebf5;--h2:#b4bdd0;--hb:#59607a"><img src="interface/icones/options.svg" alt=""><h2 class="contour">Options</h2><button class="rb rouge x" data-ferme><b class="contour-fin">✕</b></button></div>
+    <div class="corps" style="flex-direction:column;gap:7px;overflow:auto" id="listeOptions"></div>
+  </section>
+
+  <!-- ===== Paie ===== -->
+  <section class="fen" id="fenPaie">
+    <div class="entete" style="--h1:#c3ff91;--h2:#4fd86a;--hb:#2f8a45"><img src="interface/icones/piece.svg" alt=""><h2 class="contour">Tu as reçu ta paie!</h2></div>
+    <div class="corps" style="flex-direction:column;gap:8px">
+      <div class="cheque">
+        <span class="ligne">PAYEZ À L'ORDRE DE <span class="gros" id="pNom">Citoyen_ST</span></span><span id="pDate">14/12/2026</span>
+        <span class="ligne">Hôtel de Ville de Saint-Tabarnouche</span><span class="montant" id="pMontant">🪙 30</span>
+        <span class="detail"><span>Paie du quart</span><span id="pBase">🪙 24</span></span>
+        <span class="detail"><span id="pBonusNom">Bonus d'employé excellent</span><span id="pBonus">🪙 6</span></span>
+        <span class="total"><span>Paie totale</span><span id="pTotal">🪙 30</span></span>
+        <span class="detail"><span id="pPour">Pour : travailler comme Barista</span></span>
+        <span class="micr">⑆000000379⑆ 000008824⑈ 1000</span>
+        <img class="signature" src="interface/icones/signature.svg" alt="">
+      </div>
+      <div class="btns"><button class="rb vert" id="btnPaie"><span class="trait"></span><span class="contour">Réclamer</span></button></div>
+    </div>
+  </section>
+
+  <!-- intro -->
+  <div id="intro">
+    <span class="date contour-fin">SORTIE LE 19 DÉCEMBRE</span>
+    <h1 class="contour">Saint-Tabarnouche</h1>
+    <p class="contour-fin">L'interface du jeu Roblox, version web. Bâtis ta maison, travaille en ville, frappe des cadeaux pour trouver des bestioles. Touches 1 à 6, T pour te téléporter.</p>
+    <button class="rb vert" id="jouer"><span class="trait"></span><span class="contour">JOUER</span></button>
+  </div>
+</div>
+<div id="credit">Aperçu web · boutons et icônes : style du pack Intelfy « Refined » (inspiré de Welcome to Bloxburg)</div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const ui = $('#ui');
+const IC = n => 'interface/icones/' + n + '.svg';
+const fmt = n => Math.floor(n).toLocaleString('fr-CA');
+const P = `<img class="mini" src="interface/icones/piece.svg" alt="pièces">`;
+
+/* ---------- mise à l'échelle comme un ScreenGui (référence : téléphone 844×390) ---------- */
+function echelle() {
+  const w = innerWidth, h = innerHeight;
+  const s = Math.max(.5, Math.min(w / 860, h / 420, 1.7));
+  ui.style.transform = `scale(${s})`;
+  ui.style.width = (w / s) + 'px';
+  ui.style.height = (h / s) + 'px';
+  neigeTaille();
+}
+addEventListener('resize', echelle);
+
+/* ---------- état (sauvegardé dans le navigateur) ---------- */
+const CLE = 'saintT-interface-v1';
+const etat = Object.assign({ pieces: 2450, xp: 40, niv: 7, possede: {}, quarts: {}, gagne: 0, bestioles: [], jour: 3, pris: false, lieu: 'centre', humeur: 80, obj: 1, opts: { musique: true, sons: true, neige: true, ombres: true, notifs: true } },
+  JSON.parse(localStorage.getItem(CLE) || '{}'));
+const sauver = () => localStorage.setItem(CLE, JSON.stringify(etat));
+
+/* ---------- données du jeu (catalogue v5, métiers v5, boucle Pack L) ---------- */
+const CATS = [
+  { id: 'structure', nom: 'Murs et toits', em: '🧱', c: '#e67832' }, { id: 'salon', nom: 'Salon', em: '🛋️', c: '#6e5abe' },
+  { id: 'cuisine', nom: 'Cuisine', em: '🍳', c: '#3ca05a' }, { id: 'chambre', nom: 'Chambre', em: '🛏️', c: '#4678d2' },
+  { id: 'bain', nom: 'Salle de bain', em: '🛁', c: '#3caabe' }, { id: 'dehors', nom: 'Dehors', em: '🌲', c: '#2e7846' },
+  { id: 'saintt', nom: 'Spécial Saint-T', em: '⭐', c: '#f0aa1e' }];
+const OBJ = `structure|🧱|Mur|30;structure|🪟|Mur avec fenêtre|45;structure|🚪|Mur avec porte|45;structure|🔲|Baie vitrée|70;structure|➖|Muret / rampe|15;structure|🏛️|Poteau|8;structure|🟫|Plancher de bois|12;structure|⬜|Carrelage|14;structure|🟪|Moquette|10;structure|🪜|Escalier (1 étage)|80;structure|🏠|Toit en pointe|40;structure|📐|Toit en pente|25;structure|⬛|Toit plat enneigé|20;salon|🛋️|Sofa|250;salon|🪑|Fauteuil|150;salon|🟤|Table basse|80;salon|📺|Télé géante|400;salon|🔥|Foyer en pierre|600;salon|💡|Lampe sur pied|90;salon|📚|Bibliothèque|220;salon|🟥|Tapis|60;salon|🪴|Plante|45;salon|🎄|Sapin de Noël décoré|300;cuisine|🧊|Frigo|350;cuisine|🍳|Cuisinière|300;cuisine|🗄️|Comptoir|120;cuisine|🚰|Évier|160;cuisine|🍽️|Table et 4 chaises|260;cuisine|🪑|Chaise|50;cuisine|🍟|Friteuse à poutine|180;chambre|🛏️|Lit simple|200;chambre|🛌|Lit double|350;chambre|🗄️|Commode|140;chambre|🛋️|Table de nuit + lampe|70;chambre|🖥️|Bureau gamer|280;chambre|🧸|Coffre à jouets|60;bain|🚽|Toilette|120;bain|🛁|Bain|300;bain|🚿|Douche vitrée|260;bain|🪞|Lavabo + miroir|110;dehors|🌲|Sapin enneigé|40;dehors|⛄|Bonhomme de neige|90;dehors|🚧|Clôture blanche|20;dehors|🟩|Haie|25;dehors|🧱|Allée de pavés|6;dehors|🏮|Lampadaire|120;dehors|🪵|Banc de parc|80;dehors|♨️|Spa chaud|900;dehors|🔥|Feu de camp|150;dehors|🛷|Motoneige|1500;dehors|⛸️|Patinoire de cour|200;saintt|🚩|Drapeau de Saint-T|250;saintt|🗽|Statue du maire|2500;saintt|🧀|Fontaine de macaroni|5000;saintt|🍁|Mini cabane à sucre|3000;saintt|👕|Pull Saint-T en vitrine|1200;saintt|🫎|Statue d'orignal|2000`
+  .split(';').map((l, i) => { const [cat, em, nom, prix] = l.split('|'); return { id: 'o' + i, cat, em, nom, prix: +prix }; });
+const METIERS = `Adjoint du maire|45|🎩|Hôtel de Ville;Caissier|35|💵|Banque de Saint-T;Commis quincaillerie|30|🔨|Quincaillerie Saint-T;Vendeur de meubles|30|🛋️|Meubles Ti-Gus;Serveur chez Jo|28|🍻|Chez Jo;Cuisinier à poutine|26|🍟|Casse-croûte;Barista|24|☕|Café;Commis dépanneur|22|🏪|Dépanneur;Lutin emballeur|40|🎁|Usine du Père Noël;Commis d'entrepôt|34|📦|Tabarco;Infirmier|55|🩺|Hôpital;Employé de DY28|60|🧀|Tour Macaroni;Pompier|48|🚒|Caserne;Policier|48|🚓|Poste de police;Mécanicien|38|🔧|Garage Gab;Boulanger|28|🥖|Boulangerie;Prof|42|📚|École;Chef homard|36|🦞|Resto de Dylan;Vendeur de roteux|26|🌭|Roteux à CaseOh;Vendeur de motoneiges|40|🛷|Magasin de Raph;Tireur de tire d'érable|32|🍁|Cabane à sucre`
+  .split(';').map((l, i) => { const [titre, sal, em, lieu] = l.split('|'); return { id: 'm' + i, titre, sal: +sal, em, lieu }; });
+const GRADES = ['Employé', 'Expert', 'Chef', 'Patron'];
+const LIEUX = [
+  { id: 'centre', nom: 'Centre-ville', img: 'centre-ville', txt: 'Le grand sapin, l’hôtel de ville, Chez Jo.', x: 0, z: 0 },
+  { id: 'metiers', nom: 'Boulevard des Métiers', img: 'entreprises', txt: '21 emplois : de barista à employé de DY28.', x: 0, z: -250 },
+  { id: 'terrains', nom: 'Les Terrains', img: 'terrains', txt: '24 terrains : réclame le tien et bâtis.', x: 0, z: 370 },
+  { id: 'maison', nom: 'Ta maison', img: 'maison', txt: 'Ton terrain et tout ce que tu as bâti.', x: 54, z: 220 },
+  { id: 'habitants', nom: 'Quartier des habitants', img: 'habitants-parc', txt: 'Les maisons des abonnés et des OG.', x: -300, z: 60 },
+  { id: 'cadeaux', nom: 'Monde des Cadeaux', img: 'vue-ensemble', txt: 'Frappe des cadeaux, trouve des bestioles.', x: 300, z: -150 }];
+const BEST = [['🐿️', 'Écureuil gris'], ['🐦', 'Suisse'], ['🦨', 'Mouffette'], ['🦝', 'Raton laveur'], ['🦫', 'Marmotte']];
+const RARETES = [['Commun', 60, 1, '#9aa3b5'], ['Peu commun', 28, 2, '#3fbf5a'], ['Rare', 9, 5, '#3a8cff'], ['Épique', 2.7, 12, '#a45cff'], ['Légendaire', .3, 30, '#f5a400']];
+const PASSES = {
+  'Passes': [
+    { em: '👑', nom: 'VIP Saint-T', txt: 'Nom en or, chat VIP, accès au salon de la Tour', prix: 199, a: '#ffe48a', b: '#f5a400', tag: 'POPULAIRE' },
+    { em: '✖️2', nom: 'Pièces x2', txt: 'Double toutes tes paies et tes bestioles', prix: 249, a: '#b6ff9c', b: '#2fbf4a' },
+    { em: '🛷', nom: 'Motoneige turbo', txt: 'La plus vite de la ville, à vie', prix: 149, a: '#91e4ff', b: '#3a8cff' },
+    { em: '🏡', nom: 'Grand terrain', txt: 'Terrain 2× plus grand pour ta maison', prix: 299, a: '#ffc6ea', b: '#e04ab0' },
+    { em: '🍀', nom: 'Chance bestioles', txt: '+50 % de chance d’avoir une rare', prix: 179, a: '#d2ffb8', b: '#5bbf3a' }],
+  'Pièces': [
+    { em: '🪙', nom: '1 000 pièces', txt: 'Un petit coup de pouce', prix: 25, a: '#fff391', b: '#fbbd3c' },
+    { em: '💰', nom: '6 000 pièces', txt: '+20 % gratuit', prix: 125, a: '#fff391', b: '#f5a400', tag: '+20 %' },
+    { em: '🏦', nom: '15 000 pièces', txt: '+50 % gratuit', prix: 275, a: '#ffe48a', b: '#e08a00', tag: 'MEILLEUR' }],
+  'Abonnés': [
+    { em: '⭐', nom: 'Abonné TikTok', txt: 'Voter avant les autres + serveur privé', prix: 0, a: '#d2b8ff', b: '#7a4ce0', lien: 'Avec ton abonnement TikTok' },
+    { em: '👕', nom: 'Pull OG', txt: 'Achète un pull, deviens OG de la ville', prix: 0, a: '#91c8ff', b: '#3a62e0', lien: 'saint-tabarnouche.ca' }]};
+const OG = ['DY28', 'Ilyan.ilychained', 'J-S', 'Sam faucher', 'Sushi', 'Océ', 'Jaypvvv12', 'MLTT_48', 'Lexi', 'Paquin'];
+
+/* ---------- fonds + neige ---------- */
+let fondActif = $('#fondA');
+function fond(img) {
+  const autre = fondActif.id === 'fondA' ? $('#fondB') : $('#fondA');
+  autre.style.backgroundImage = `url(interface/fonds/${img}.jpg)`;
+  autre.classList.remove('cache'); fondActif.classList.add('cache'); fondActif = autre;
+}
+const cvN = $('#neige'), ctxN = cvN.getContext('2d'); let flocons = [];
+function neigeTaille() { cvN.width = innerWidth; cvN.height = innerHeight; flocons = Array.from({ length: Math.round(innerWidth * innerHeight / 9000) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 2.2 + .8, v: Math.random() * .6 + .3, o: Math.random() * 6 })); }
+function neige(t) {
+  ctxN.clearRect(0, 0, cvN.width, cvN.height);
+  if (etat.opts.neige) { ctxN.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flocons) { f.y += f.v; f.x += Math.sin(t / 900 + f.o) * .35; if (f.y > cvN.height) { f.y = -4; f.x = Math.random() * cvN.width; } ctxN.beginPath(); ctxN.arc(f.x, f.y, f.r, 0, 7); ctxN.fill(); } }
+  requestAnimationFrame(neige);
+}
+
+/* ---------- mini-carte ---------- */
+const cv = $('#cv'), cx = cv.getContext('2d');
+function dessineCarte(t = 0) {
+  const W = 284, k = W / 900, ox = W / 2, oz = W / 2 - 20, P = (x, z) => [ox + x * k, oz + z * k];
+  cx.fillStyle = '#f2f5fb'; cx.fillRect(0, 0, W, W);
+  const r = (x, z, w, h, c) => { const [a, b] = P(x - w / 2, z - h / 2); cx.fillStyle = c; cx.beginPath(); cx.roundRect(a, b, w * k, h * k, 6); cx.fill(); };
+  cx.strokeStyle = '#6c6a80'; cx.lineWidth = 9; cx.lineCap = 'round';
+  [[[0, -330], [0, 560]], [[-380, 0], [380, 0]], [[-380, 220], [380, 220]]].forEach(([a, b]) => { cx.beginPath(); cx.moveTo(...P(...a)); cx.lineTo(...P(...b)); cx.stroke(); });
+  r(0, 0, 170, 150, '#b7c3e8'); r(0, -250, 300, 110, '#f5c08a'); r(0, 400, 470, 340, '#cfe9c4');
+  r(-300, 60, 140, 240, '#d9c6f0'); r(300, 60, 140, 200, '#bfe6c9'); r(300, -150, 120, 110, '#ffc4c4');
+  for (const sx of [-214, -134, -54, 54, 134, 214]) for (const sz of [220, 320, 420, 520]) r(sx, sz + 25, 60, 70, (sx === 54 && sz === 220) ? '#ffcf4d' : '#a6d495');
+  cx.fillStyle = '#2b6b3a'; cx.beginPath(); const [tx, tz] = P(0, 0); cx.moveTo(tx, tz - 14); cx.lineTo(tx - 10, tz + 8); cx.lineTo(tx + 10, tz + 8); cx.fill();
+  cx.font = '700 15px Fredoka'; cx.textAlign = 'center'; cx.fillStyle = '#121023';
+  [['🎁', 300, -150], ['🏠', 54, 245], ['💼', 0, -250]].forEach(([e, x, z]) => { const [a, b] = P(x, z); cx.fillText(e, a, b + 5); });
+  const L = LIEUX.find(l => l.id === etat.lieu) || LIEUX[0]; const [px, pz] = P(L.x, L.z + 30);
+  cx.save(); cx.translate(px, pz); cx.rotate(Math.sin(t / 1400) * .5);
+  cx.fillStyle = '#fff'; cx.strokeStyle = '#121023'; cx.lineWidth = 3.5; cx.beginPath(); cx.moveTo(0, -13); cx.lineTo(10, 10); cx.lineTo(0, 5); cx.lineTo(-10, 10); cx.closePath(); cx.fill(); cx.stroke(); cx.restore();
+  cx.strokeStyle = 'rgba(0,114,241,.5)'; cx.lineWidth = 3; cx.beginPath(); cx.arc(px, pz, 20 + (t / 40) % 18, 0, 7); cx.stroke();
+}
+(function carteBoucle(t) { dessineCarte(t); setTimeout(() => requestAnimationFrame(carteBoucle), 60); })(0);
+
+/* ---------- HUD ---------- */
+function majHUD(bond) {
+  $('#nbPieces').textContent = fmt(etat.pieces);
+  if (bond) { const c = $('#cPieces'); c.classList.remove('bond'); void c.offsetWidth; c.classList.add('bond'); }
+  $('#badgeNiv').textContent = 'NIV. ' + etat.niv;
+  $('#xp i').style.width = Math.min(100, etat.xp) + '%';
+  $('#xp em').textContent = Math.floor(etat.xp) + ' / 100 XP';
+  $('#nbRevenu').innerHTML = '+' + revenu() + ' ' + P + '/s';
+  const nb = Object.values(etat.possede).reduce((a, b) => a + b, 0);
+  const n = $('#notifSac'); n.textContent = nb; n.classList.toggle('on', nb > 0);
+  $('#txtObj').textContent = `Objectif du jour ${etat.obj}/3`; $('#barObj').style.width = (etat.obj / 3 * 100) + '%';
+  const h = etat.humeur; $('#jHumeur').style.width = h + '%';
+  $('#txtHumeur').firstChild.textContent = (h > 60 ? 'HEUREUX ' : h > 30 ? 'CORRECT ' : 'FATIGUÉ ');
+  $('#imgHumeur').src = IC(h > 30 ? 'content' : 'mood');
+  sauver();
+}
+function revenu() { return 3 + etat.bestioles.reduce((a, b) => a + b.g, 0); }
+function gagner(n, depuis) {
+  if (depuis) { // pièce qui vole vers le compteur
+    const r = depuis.getBoundingClientRect(), c = $('#cPieces img').getBoundingClientRect(), s = ui.getBoundingClientRect().width / ui.offsetWidth;
+    for (let i = 0; i < Math.min(6, Math.ceil(n / 15)); i++) {
+      const p = document.createElement('img'); p.src = IC('piece'); p.className = 'pieceVole';
+      p.style.left = ((r.left + r.width / 2) / s - 15 + (Math.random() * 40 - 20)) + 'px'; p.style.top = ((r.top + r.height / 2) / s - 15) + 'px';
+      ui.appendChild(p); setTimeout(() => { p.style.left = (c.left / s) + 'px'; p.style.top = (c.top / s) + 'px'; p.style.transform = 'scale(.7)'; }, 30 + i * 60);
+      setTimeout(() => p.remove(), 900 + i * 60);
+    }
+  }
+  setTimeout(() => { etat.pieces += n; majHUD(true); }, depuis ? 700 : 0);
+}
+function xp(n) { etat.xp += n; while (etat.xp >= 100) { etat.xp -= 100; etat.niv++; toast(`Niveau ${etat.niv}! Bravo!`, 'etoile'); son('niveau'); } majHUD(); }
+function toast(txt, ic = 'etoile', mal) {
+  if (!etat.opts.notifs && !mal) return;
+  const t = document.createElement('div'); t.className = 'toast' + (mal ? ' mal' : '');
+  t.innerHTML = `<img src="${IC(ic)}" alt=""><span></span>`; t.lastChild.textContent = txt;
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 2700);
+}
+let actx;
+function son(type) {
+  if (!etat.opts.sons) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { clic: [660], achat: [880, 1320], paie: [523, 659, 784, 1046], niveau: [523, 784, 1046, 1318], erreur: [220, 180], frappe: [300 + Math.random() * 80], bestiole: [784, 988, 1175, 1568], tp: [440, 880] }[type] || [600];
+    notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type === 'erreur' ? 'square' : 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, actx.currentTime + i * .07); g.gain.exponentialRampToValueAtTime(.12, actx.currentTime + i * .07 + .01); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + i * .07 + .16);
+      o.connect(g).connect(actx.destination); o.start(actx.currentTime + i * .07); o.stop(actx.currentTime + i * .07 + .2); });
+  } catch (e) {}
+}
+
+/* ---------- fenêtres ---------- */
+let ouverte = null;
+function ouvrir(id) {
+  if (ouverte === id) return fermer();
+  if (ouverte) $('#' + ouverte).classList.remove('on');
+  ouverte = id; const f = $('#' + id); (RENDU[id] || (() => {}))(); f.classList.add('on'); $('#voile').classList.add('on'); ui.classList.add('fenOn'); son('clic');
+  if (id === 'fenTel') { $('#notifTel').classList.remove('on'); }
+}
+function fermer() { if (!ouverte) return; $('#' + ouverte).classList.remove('on'); $('#voile').classList.remove('on'); ui.classList.remove('fenOn'); ouverte = null; }
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-ouvre]'); if (o) { e.stopPropagation(); return ouvrir(o.dataset.ouvre); }
+  if (e.target.closest('[data-ferme]') || e.target.id === 'voile') return fermer();
+});
+addEventListener('keydown', e => {
+  if ($('#intro:not(.part)')) { if (e.key === 'Enter' || e.key === ' ') demarrer(); return; }
+  const m = { '1': 'fenTravail', '2': 'fenBatir', '3': 'fenBoutique', '4': 'fenTel', '5': 'fenSac', '6': 'fenCadeaux', t: 'fenTeleport', T: 'fenTeleport', m: 'fenTeleport', g: 'fenGratuit' };
+  if (e.key === 'Escape') fermer(); else if (m[e.key]) ouvrir(m[e.key]);
+});
+const el = (tag, cls, html) => { const d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+let catSel = 'structure', boutSel = 'Passes';
+const RENDU = {
+  fenBatir() {
+    const on = $('#ongletsBatir'); on.innerHTML = '';
+    CATS.forEach(c => { const b = el('button', 'onglet' + (c.id === catSel ? ' sel' : ''), `<span class="em">${c.em}</span>${esc(c.nom)}`); b.style.setProperty('--c', c.c);
+      b.onclick = () => { catSel = c.id; son('clic'); RENDU.fenBatir(); }; on.appendChild(b); });
+    const g = $('#grilleBatir'); g.innerHTML = ''; g.scrollTop = 0;
+    OBJ.filter(o => o.cat === catSel).forEach(o => {
+      const a = el('div', 'article' + (etat.possede[o.id] ? ' a' : ''), `<span class="possede">×${etat.possede[o.id] || 0}</span><span class="em">${o.em}</span><span class="nom">${esc(o.nom)}</span><span class="prix"><img src="${IC('piece')}" alt="">${fmt(o.prix)}</span><button class="rb action acheter"><span class="contour-fin">Acheter</span></button>`);
+      a.querySelector('button').onclick = ev => acheter(o, a, ev.currentTarget); g.appendChild(a);
+    });
+  },
+  fenTravail() {
+    const l = $('#listeEmplois'); l.innerHTML = '';
+    METIERS.forEach(m => {
+      const q = etat.quarts[m.id] || 0, gr = GRADES[Math.min(3, Math.floor(q / 5))], sal = Math.round(m.sal * Math.pow(1.25, Math.min(3, Math.floor(q / 5))));
+      const d = el('div', 'emploi', `<span class="em">${m.em}</span><span class="txt"><b>${esc(m.titre)}</b><span class="grade">${gr}</span><small>${esc(m.lieu)} · ${q} quart${q > 1 ? 's' : ''}</small></span><span class="sal">+${sal}<img src="${IC('piece')}" alt=""></span><button class="rb vert"><span class="contour-fin">Travailler</span></button>`);
+      d.querySelector('button').onclick = () => travailler(m, sal); l.appendChild(d);
+    });
+    $('#totalGagne').textContent = fmt(etat.gagne);
+  },
+  fenBoutique() {
+    const on = $('#ongletsBoutique'); on.innerHTML = '';
+    Object.keys(PASSES).forEach(k => { const b = el('button', 'onglet' + (k === boutSel ? ' sel' : ''), `<span class="em">${{ Passes: '🎟️', Pièces: P, Abonnés: '⭐' }[k]}</span>${k}`);
+      b.onclick = () => { boutSel = k; son('clic'); RENDU.fenBoutique(); }; on.appendChild(b); });
+    const g = $('#grilleBoutique'); g.innerHTML = '';
+    PASSES[boutSel].forEach(p => {
+      const d = el('div', 'passe', `<div class="haut" style="--a:${p.a};--b:${p.b}">${p.tag ? `<em>${p.tag}</em>` : ''}${p.em === '🪙' ? P : p.em}</div><div class="bas"><b>${esc(p.nom)}</b><small>${esc(p.txt)}</small><button class="rb ${p.prix ? 'vert' : 'mauve'}"><span class="contour-fin">${p.prix ? `<i class="robux"></i>${p.prix}` : esc(p.lien)}</span></button></div>`);
+      d.querySelector('button').onclick = () => { son('clic'); toast(p.prix ? `Dans Roblox, ça ouvre l'achat de « ${p.nom} »` : `${p.nom} : ${p.lien}`, 'store'); };
+      g.appendChild(d);
+    });
+  },
+  fenTel() {
+    const now = new Date(); $('#heureTel').textContent = now.getHours() + ' h ' + String(now.getMinutes()).padStart(2, '0');
+    const A = [['plot', 'Mon terrain', '#2bbda4', () => teleport('maison')], ['neighbors', 'Voisins', '#3662dd', () => teleport('habitants')], ['objectives', 'Objectifs', '#006dcf', () => toast(`Objectifs : ${etat.obj}/3 (travailler, acheter, frapper un cadeau)`, 'etoile')],
+      ['bag', 'Sac', '#f69f1f', () => ouvrir('fenSac')], ['avatar', 'Avatar', '#eb79ee', () => toast('Avatar : tuque rouge + pull Saint-T', 'content')], ['work', 'Travail', '#0082c7', () => ouvrir('fenTravail')],
+      ['map', 'Carte', '#5f568f', () => ouvrir('fenTeleport')], ['family', 'Famille', '#4f97f5', () => toast('Invite tes amis dans ta maison!', 'content')], ['skills', 'Talents', '#e0c800', () => ouvrir('fenClassement')]];
+    const a = $('#apps'); a.innerHTML = '';
+    A.forEach(([ic, nom, c, f]) => { const b = el('button', 'app', `<i style="--c:${c}"><img src="${IC('tel-' + ic)}" alt=""></i><span>${nom}</span>`); b.onclick = () => { son('clic'); f(); }; a.appendChild(b); });
+  },
+  fenSac() {
+    const g = $('#grilleSac'); g.innerHTML = ''; let n = 0;
+    OBJ.filter(o => etat.possede[o.id]).forEach(o => { n++; const c = el('button', 'case-sac', `${o.em}<small>×${etat.possede[o.id]}</small>`); c.title = o.nom;
+      c.onclick = () => { son('achat'); toast(`${o.nom} placé sur ton terrain`, 'build'); xp(4); }; g.appendChild(c); });
+    etat.bestioles.slice(-8).forEach(b => { n++; g.appendChild(el('div', 'case-sac', `${b.e}<small>${b.r[0]}</small>`)); });
+    for (let i = n; i < 24; i++) g.appendChild(el('div', 'case-sac vide'));
+  },
+  fenCadeaux() { majBest(); },
+  fenTeleport() {
+    const g = $('#grilleTp'); g.innerHTML = '';
+    LIEUX.forEach(L => { const b = el('button', 'dest' + (L.id === etat.lieu ? ' ici' : ''), `<div class="img" style="background-image:url(interface/fonds/${L.img}.jpg)"><em class="contour-fin">${esc(L.nom)}</em></div><div class="bas">${L.id === etat.lieu ? '📍 Tu es ici · ' : ''}${esc(L.txt)}</div>`);
+      b.onclick = () => teleport(L.id); g.appendChild(b); });
+  },
+  fenGratuit() {
+    const R = [['🪙', '100'], ['🎁', 'Cadeau'], ['🪙', '250'], ['🍁', 'Tire'], ['🪙', '500'], ['🎄', 'Sapin'], ['🫎', 'Orignal!']];
+    const j = $('#jours'); j.innerHTML = '';
+    R.forEach(([e, t], i) => j.appendChild(el('div', 'jour' + (i + 1 < etat.jour || (i + 1 === etat.jour && etat.pris) ? ' pris' : '') + (i + 1 === etat.jour && !etat.pris ? ' auj' : '') + (i === 6 ? ' j7' : ''), `<span>Jour ${i + 1}</span><span class="em">${e === '🪙' ? P : e}</span><span>${t}</span>`)));
+    $('#btnReclamer').style.opacity = etat.pris ? .5 : 1;
+  },
+  fenClassement() {
+    const l = $('#listeClassement'); l.innerHTML = '';
+    OG.forEach((n, i) => l.appendChild(el('div', 'emploi', `<span class="em" style="background:${['#ffe48a', '#e6ebf5', '#f5c08a'][i] || '#eef4fb'};font:700 18px var(--f)">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}</span><span class="txt"><b>${esc(n)}</b><small>${i === 0 ? 'Patron de la Tour Macaroni' : 'Citoyen OG'}</small></span><span class="sal">${fmt(98000 / (i + 1.3))}<img src="${IC('piece')}" alt=""></span>`)));
+  },
+  fenOptions() {
+    const l = $('#listeOptions'); l.innerHTML = '';
+    [['musique', 'Musique de Noël'], ['sons', 'Effets sonores'], ['neige', 'Neige qui tombe'], ['ombres', 'Ombres'], ['notifs', 'Notifications']].forEach(([k, n]) => {
+      const d = el('div', 'opt', `<span>${n}</span><button class="bascule${etat.opts[k] ? ' on' : ''}"></button>`);
+      d.querySelector('button').onclick = ev => { etat.opts[k] = !etat.opts[k]; ev.currentTarget.classList.toggle('on'); son('clic'); sauver(); }; l.appendChild(d);
+    });
+    const r = el('div', 'opt', '<span>Recommencer à zéro</span><button class="rb rouge" style="height:30px;padding:0 10px"><span class="contour-fin" style="font:700 13px var(--f);margin-top:-5px">Effacer</span></button>');
+    r.querySelector('button').onclick = () => { localStorage.removeItem(CLE); location.reload(); }; l.appendChild(r);
+  }
+};
+
+/* ---------- actions ---------- */
+function acheter(o, carte, btn) {
+  if (etat.pieces < o.prix) { carte.classList.remove('secoue'); void carte.offsetWidth; carte.classList.add('secoue'); son('erreur'); return toast(`Il te manque ${fmt(o.prix - etat.pieces)} pièces`, 'piece', true); }
+  etat.pieces -= o.prix; etat.possede[o.id] = (etat.possede[o.id] || 0) + 1; son('achat'); toast(`${o.nom} ajouté à ton sac!`, 'build'); xp(6);
+  if (etat.obj === 1) etat.obj = 2; majHUD(true); RENDU.fenBatir();
+}
+let enQuart = false;
+function travailler(m, sal) {
+  if (enQuart) return toast('Doucement! Tu travailles déjà.', 'work', true);
+  enQuart = true; fermer(); son('clic'); teleport('metiers', true);
+  $('#txtQuart').textContent = `Au travail : ${m.titre} ${m.em}`; $('#quart').classList.add('on');
+  const b = $('#barQuart'); b.style.transition = 'none'; b.style.width = '0'; void b.offsetWidth; b.style.transition = 'width 3.2s linear'; b.style.width = '100%';
+  setTimeout(() => {
+    $('#quart').classList.remove('on'); enQuart = false;
+    const q = (etat.quarts[m.id] || 0) + 1; etat.quarts[m.id] = q;
+    const bonus = Math.round(sal * .25), total = sal + bonus;
+    $('#pNom').textContent = $('#pseudo').textContent; $('#pDate').textContent = new Date().toLocaleDateString('fr-CA');
+    $('#pBase').innerHTML = P + sal; $('#pBonus').innerHTML = P + bonus; $('#pMontant').innerHTML = P + total; $('#pTotal').innerHTML = P + total;
+    $('#pPour').textContent = `Pour : travailler comme ${m.titre} (${m.lieu})`;
+    $('#pBonusNom').textContent = q % 5 === 0 && q <= 15 ? `Promotion : ${GRADES[q / 5]}!` : 'Bonus d’employé excellent';
+    $('#btnPaie').onclick = ev => { fermer(); etat.gagne += total; gagner(total, ev.currentTarget); xp(15); humeur(-8); if (etat.obj < 3 && etat.obj >= 1) etat.obj = Math.max(etat.obj, 2); son('paie'); };
+    ouvrir('fenPaie'); son('paie');
+  }, 3300);
+}
+function humeur(d) { etat.humeur = Math.max(5, Math.min(100, etat.humeur + d)); majHUD(); }
+function teleport(id, silencieux) {
+  const L = LIEUX.find(l => l.id === id); etat.lieu = id;
+  fond(L.img); $('#nomLieu').textContent = L.nom; $('#carteLieu').textContent = L.nom;
+  $('#monde').classList.toggle('cadeaux', id === 'cadeaux');
+  if (!silencieux) { fermer(); son('tp'); toast(`Téléporté : ${L.nom}`, 'teleport'); }
+  if (id === 'cadeaux' && !silencieux) setTimeout(() => ouvrir('fenCadeaux'), 500);
+  if (id === 'maison') humeur(+15);
+  sauver();
+}
+$('#btnReclamer').onclick = ev => {
+  if (etat.pris) return toast('Reviens demain pour le jour ' + (etat.jour + 1) + '!', 'etoile', true);
+  etat.pris = true; gagner([100, 150, 250, 200, 500, 300, 1000][etat.jour - 1] || 100, ev.currentTarget); son('niveau'); toast('Cadeau du jour ' + etat.jour + ' réclamé!', 'cadeau');
+  $('#gratuit .bulle').style.display = 'none'; $('#minuteur').textContent = 'Demain : jour ' + (etat.jour + 1); RENDU.fenGratuit();
+};
+
+/* Monde des Cadeaux : boucle cadeaux → bestioles → pièces/s */
+let vie = 10, vieMax = 10;
+function majBest() {
+  $('#barVie').style.width = (vie / vieMax * 100) + '%'; $('#txtVie').textContent = `${vie} / ${vieMax}`;
+  const m = $('#mesBest'); m.innerHTML = ''; etat.bestioles.slice(-24).forEach(b => { const s = el('span', '', b.e); s.title = b.n + ' · ' + b.r; m.appendChild(s); });
+  if (!etat.bestioles.length) m.innerHTML = '<small style="color:var(--muted)">Aucune encore!</small>';
+}
+$('#zoneCadeau').addEventListener('pointerdown', e => {
+  if ($('#bestiole').classList.contains('on')) { $('#bestiole').classList.remove('on'); vie = vieMax = 10 + etat.bestioles.length * 2; return majBest(); }
+  const c = $('#grosCadeau'); c.classList.add('frappe'); setTimeout(() => c.classList.remove('frappe'), 70); son('frappe');
+  const z = $('#zoneCadeau').getBoundingClientRect(), s = z.width / $('#zoneCadeau').offsetWidth;
+  const d = el('span', 'degat contour-fin', '-1'); d.style.left = ((e.clientX - z.left) / s - 8) + 'px'; d.style.top = ((e.clientY - z.top) / s - 20) + 'px'; $('#zoneCadeau').appendChild(d); setTimeout(() => d.remove(), 700);
+  vie--; majBest();
+  if (vie <= 0) {
+    let t = Math.random() * 100, ri = 0; for (; ri < RARETES.length - 1; ri++) { t -= RARETES[ri][1]; if (t <= 0) break; }
+    const [e2, n] = BEST[ri], [rn, , mult, col] = RARETES[ri], g = mult;
+    etat.bestioles.push({ e: e2, n, r: rn, g }); $('#emBest').textContent = e2; $('#nomBest').textContent = n; $('#rarBest').textContent = rn; $('#rarBest').style.background = col;
+    $('#gainBest').innerHTML = `+${g} ${P}/s · touche pour continuer`; $('#bestiole').classList.add('on'); son('bestiole'); xp(10);
+    if (etat.obj < 3) etat.obj = 3; toast(`${n} (${rn}) adopté!`, 'cadeau'); majHUD(); majBest();
+  }
+});
+setInterval(() => { if ($('#intro.part')) { etat.pieces += revenu(); $('#nbPieces').textContent = fmt(etat.pieces); } }, 1000);
+setInterval(() => { if ($('#intro.part')) humeur(-1); }, 15000);
+$('#humeur').onclick = () => { teleport('maison'); toast('Repos à la maison : humeur +15', 'content'); };
+$('#btnChat').onclick = () => toast('[Saint-T] DY28 : bienvenue en ville!', 'phone');
+
+/* démarrage */
+function demarrer() { $('#intro').classList.add('part'); document.body.classList.add('joue'); son('niveau'); setTimeout(() => toast('Bienvenue à Saint-Tabarnouche!', 'etoile'), 300); setTimeout(() => toast('2 nouveaux messages sur ton téléphone', 'phone'), 1600); }
+$('#jouer').onclick = demarrer;
+const L0 = LIEUX.find(l => l.id === etat.lieu) || LIEUX[0];
+$('#fondA').style.backgroundImage = `url(interface/fonds/${L0.img}.jpg)`; $('#nomLieu').textContent = L0.nom; $('#carteLieu').textContent = L0.nom;
+if (etat.pris) { $('#gratuit .bulle').style.display = 'none'; $('#minuteur').textContent = 'Demain : jour ' + (etat.jour + 1); }
+echelle(); majHUD(); requestAnimationFrame(neige);
+const q = new URLSearchParams(location.search);
+if (q.has('direct') || q.has('fen')) { if (q.has('calme')) { $('#intro').classList.add('part'); document.body.classList.add('joue'); } else demarrer(); }
+if (q.get('fen')) setTimeout(() => ouvrir(q.get('fen')), 50);
+})();
+</script>
+</body>
+</html>
