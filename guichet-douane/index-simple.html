@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Guichet de Saint-Tabarnouche</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#07111f; font-family:Arial, Helvetica, sans-serif; }
+  #stage { position:absolute; left:50%; top:50%; width:1080px; height:1920px; transform-origin:center; overflow:hidden; background:linear-gradient(#8fd8ff 0 42%, #d9f4ff 42% 58%, #7b8794 58% 100%); }
+  .snow { position:absolute; inset:0; opacity:.55; background-image:radial-gradient(circle, white 0 3px, transparent 4px); background-size:95px 95px; animation:snow 7s linear infinite; }
+  @keyframes snow { to { background-position:40px 190px; } }
+  .mountain { position:absolute; top:430px; width:620px; height:420px; background:#eaf8ff; clip-path:polygon(50% 0,100% 100%,0 100%); }
+  .mountain.left { left:-170px; } .mountain.right { right:-190px; top:470px; }
+  .sign { position:absolute; top:250px; left:55px; width:700px; padding:28px 34px; background:#07883f; color:white; border:10px solid white; border-radius:28px; box-shadow:0 14px 0 rgba(0,0,0,.18); transform:rotate(-1deg); }
+  .sign small { display:block; font-size:34px; font-weight:900; letter-spacing:2px; }
+  .sign strong { display:block; font-size:72px; line-height:.95; font-weight:1000; }
+  .population { position:absolute; top:470px; left:70px; background:#fff; border:6px solid #123; border-radius:18px; padding:12px 22px; font-size:34px; font-weight:1000; }
+  .bunting { position:absolute; top:610px; left:0; width:100%; display:flex; justify-content:center; gap:8px; }
+  .bunting i { width:58px; height:78px; clip-path:polygon(0 0,100% 0,50% 100%); }
+  .road { position:absolute; left:-120px; bottom:-80px; width:760px; height:1050px; background:#39424d; transform:perspective(500px) rotateX(48deg) rotateZ(7deg); border-left:18px solid #f7d117; border-right:18px solid #f7d117; }
+  .road:after { content:""; position:absolute; left:49%; top:0; width:18px; height:100%; background:repeating-linear-gradient(#fff 0 90px, transparent 90px 170px); }
+  #queue { position:absolute; left:95px; bottom:205px; width:560px; height:760px; }
+  .person { position:absolute; width:118px; text-align:center; transition:all .55s ease; filter:drop-shadow(0 12px 8px rgba(0,0,0,.25)); }
+  .person .head { width:82px; height:82px; margin:auto; background:#f2c48d; border:6px solid rgba(0,0,0,.18); border-radius:16px; position:relative; }
+  .person .head:before,.person .head:after { content:""; position:absolute; top:30px; width:10px; height:14px; background:#17202a; border-radius:50%; }
+  .person .head:before{left:20px}.person .head:after{right:20px}
+  .person .mouth { position:absolute; left:31px; top:54px; width:20px; height:5px; background:#17202a; border-radius:5px; }
+  .person .body { width:104px; height:125px; margin:-4px auto 0; border-radius:18px 18px 8px 8px; border:6px solid rgba(0,0,0,.18); }
+  .person .legs { display:flex; justify-content:center; gap:12px; } .person .legs i { width:34px; height:78px; background:#243447; border-radius:0 0 10px 10px; }
+  .person .name { display:inline-block; max-width:150px; margin-top:5px; padding:5px 10px; background:rgba(0,0,0,.72); color:#fff; border-radius:999px; font-size:23px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .booth { position:absolute; right:35px; bottom:185px; width:405px; height:610px; background:#123f78; border:10px solid #0b294e; border-radius:28px 28px 0 0; box-shadow:-18px 18px 0 rgba(0,0,0,.16); }
+  .booth:before { content:""; position:absolute; left:-35px; right:-35px; top:-48px; height:72px; background:#f7d117; border:8px solid #0b294e; border-radius:24px; }
+  .officer { position:absolute; left:50%; top:55px; transform:translateX(-50%); text-align:center; }
+  .officer .cap { width:150px; height:55px; margin:auto; background:#0b294e; border-radius:80px 80px 12px 12px; position:relative; z-index:2; }
+  .officer .cap:after { content:"★"; color:#f7d117; font-size:42px; line-height:55px; }
+  .officer .face { width:145px; height:145px; margin:-12px auto 0; background:#f2c48d; border:7px solid rgba(0,0,0,.18); border-radius:22px; position:relative; }
+  .officer .face:before,.officer .face:after{content:"";position:absolute;top:58px;width:14px;height:18px;background:#17202a;border-radius:50%}.officer .face:before{left:38px}.officer .face:after{right:38px}
+  .officer .mouth{position:absolute;left:55px;top:105px;width:36px;height:6px;background:#17202a;border-radius:5px}
+  .officer .uniform{width:210px;height:150px;margin:-5px auto;background:#1555a5;border-radius:28px 28px 0 0;border:7px solid rgba(0,0,0,.18)}
+  .desk{position:absolute;left:-55px;right:-55px;bottom:0;height:230px;background:#f59b18;border-top:14px solid #8a4b00;display:grid;place-items:center}
+  .desk strong{background:#f7d117;border:7px solid #111;border-radius:16px;padding:12px 34px;font-size:54px;font-weight:1000;letter-spacing:2px}
+  #likesBar{position:absolute;top:42px;left:42px;right:42px;height:76px;background:rgba(0,0,0,.78);border:5px solid #f7d117;border-radius:999px;overflow:hidden;color:white}
+  #likesFill{height:100%;width:0;background:linear-gradient(90deg,#ff2d55,#ff9500,#f7d117);transition:width .35s}
+  #likesText{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;font-weight:1000;text-shadow:0 3px 4px #000}
+  #status{position:absolute;top:132px;left:50%;transform:translateX(-50%);background:#1246a0;color:white;border:5px solid white;border-radius:999px;padding:12px 28px;font-size:31px;font-weight:1000;white-space:nowrap;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+  #giftMenu{position:absolute;top:205px;right:28px;width:315px;background:rgba(5,25,48,.92);color:white;border:5px solid rgba(255,255,255,.75);border-radius:26px;padding:20px 22px;font-size:27px;line-height:1.25}
+  #giftMenu b{color:#f7d117} #giftMenu div{margin:11px 0}
+  #candidate{position:absolute;top:735px;left:48px;width:650px;background:white;border:8px solid #07883f;border-radius:30px;padding:24px 30px;box-shadow:0 16px 0 rgba(0,0,0,.18);opacity:0;transform:translateY(35px) rotate(-1deg);transition:.35s}
+  #candidate.show{opacity:1;transform:translateY(0) rotate(-1deg)}
+  #candidate .label{display:flex;justify-content:space-between;color:#07883f;font-size:27px;font-weight:1000}
+  #candidate h1{margin:8px 0;font-size:52px;line-height:1}
+  #candidate p{margin:10px 0;font-size:39px;line-height:1.18;font-weight:800}
+  #candidate .job{color:#07883f;font-size:31px;font-weight:1000}
+  #stamp{position:absolute;right:28px;bottom:22px;border:9px solid #07883f;color:#07883f;border-radius:16px;padding:8px 22px;font-size:54px;font-weight:1000;transform:rotate(-10deg) scale(2.4);opacity:0}
+  #stamp.show{opacity:1;transform:rotate(-10deg) scale(1);transition:.18s}
+  #stamp.refused{border-color:#d90429;color:#d90429} #stamp.prison{border-color:#5a189a;color:#5a189a}
+  #passport{position:absolute;left:90px;bottom:105px;width:690px;background:#fff3c4;border:7px solid #d9a441;border-radius:26px;padding:22px 30px;box-shadow:0 14px 0 rgba(0,0,0,.18);opacity:0;transform:translateY(60px);transition:.35s}
+  #passport.show{opacity:1;transform:none} #passport small{font-size:27px;font-weight:1000;color:#8a4b00} #passport strong{display:block;font-size:50px} #passport span{font-size:32px;font-weight:800}
+  #toast{position:absolute;left:50%;bottom:48px;transform:translate(-50%,90px);max-width:900px;background:rgba(0,0,0,.82);color:white;border-radius:999px;padding:18px 34px;font-size:34px;font-weight:900;text-align:center;transition:.3s}
+  #toast.show{transform:translate(-50%,0)}
+  #counters{position:absolute;left:42px;right:42px;bottom:118px;display:flex;justify-content:space-between;gap:18px}
+  .counter{flex:1;text-align:center;color:white;border:6px solid white;border-radius:999px;padding:14px;font-size:35px;font-weight:1000;text-shadow:0 3px 3px rgba(0,0,0,.35)}
+  .green{background:#07883f}.red{background:#d90429}.purple{background:#5a189a}
+  #bigMessage{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.18);opacity:0;pointer-events:none;transition:.25s}
+  #bigMessage.show{opacity:1} #bigMessage div{background:#ff2d55;color:white;border:10px solid white;border-radius:45px;padding:38px 55px;font-size:88px;font-weight:1000;text-align:center;box-shadow:0 22px 0 rgba(0,0,0,.2);transform:rotate(-2deg)}
+  .confetti{position:absolute;width:18px;height:28px;top:-40px;animation:fall 2.8s linear forwards;z-index:20}
+  @keyframes fall{to{transform:translateY(2050px) rotate(720deg)}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div class="snow"></div><div class="mountain left"></div><div class="mountain right"></div>
+  <div id="likesBar"><div id="likesFill"></div><div id="likesText">☢️ NUKE DU CHAT · 0 / 30 000 likes</div></div>
+  <div id="status">🎮 LIVES INTERACTIFS</div>
+  <section class="sign"><small>BIENVENUE À</small><strong>SAINT-TABARNOUCHE</strong></section>
+  <div class="population">POPULATION : <span id="population">0</span> · EN FILE : <span id="queueCount">0</span></div>
+  <div id="giftMenu">
+    <div>🌌 <b>DEVENIR L’OFFICIER</b><br>Galaxie</div>
+    <div>🌊 <b>TSUNAMI</b><br>1 000 pièces et +</div>
+    <div>🚌 <b>AVANCE 5 + BUS</b><br>500 pièces et +</div>
+    <div>🕊️ <b>COUPE-FILE</b><br>Grue en papier</div>
+    <div>🌹 <b>AVANCE 1 PLACE</b><br>Rose</div>
+  </div>
+  <div class="bunting" id="bunting"></div>
+  <div class="road"></div><div id="queue"></div>
+  <section class="booth">
+    <div class="officer"><div class="cap"></div><div class="face"><div class="mouth"></div></div><div class="uniform"></div></div>
+    <div class="desk"><strong>OFFICIER</strong></div>
+  </section>
+  <section id="candidate">
+    <div class="label"><span>DANS CETTE VILLE</span><span>DEMANDE D’ENTRÉE</span></div>
+    <h1 id="candidateName">@visiteur</h1>
+    <p id="candidateRule">« Dans cette ville… »</p>
+    <div class="job" id="candidateJob">Métier demandé : Déneigeur officiel</div>
+    <div id="stamp">APPROUVÉ</div>
+  </section>
+  <section id="passport"><small>PASSEPORT · SAINT-TABARNOUCHE</small><strong id="passportName">@visiteur</strong><span id="passportMeta">Citoyen nº 000001</span></section>
+  <div id="counters">
+    <div class="counter green">✅ <span id="approvedCount">0</span> HABITANTS</div>
+    <div class="counter red">⛔ <span id="refusedCount">0</span> REFUSÉS</div>
+    <div class="counter purple">🔒 <span id="prisonCount">0</span> PRISON</div>
+  </div>
+  <div id="toast"></div>
+  <div id="bigMessage"><div id="bigText"></div></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+function fit(){ const s=Math.min(innerWidth/1080,innerHeight/1920); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize',fit); fit();
+['#ff2d55','#ff9500','#f7d117','#34c759','#0a84ff','#bf5af2'].forEach((c,i)=>{for(let j=0;j<3;j++){const e=document.createElement('i');e.style.background=c;$('bunting').appendChild(e)}});
+
+const jobs=['Déneigeur officiel','Boulanger de pâtés','Conducteur du train macaroni','Garde du château de glace','Maître poutine d’or','Pompier de la caserne','Barista du Tim-Tab','Astronaute de Mars','Moniteur de ski','Secrétaire du maire','Caissier du Tabarco','Chef du McTabar'];
+const colors=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2','#ff6482','#64d2ff'];
+let queue=[], current=null, approved=0, refused=0, prison=0, likes=0, likeGoal=30000, citizenNo=1, tts=false;
+const priorityUsers=new Set();
+const seenRules=new Set();
+
+function clean(s=''){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),4200);}
+function speak(text){if(!tts||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-CA';u.rate=1.02;speechSynthesis.speak(u);}
+function confetti(n=90){for(let i=0;i<n;i++){const e=document.createElement('i');e.className='confetti';e.style.left=Math.random()*1080+'px';e.style.background=colors[i%colors.length];e.style.animationDelay=(Math.random()*.7)+'s';stage.appendChild(e);setTimeout(()=>e.remove(),3800);}}
+function big(text,ms=2600){$('bigText').innerHTML=text;$('bigMessage').classList.add('show');setTimeout(()=>$('bigMessage').classList.remove('show'),ms);}
+function render(){
+  $('population').textContent=approved; $('queueCount').textContent=queue.length+(current?1:0);
+  $('approvedCount').textContent=approved; $('refusedCount').textContent=refused; $('prisonCount').textContent=prison;
+  $('likesFill').style.width=Math.min(100,likes/likeGoal*100)+'%';
+  $('likesText').textContent=`☢️ NUKE DU CHAT · ${likes.toLocaleString('fr-CA')} / ${likeGoal.toLocaleString('fr-CA')} likes`;
+  const people=[...(current?[current]:[]),...queue].slice(0,8);
+  $('queue').innerHTML=people.map((p,i)=>{
+    const x=20+i*58, y=520-i*62, scale=1.12-i*.055;
+    return `<div class="person" style="left:${x}px;top:${y}px;transform:scale(${scale});z-index:${20-i}"><div class="head"><div class="mouth"></div></div><div class="body" style="background:${p.color}"></div><div class="legs"><i></i><i></i></div><span class="name">@${esc(p.user)}</span></div>`;
+  }).join('');
+}
+function showCurrent(){
+  if(!current && queue.length) current=queue.shift();
+  const card=$('candidate'), stamp=$('stamp');
+  stamp.className=''; stamp.textContent='';
+  if(!current){card.classList.remove('show');render();return;}
+  $('candidateName').textContent='@'+current.user;
+  $('candidateRule').textContent='« '+current.rule+' »';
+  $('candidateJob').textContent='Métier demandé : '+current.job;
+  card.classList.add('show'); render(); speak(current.rule);
+}
+function addCandidate(event){
+  const rule=String(event.comment||'').trim();
+  if(!clean(rule).includes('dans cette ville')) return;
+  const key=event.user+'|'+clean(rule);
+  if(seenRules.has(key)) return; seenRules.add(key);
+  const person={user:event.user||'visiteur',nickname:event.nickname||event.user,rule,job:jobs[Math.floor(Math.random()*jobs.length)],color:colors[Math.floor(Math.random()*colors.length)]};
+  if(priorityUsers.has(person.user)){queue.unshift(person);priorityUsers.delete(person.user);toast(`🌹 @${person.user} passe en avant de la file!`);}
+  else queue.push(person);
+  if(!current) showCurrent(); else {toast(`🛂 @${person.user} entre dans la file!`);render();}
+}
+function verdict(kind){
+  if(!current){toast('Aucun candidat au guichet.');return;}
+  const person=current, stamp=$('stamp');
+  const labels={approved:'APPROUVÉ',refused:'REFUSÉ',prison:'EN PRISON'};
+  stamp.textContent=labels[kind]; stamp.className='show '+(kind==='approved'?'':kind);
+  if(kind==='approved'){
+    approved++; $('passportName').textContent='@'+person.user;
+    $('passportMeta').textContent=`Citoyen nº ${String(citizenNo++).padStart(6,'0')} · Métier : ${person.job}`;
+    $('passport').classList.add('show'); confetti(70); speak(`Approuvé! Bienvenue à Saint-Tabarnouche, ${person.user}.`);
+  } else if(kind==='refused'){refused++;speak(`Refusé! ${person.user}, retourne à la file.`);}
+  else {prison++;speak(`En prison! ${person.user}, direction la cellule de macaroni.`);}
+  current=null; render();
+  setTimeout(()=>{$('passport').classList.remove('show');showCurrent();},2300);
+}
+function addLikes(count,total){
+  if(total>likes) likes=total; else likes+=Number(count||0);
+  if(likes>=likeGoal){big('☢️ NUKE DU CHAT!<br>Toute la file passe!');confetti(180);speak('Objectif de likes atteint! Nuke du chat!');likeGoal+=30000;}
+  render();
+}
+function gift(event){
+  if(event.giftType===1 && !event.repeatEnd) return;
+  const name=clean(event.giftName), coins=Number(event.coins||0)*Number(event.repeatCount||1);
+  const move=(places,label)=>{
+    const i=queue.findIndex(p=>p.user===event.user);
+    if(i>=0){const [p]=queue.splice(i,1);queue.splice(Math.max(0,i-places),0,p);toast(`${label} pour @${event.user}!`);}
+    else {priorityUsers.add(event.user);toast(`${label} pour @${event.user}! Écris ta règle.`);}
+  };
+  if(name.includes('galaxy')||name.includes('galaxie')){big(`🌌 @${esc(event.user)}<br>DEVIENT L’OFFICIER!`);$('status').textContent=`🛂 OFFICIER : @${event.user}`;confetti(180);speak(`${event.user} devient l'officier de Saint-Tabarnouche!`);}
+  else if(name.includes('tsunami')||coins>=1000){big(`🌊 TSUNAMI!<br>Merci @${esc(event.user)}`);confetti(160);speak(`Tsunami! Merci ${event.user}!`);}
+  else if(coins>=500){move(5,'🚌 AVANCE 5 + BUS');big(`🚌 AVANCE 5 + BUS<br>@${esc(event.user)}`);speak(`${event.user} avance de cinq places en bus!`);}
+  else if(name.includes('crane')||name.includes('grue')||coins>=99){move(999,'🕊️ COUPE-FILE');speak(`Coupe-file pour ${event.user}!`);}
+  else if(name.includes('rose')||coins===1){move(Math.max(1,Number(event.repeatCount||1)),'🌹 AVANCE');speak(`Merci ${event.user} pour la rose! Tu avances dans la file.`);}
+  else {toast(`🎁 Merci @${event.user} pour ${event.giftName}!`);speak(`Merci ${event.user} pour le cadeau!`);}
+  render();
+}
+function handle(event){
+  if(event.type==='status'){$('status').textContent=event.connected?'🔴 EN DIRECT · LE GUICHET':'🎮 LIVES INTERACTIFS';toast(event.message||'');}
+  else if(event.type==='chat') addCandidate(event);
+  else if(event.type==='follow') toast(`✅ @${event.user} vient de s’abonner! Écris « Dans cette ville… »`);
+  else if(event.type==='share') toast(`↗️ Merci @${event.user} pour le partage!`);
+  else if(event.type==='like') addLikes(event.likeCount,event.totalLikeCount);
+  else if(event.type==='gift') gift(event);
+  else if(event.type==='command'){
+    if(event.command==='verdict') verdict(event.value);
+    if(event.command==='tts'){tts=Boolean(event.value);toast(tts?'🔊 Voix de l’officier activée':'🔇 Voix de l’officier désactivée');if(tts)speak('Ici l’officier de Saint-Tabarnouche. Le guichet est ouvert!');}
+    if(event.command==='voiceTest'){tts=true;speak('Test de voix. Bienvenue au guichet de Saint-Tabarnouche!');}
+    if(event.command==='reset'){queue=[];current=null;approved=refused=prison=likes=0;likeGoal=30000;citizenNo=1;seenRules.clear();$('candidate').classList.remove('show');render();}
+    if(event.command==='goal'){likeGoal=Math.max(100,Number(event.value)||30000);render();}
+  }
+}
+const source=new EventSource('/events');
+source.onmessage=e=>handle(JSON.parse(e.data));
+source.onerror=()=>{$('status').textContent='⚠️ CONNEXION AU SERVEUR PERDUE';};
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='a')verdict('approved'); if(k==='r')verdict('refused'); if(k==='p')verdict('prison');
+});
+render();
+</script>
+</body>
+</html>
