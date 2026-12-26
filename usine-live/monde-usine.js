@@ -27,8 +27,8 @@
     f.ajoute(new T.CircleGeometry(34, 56), 0xdfe9fb, [0.37, 0, 2.3], [-Math.PI / 2, 0, 0]);
     for (const [x, z, h] of [[-14, -27, 12], [-3, -30, 15], [9, -28, 13], [21, -22, 11], [-25, -18, 11], [-24, 8, 10], [24, 6, 10], [0, 30, 12], [-14, 26, 10], [14, 26, 11]]) { const a = alea() * 3; f.cone(0x7a7fc4, h * 0.75, h, [x, h / 2 - 0.6, z], [0, a, 0], 6); f.cone(0xffffff, h * 0.31, h * 0.4, [x, h * 0.805 - 0.6, z], [0, a, 0], 6); f.cone(0x5f68b0, h * 0.5, h * 0.62, [x + h * 0.42, h * 0.31 - 0.6, z + 1.5], [0, a + 1, 0], 6); f.cone(0xf4f6ff, h * 0.2, h * 0.24, [x + h * 0.42, h * 0.505 - 0.6, z + 1.5], [0, a + 1, 0], 6); }
     for (let i = 0; i < 40; i++) { const a = alea() * 6.283, d = 13 + alea() * 9; sapin(f, Math.cos(a) * d, Math.sin(a) * d, 2.4 + alea() * 2.6); }
-    for (const [x, z] of [[2.9, -1], [3.2, 1.5], [-5.4, 0.2], [-3.2, 2.7], [2.7, -4.6], [-6.4, -4.4]]) sapin(f, x, z, 1.6 + alea() * 0.9);
-    for (const [x, z] of [[3.1, 0.9], [-3.6, 0.6], [2.4, -3.6]]) { f.cyl(0x23305c, 0.03, 0.045, 2.5, [x, 1.25, z], [0, 0, 0], 8); f.boule(0xffe7a0, 0.13, [x, 2.55, z]); lueur(r, x, 2.55, z, 1.7); lueur(r, x, 0.05, z, 2.2, 0xffb45a, 0.22); f.cone(0x23305c, 0.17, 0.13, [x, 2.7, z]); }
+    for (const [x, z] of [[4.9, -3.4], [5.4, 3.6], [-5.4, 0.2], [-3.2, 2.7], [2.7, -4.6], [-6.4, -4.4]]) sapin(f, x, z, 1.6 + alea() * 0.9);
+    for (const [x, z] of [[3.2, 3.6], [-3.6, 0.6], [2.4, -3.6]]) { f.cyl(0x23305c, 0.03, 0.045, 2.5, [x, 1.25, z], [0, 0, 0], 8); f.boule(0xffe7a0, 0.13, [x, 2.55, z]); lueur(r, x, 2.55, z, 1.7); lueur(r, x, 0.05, z, 2.2, 0xffb45a, 0.22); f.cone(0x23305c, 0.17, 0.13, [x, 2.7, z]); }
     f.boule(0xffffff, 0.34, [3.0, 0.28, 2.2]); f.boule(0xffffff, 0.24, [3.0, 0.75, 2.2]); f.boule(0xffffff, 0.17, [3.0, 1.1, 2.2]); f.cone(0xf08a24, 0.03, 0.17, [2.85, 1.1, 2.26], [0, 0, 1.4], 6); f.cyl(0x23242e, 0.12, 0.13, 0.2, [3.0, 1.32, 2.2]); f.cyl(0x23242e, 0.2, 0.2, 0.03, [3.0, 1.23, 2.2]);
     // chemin damé jusqu'à l'atelier et plancher de bois
     f.boite(0xc3cdec, 3, 0.012, 9, [0, 0.003, 5.2]);
@@ -84,18 +84,50 @@
     m.neonM = new T.MeshBasicMaterial({ toneMapped: false, map: tx, transparent: true, fog: false, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }); const ne = new T.Mesh(new T.PlaneGeometry(3.42, 0.72), m.neonM); ne.position.set(-1.1, 3.42, -1.12); r.add(ne);
     return m;
   }
+  // mur de tous les t-shirts, à droite de l'atelier : 16 à la fois, les pages tournent
+  const MUR = { x: 4.1, y: 2.3, z: 0.5, l: 3.3, h: 4.125, parPage: 16 };
+  class Mur {
+    constructor(r) {
+      this.refait = () => { this.sale = true; }; this.liste = []; this.total = 0; this.page = 0; this.t = 0; this.merci = ''; this.c = document.createElement('canvas'); this.c.width = 1024; this.c.height = 1280; this.g = this.c.getContext('2d'); this.tex = new T.CanvasTexture(this.c); this.tex.colorSpace = T.SRGBColorSpace; this.tex.anisotropy = 8;
+      const g = this.obj = new T.Group(), f = new Fabrique(), { l, h, y } = MUR; for (const s of [-1, 1]) { f.boite(0x6b4426, 0.16, h + 0.85, 0.16, [s * (l / 2 + 0.06), (h + 0.85) / 2, -0.06]); f.boule(0xffffff, 0.16, [s * (l / 2 + 0.06), h + 0.88, -0.06], [1.1, 0.6, 1.1]); f.boule(0xf6f9ff, 0.36, [s * (l / 2 + 0.06), 0, 0], [1.3, 0.6, 1]); } f.boite(0x8a5c33, l + 0.2, h + 0.16, 0.08, [0, y, -0.06]); f.boite(0xffffff, l + 0.5, 0.12, 0.34, [0, y + h / 2 + 0.14, -0.04]); g.add(f.mesh());
+      const k = new Fabrique(); for (let i = 0; i <= 14; i++) k.boule(FETE[i % 5], 0.05, [-l / 2 + i * l / 14, y + h / 2 + 0.02 - Math.abs(Math.sin(i * Math.PI / 3.5)) * 0.06, 0.07], [1, 1.2, 1], 9); g.add(new T.Mesh(k.geo(), new T.MeshBasicMaterial({ vertexColors: true, fog: false })));
+      const p = new T.Mesh(new T.PlaneGeometry(l, h), new T.MeshBasicMaterial({ toneMapped: false, map: this.tex, fog: false })); p.position.set(0, y, 0); g.add(p); g.position.set(MUR.x, 0, MUR.z); g.rotation.y = -Math.PI / 2; r.add(g); this.dessine();
+    }
+    recoit(m) { this.liste = m.liste; this.total = m.total; this.page = 0; this.t = 0; this.dessine(); }
+    maj(dt, merci) { if (this.sale) { this.sale = false; this.dessine(); } const m = merci.join(', '); if (m !== this.merci) { this.merci = m; this.dessine(); } if (this.liste.length > MUR.parPage && (this.t += dt) > 9) { this.t = 0; this.page = (this.page + 1) % Math.ceil(this.liste.length / MUR.parPage); this.dessine(); } }
+    dessine() {
+      const g = this.g, L = 1024, H = 1280; g.fillStyle = '#fff6e3'; g.fillRect(0, 0, L, H); g.save(); g.setLineDash([18, 12]); g.lineWidth = 5; g.strokeStyle = '#d42a35aa'; g.strokeRect(16, 16, L - 32, H - 32); g.restore(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d42a35'; g.font = '900 66px Nunito, system-ui'; g.fillText('LE MUR DES T-SHIRTS', L / 2, 72, 940); g.fillStyle = '#1b2347'; g.font = '900 30px Nunito, system-ui'; g.fillText(this.total ? `${this.total} t-shirt${this.total > 1 ? 's' : ''} créé${this.total > 1 ? 's' : ''} avec vous` : 'Le premier t-shirt sera peut-être le tien', L / 2, 122, 900);
+      const vus = this.liste.slice(this.page * MUR.parPage, (this.page + 1) * MUR.parPage), lx = 240, hy = 265;
+      for (let i = 0; i < MUR.parPage; i++) {
+        const x = 32 + (i % 4) * lx + lx / 2, y = 146 + Math.floor(i / 4) * hy, m = vus[i];
+        if (!m) { g.save(); g.setLineDash([9, 8]); g.lineWidth = 3; g.strokeStyle = '#1b234733'; g.beginPath(); g.roundRect(x - 98, y + 14, 196, 206, 24); g.stroke(); g.restore(); if (i === vus.length) { g.fillStyle = '#1b2347aa'; g.font = '900 27px Nunito, system-ui'; g.fillText('Le tien ici', x, y + 118); } continue; }
+        const im = PEINTURE.image('/mur/' + m.f, this.refait); if (im) g.drawImage(im, x - 115, y, 230, 230); g.fillStyle = ['#1b2347', '#1d8a4b', '#2468c8', '#7a3fd0', '#b57a0a'][m.real] || '#1b2347'; g.font = '900 25px Nunito, system-ui'; g.fillText(m.nom + (m.note !== null ? ` · ${String(m.note).replace('.', ',')}` : ''), x, y + 242, lx - 12);
+      }
+      if (this.merci) { g.fillStyle = '#b57a0a'; g.font = '900 32px Nunito, system-ui'; g.fillText('Merci à ' + this.merci, L / 2, 1240, 940); } this.tex.needsUpdate = true;
+    }
+  }
   function camion() {
     const g = new T.Group(), f = new Fabrique(); f.boite(0xd42a35, 1.15, 0.95, 1, [0, 0.95, 0]); f.boite(0xffffff, 1.17, 0.12, 1.02, [0, 0.62, 0]); f.boite(0x1f5fd0, 0.55, 0.7, 0.95, [-0.86, 0.75, 0]); f.boite(0xbfe3ff, 0.03, 0.3, 0.75, [-1.14, 0.88, 0]); f.boite(0xbfe3ff, 0.3, 0.28, 0.97, [-0.92, 0.88, 0]); f.boite(0x5a3a26, 0.02, 0.7, 0.8, [0.575, 0.95, 0]);
     for (const x of [-0.8, 0.3]) for (const z of [-0.45, 0.45]) { f.cyl(0x1a1a24, 0.2, 0.2, 0.14, [x, 0.2, z], [Math.PI / 2, 0, 0], 16); f.cyl(0xffd23f, 0.08, 0.08, 0.16, [x, 0.2, z], [Math.PI / 2, 0, 0], 10); } g.add(f.mesh());
     const e = new T.Mesh(new T.PlaneGeometry(1.05, 0.3), new T.MeshBasicMaterial({ toneMapped: false, transparent: true, map: toile(512, 146, c => { c.fillStyle = '#fff'; c.font = '900 58px Nunito, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SAINT-TABARNOUCHE', 256, 74, 490); }) })); e.position.set(0, 1.12, 0.505); g.add(e); return g;
   }
   function fusee() { const g = new T.Group(), f = new Fabrique(); f.cyl(0xffffff, 0.3, 0.34, 1.5, [0, 1.15, 0], [0, 0, 0], 20); f.cone(0xe8384f, 0.3, 0.6, [0, 2.2, 0], [0, 0, 0], 20); f.tore(0xe8384f, 0.33, 0.05, [0, 0.55, 0], [Math.PI / 2, 0, 0]); f.boule(0x7fd0ff, 0.15, [0.22, 1.5, 0.2]); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; f.boite(0xe8384f, 0.05, 0.6, 0.35, [Math.sin(a) * 0.42, 0.45, Math.cos(a) * 0.42], [0, a, 0]); } f.cyl(0x39426e, 0.18, 0.26, 0.25, [0, 0.3, 0]); g.add(f.mesh()); return g; }
+  const PAPIERS = [
+    ['#d42a35', '#fff6e3', c => { for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { c.beginPath(); c.arc(x * 52 + (y % 2) * 26 + 12, y * 52 + 22, 10, 0, 7); c.fill(); } }, 0xfff6e3],
+    ['#1d8a4b', '#d42a35', c => { for (let i = 0; i < 4; i++) { c.globalAlpha = 0.75; c.fillRect(i * 64 + 10, 0, 26, 256); c.fillRect(0, i * 64 + 10, 256, 26); c.globalAlpha = 1; c.fillStyle = '#ffd23f'; c.fillRect(i * 64 + 48, 0, 4, 256); c.fillRect(0, i * 64 + 48, 256, 4); c.fillStyle = '#d42a35'; } }, 0xffd23f],
+    ['#1f5fd0', '#ffffff', c => { c.lineWidth = 4; c.lineCap = 'round'; for (const [x, y, r] of [[45, 50, 26], [150, 35, 18], [215, 105, 26], [100, 130, 20], [35, 190, 22], [165, 200, 30]]) for (let i = 0; i < 6; i++) { const a = i * 1.0472, q = (d, b) => [x + Math.cos(a + b) * d, y + Math.sin(a + b) * d]; c.beginPath(); c.moveTo(x, y); c.lineTo(...q(r, 0)); c.moveTo(...q(r * 0.6, 0)); c.lineTo(...q(r * 0.9, 0.35)); c.moveTo(...q(r * 0.6, 0)); c.lineTo(...q(r * 0.9, -0.35)); c.stroke(); } }, 0xffffff],
+    ['#e0a526', '#fff3b8', c => { for (const [x, y, r] of [[40, 40, 20], [130, 70, 13], [210, 35, 18], [80, 130, 15], [185, 145, 22], [40, 215, 16], [125, 215, 19], [225, 225, 12]]) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * 0.6283 - 1.571, d = i % 2 ? r * 0.42 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.fill(); } }, 0xd42a35]];
   // un carton qui se monte : fond, rabats, ruban, étiquette
   function carton() {
     const g = new T.Group(), f = new Fabrique(), c = 0xd0a062, L = 0.44, H = 0.2; f.boite(0xb98a50, L, 0.012, L, [0, 0.006, 0]); for (const s of [-1, 1]) { f.boite(c, L, H, 0.014, [0, H / 2, s * L / 2]); f.boite(c, 0.014, H, L, [s * L / 2, H / 2, 0]); } g.add(f.mesh());
     const rab = [-1, 1].map(s => { const p = new T.Group(), q = new Fabrique(); q.boite(0xdcb074, L / 2, 0.012, L, [-s * L / 4, 0, 0]); p.add(q.mesh()); p.position.set(s * L / 2, H, 0); g.add(p); return p; });
     const ru = [-0.11, 0, 0.11].map(z => { const q = new Fabrique(); q.boite(0xffffff, L * 1.02, 0.012, 0.07, [0, H + 0.012, z]); const m = q.mesh(); g.add(m); return m; });
-    const et = new T.Mesh(new T.PlaneGeometry(0.3, 0.15), new T.MeshBasicMaterial({ transparent: true })); et.position.set(0, H / 2, L / 2 + 0.012); g.add(et); g.userData = { rab, ru, et, nom: '' }; return g;
+    const et = new T.Mesh(new T.PlaneGeometry(0.3, 0.15), new T.MeshBasicMaterial({ transparent: true })); et.position.set(0, H / 2, L / 2 + 0.012); g.add(et);
+    // emballage cadeau : papier, ruban croisé et boucle, un modèle par niveau
+    const E = 0.012, papiers = PAPIERS.map(([fond, motif, dessin, ruban]) => {
+      const p = new T.Group(), t = toile(256, 256, c => { c.fillStyle = fond; c.fillRect(0, 0, 256, 256); c.fillStyle = c.strokeStyle = motif; dessin(c); }), m = new T.Mesh(new T.BoxGeometry(L + E * 2, H + E * 2, L + E * 2), new T.MeshLambertMaterial({ map: t })); m.position.y = H / 2 + E; m.castShadow = m.receiveShadow = true; p.add(m);
+      const q = new Fabrique(), h = H + E * 2; q.boite(ruban, 0.06, h + 0.008, L + E * 2 + 0.008, [0, H / 2 + E, 0]); q.boite(ruban, L + E * 2 + 0.008, h + 0.008, 0.06, [0, H / 2 + E, 0]); for (const s of [-1, 1]) { q.tore(ruban, 0.055, 0.02, [s * 0.066, h + 0.055, 0], [0.5, 0, s * 0.35]); q.boite(ruban, 0.045, 0.012, 0.17, [s * 0.06, h + 0.014, 0.09], [0, s * 0.45, 0]); } q.boule(ruban, 0.032, [0, h + 0.035, 0]); const r = q.mesh(); r.castShadow = true; p.add(r); p.visible = false; g.add(p); return p; });
+    g.userData = { rab, ru, et, papiers, nom: '' }; return g;
   }
 
   class MondeUsine {
@@ -107,7 +139,7 @@
       // ombres : à chaque image sur le Mac, calculées une seule fois dans le casque pour garder la fluidité
       l.castShadow = true; l.shadow.mapSize.set(vue === 'ecran' ? 2048 : 1024, vue === 'ecran' ? 2048 : 1024); Object.assign(l.shadow.camera, { left: -5, right: 5, top: 4.6, bottom: -4.2, near: 1, far: 16 }); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.045; l.shadow.radius = 4;
       this.cielG = new T.Group(); this.cielG.scale.setScalar(1.9); this.cielG.rotation.y = Math.PI; r.add(this.cielG); this.aurores = ciel(this.cielG);
-      ville(r); this.m = usine(r);
+      ville(r); this.m = usine(r); this.murT = new Mur(r);
       // lattes du tapis
       this.lattes = new T.InstancedMesh(new T.BoxGeometry(0.55, 0.02, 0.105), new T.MeshLambertMaterial({ color: 0x222a4d }), 44); this.lattes.frustumCulled = false; r.add(this.lattes); this.def = 0;
       // chevalet
@@ -132,6 +164,7 @@
     recoit(m) {
       if (m.type === 'dessin') { this.peinture(m.id).tout(m.ops, m.couleur); this.cour = Math.max(this.cour, m.id); }
       else if (m.type === 'op') { this.peinture(m.id).ajoute(m.op); this.vuOp(m.op); }
+      else if (m.type === 'mur') { const n = m.total > this.murT.total && this.e; this.murT.recoit(m); if (n) this.et.jet(MUR.x - 0.3, 3.4, MUR.z, 60, FETE, 1.8); }
       else if (m.type === 'etat') { this.e = m; this.cour = m.dessin; for (const v of m.evts) { this.effet(v); this.surEvt(v, m); } this.menage(); }
     }
     vuOp(o) { this.opT = this.t; const x = o.p ? o.p[o.p.length - 2] : o.x, y = o.p ? o.p[o.p.length - 1] : o.y; if (x !== undefined) this.pointe = this.surToile(x, y); if (o.c && o.t !== 'gomme') this.encre = o.c; }
@@ -142,11 +175,12 @@
       if (v.k === 'pose') E.jet(POSE.x, 1.05, POSE.z, 24, FETE, 1);
       if (v.k === 'machine') { this.mach[v.m] = 1.6; const g = this.m[v.m].position; E.jet(g.x, g.y + 0.6, g.z, 20, v.m === 'sechoir' ? [0xffa53a, 0xffd23f] : FETE, 1.1); }
       if (v.k === 'ruban' || v.k === 'carton' || v.k === 'lettre') { E.jet(-2.78, 1.15, -2.1, 8, [0xffffff, 0xffd23f], 0.7); this.tape = 0.25; }
+      if (v.k === 'emballe') { E.jet(-2.78, 1.2, -2.1, 50, FETE, 1.3); this.tape = 0.5; }
       if (v.k === 'rate') { this.texte('Oups !', -2.78, 1.6, -2.1, '#ff8a8a'); }
       if (v.k === 'expedie') { E.jet(-3.4, 1.2, -2.1, 60, FETE, 1.8); this.departT = 5; this.texte(v.nom, -2.9, 1.8, -2, '#ffd23f'); this.parti = { id: v.id, t: 0 }; }
       if (v.k === 'niveau') { E.jet(-0.6, 2, -1.6, 140, FETE, 3); }
       if (v.k === 'realisme') E.jet(0, 1.4, -0.7, 80, [0xffd23f, 0xffffff, 0xff7ad9], 1.8);
-      if (v.k === 'cadeau') E.jet(1.3, 5.8, -2.9, 30, FETE, 1.6);
+      if (v.k === 'cadeau') { E.jet(1.3, 5.8, -2.9, 30, FETE, 1.6); if (this.vue === 'casque') this.texte(`Merci ${v.nom} ! +${v.pieces}`, 0, 2.44, CHEVALET.z + 0.05, '#ffd23f'); }
     }
     texte(t, x, y, z, fond) { const s = etiquette(t, { fond, h: 0.2 }); s.position.set(x, y, z); s.userData.vie = 1.6; this.racine.add(s); this.textes.push(s); if (this.textes.length > 4) jette(this.textes.shift()); }
     plan(id) { let m = this.plans.get(id); if (!m) { m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ toneMapped: false, map: this.peinture(id).tex, transparent: true, side: T.DoubleSide, alphaTest: 0.02, fog: false })); this.racine.add(m); this.plans.set(id, m); } return m; }
@@ -177,7 +211,7 @@
       this.et.maj(dt); this.textes = this.textes.filter(s => { s.userData.vie -= dt; s.position.y += dt * 0.25; s.material.opacity = Math.min(1, s.userData.vie * 3); if (s.userData.vie <= 0) { jette(s); return false; } return true; });
       for (const q of this.peintures.values()) if (q.compose()) q.tex.needsUpdate = true;
       if (!e) return null;
-      this.dessineCarte(e); this.visage(e);
+      this.dessineCarte(e); this.visage(e); this.murT.maj(dt, e.merci || []);
       // tapis et machines
       this.def = (this.def + dt * 0.09 * (e.turbo ? 2.8 : 1)) % 1; const M = new T.Matrix4(), Q = new T.Quaternion(), ax = new T.Vector3(0, 1, 0), un = new T.Vector3(1, 1, 1); for (let i = 0; i < 44; i++) { const s = (i / 44 + this.def / 4) % 1, c = chemin(s); Q.setFromAxisAngle(ax, s * (L1 + L2) < L1 ? 0 : Math.PI / 2); M.compose(new T.Vector3(c[0], c[1] - 0.02, c[2]), Q, un); this.lattes.setMatrixAt(i, M); } this.lattes.instanceMatrix.needsUpdate = true;
       for (const n in this.mach) this.mach[n] = Math.max(0, this.mach[n] - dt); const a = n => (this.mach[n] || 0) > 0;
@@ -195,7 +229,7 @@
       // mur des créations
       e.mur.forEach((c, i) => { const m = this.plan(c.id); m.visible = true; const x = -4.05 + (i % 8) * 0.76; m.position.lerp(new T.Vector3(x, 2.36, -3.14), k(4)); m.rotation.set(0, 0, Math.sin(t * 1.2 + i) * 0.03); m.scale.setScalar(lerp(m.scale.x, 0.7, k(4))); });
       // cartons
-      const po = e.poste, B = this.carton, u = B.userData; B.visible = !!po && po.etape > 0; if (B.visible) { const f = po.etape > 1 ? 1 : po.tape ? 1 : 0; u.rab.forEach((q, i) => { q.rotation.z = lerp(q.rotation.z, f ? 0 : (i ? -1 : 1) * -2.2, k(12)); }); u.ru.forEach((q, i) => { q.visible = po.tape > i; }); u.et.visible = po.lettres > 0; if (u.et.visible && u.nom !== po.code + po.lettres) { u.nom = po.code + po.lettres; u.et.material.map?.dispose(); u.et.material.map = toile(256, 128, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '900 42px Nunito, system-ui'; g.fillText(po.nom, 128, 48, 240); g.font = '900 54px Nunito, system-ui'; g.fillText(po.code.slice(0, po.lettres), 128, 108); }); u.et.material.needsUpdate = true; } const c = { S: 0.85, M: 1, L: 1.15 }[po.taille]; B.scale.setScalar(c); }
+      const po = e.poste, B = this.carton, u = B.userData; B.visible = !!po && po.etape > 0; if (B.visible) { const f = po.etape > 1 ? 1 : po.tape ? 1 : 0; u.rab.forEach((q, i) => { q.rotation.z = lerp(q.rotation.z, f ? 0 : (i ? -1 : 1) * -2.2, k(12)); }); u.ru.forEach((q, i) => { q.visible = po.tape > i; }); u.papiers.forEach((p, i) => { p.visible = po.papier === i + 1; if (p.visible) p.scale.y = lerp(p.scale.y, 1, k(9)); else p.scale.y = 0.05; }); if (po.papier) u.ru.forEach(q => { q.visible = false; }); u.et.position.z = po.papier ? 0.244 : 0.232; u.et.position.y = 0.075; u.et.visible = po.lettres > 0; if (u.et.visible && u.nom !== po.code + po.lettres) { u.nom = po.code + po.lettres; u.et.material.map?.dispose(); u.et.material.map = toile(256, 128, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '900 42px Nunito, system-ui'; g.fillText(po.nom, 128, 48, 240); g.font = '900 54px Nunito, system-ui'; g.fillText(po.code.slice(0, po.lettres), 128, 108); }); u.et.material.needsUpdate = true; } const c = { S: 0.85, M: 1, L: 1.15 }[po.taille]; B.scale.setScalar(c); }
       this.tape = Math.max(0, (this.tape || 0) - dt); this.collegue.userData.bras.forEach((b, i) => { b.rotation.x = lerp(b.rotation.x, po ? -1.15 - (this.tape && (Math.floor(t * 12) + i) % 2 ? 0.5 : 0) : -0.15 + Math.sin(t * 2 + i) * 0.06, k(16)); }); this.collegue.userData.tete.rotation.x = po ? 0.35 : 0;
       this.client.userData.bras.forEach((b, i) => { b.rotation.x = i ? -2.4 + Math.sin(t * 7) * 0.3 : -0.1; }); this.client.position.y = Math.abs(Math.sin(t * 3.2)) * 0.05;
       // départ du camion ou de la fusée
@@ -206,5 +240,5 @@
       return e;
     }
   }
-  Object.assign(window, { MondeUsine, USINE: { CHEVALET, POSE, chemin } });
+  Object.assign(window, { MondeUsine, USINE: { CHEVALET, POSE, MUR, chemin } });
 })();

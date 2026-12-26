@@ -6,7 +6,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import { extname, join } from 'node:path';
@@ -23,6 +23,13 @@ const sansTikTok = process.argv.includes('--sans-tiktok');
 const jeu = new Usine();
 const CLE = randomBytes(4).toString('hex');
 const DOSSIER = join(root, 't-shirts'); mkdirSync(DOSSIER, { recursive: true });
+// ------------------------------------------------------------------ mur de tous les t-shirts (gardé d'un live à l'autre)
+const F_MUR = join(DOSSIER, 'mur.json'); let mur = [];
+try { mur = JSON.parse(readFileSync(F_MUR, 'utf8')); } catch {}
+mur = (Array.isArray(mur) ? mur : []).filter(m => m && existsSync(join(DOSSIER, String(m.f))));
+for (const f of readdirSync(DOSSIER).sort()) { const m = f.match(/^[\d-]+_([\w-]+)\.png$/); if (m && !mur.some(x => x.f === f)) mur.push({ f, nom: m[1].replace(/-+/g, ' ').trim(), note: null, real: 0 }); }
+const murMessage = () => { const l = mur.filter(m => !m.cache); return { type: 'mur', total: l.length, liste: l.slice(-100).reverse() }; };
+const changeMur = () => { writeFileSync(F_MUR, JSON.stringify(mur)); diffuse(murMessage()); };
 
 // ------------------------------------------------------------------ adresses et certificat
 function adresses() {
@@ -114,12 +121,13 @@ const page = (pages, local) => async (req, res) => {
   const chemin = new URL(req.url, 'http://x').pathname, non = () => { res.writeHead(404); res.end('Introuvable'); };
   try {
     if (chemin.startsWith('/avatar/')) { const a = await avatars.get(chemin.slice(8)); if (!a) return non(); res.writeHead(200, { 'Content-Type': a.type, 'Cache-Control': 'max-age=3600', 'X-Content-Type-Options': 'nosniff' }); return res.end(a.b); }
+    if (chemin.startsWith('/mur/')) { const m = mur.find(x => x.f === chemin.slice(5)); if (!m) return non(); const b = await readFile(join(DOSSIER, m.f)); res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' }); return res.end(b); }
     // l'écran du live envoie l'image finale : on garde chaque t-shirt dans le dossier t-shirts/
     if (local && req.method === 'POST' && chemin === '/garde') {
       if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return non();
       const u = new URL(req.url, 'http://x').searchParams, b = []; let t = 0; for await (const m of req) { t += m.length; if (t > 5e6) return non(); b.push(m); }
       const nom = String(u.get('nom') || 'inconnu').normalize('NFD').replace(/[^\w-]+/g, '-').slice(0, 30), d = new Date(), h = [d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join('-');
-      const img = Buffer.concat(b); if (img.subarray(1, 4).toString() !== 'PNG') return non(); await writeFile(join(DOSSIER, `${h}_${nom}.png`), img); res.writeHead(204); return res.end();
+      const img = Buffer.concat(b); if (img.subarray(1, 4).toString() !== 'PNG') return non(); const f = `${h}_${nom}.png`; await writeFile(join(DOSSIER, f), img); if (!mur.some(m => m.f === f)) mur.push({ f, nom: String(u.get('nom') || '').slice(0, 20), note: null, real: 0, ...jeu.infosT.get(Number(u.get('id'))) }); changeMur(); res.writeHead(204); return res.end();
     }
     const f = pages[chemin] || (COMMUNS.has(chemin) && chemin.slice(1)); if (!f) return non();
     const c = await readFile(join(root, f)); res.writeHead(200, { 'Content-Type': mime[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(c);
@@ -161,7 +169,8 @@ function collegue(m) {
     case 'ajoute': { const t = String(m.texte || '').trim().slice(0, 70); if (t) jeu.commande({ nom: pseudo({ nickname: m.nom || 'Saint-Tabarnouche' }), cle: '', type: 'idee', texte: t, accepte: true }); break; }
     case 'annuleCommande': jeu.actuelle = null; jeu.suivante(); break;
     case 'cadeaux': branches = !!m.on; note(branches ? '🟢 Cadeaux branchés au jeu' : '⏸ Cadeaux débranchés du jeu'); break;
-    case 'test': jeu.cadeau('Test', Number(m.pieces) || 1); break;
+    case 'test': { const a = m.autre ? null : jeu.actuelle; jeu.cadeau(a ? a.nom : 'Un spectateur', Number(m.pieces) || 1, a ? a.cle : 'test-autre'); break; }          // comme si la personne en cours donnait
+    case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
     case 'robot': jeu.robot2 = !!m.on; break;
@@ -187,11 +196,11 @@ function sockets(serveur, local, avecCle) {
     const c = { ws, local, role: avecCle ? 'collegue' : q.get('role') || '' };
     if (!local && !avecCle) c.role = 'casque';
     clients.add(c);
-    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d));
+    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d)); dit(c, murMessage());
     const compte = d => { if (c.role === 'casque') casques += d; jeu.collegueBranche = [...clients].some(x => x.role === 'collegue'); infos(); };
     compte(1);
     ws.on('message', b => { try { recu(c, JSON.parse(b)); } catch {} });
-    ws.on('close', () => { clients.delete(c); compte(-1); });
+    ws.on('close', () => { clients.delete(c); if (c.role === 'casque') jeu.raccroche(); compte(-1); });
     ws.on('error', () => {});
   });
 }
@@ -201,7 +210,7 @@ let avant = performance.now(), reste = 0, tour = 0;
 setInterval(() => {
   const n = performance.now(); reste = Math.min(0.2, reste + (n - avant) / 1000); avant = n;
   while (reste >= 1 / 60) { jeu.pas(1 / 60); reste -= 1 / 60; tour++; }
-  if (tour >= 3) { tour = 0; const s = JSON.stringify(jeu.image()); for (const c of clients) if (c.ws.bufferedAmount < 100000) dit(c, s); }
+  if (tour >= 3) { tour = 0; if (jeu.redessine) { jeu.redessine = false; diffuse(dessinComplet(jeu.dessin)); } const s = JSON.stringify({ ...jeu.image(), branches }); for (const c of clients) if (c.ws.bufferedAmount < 100000) dit(c, s); }
 }, 8);
 setInterval(infos, 3000);
 

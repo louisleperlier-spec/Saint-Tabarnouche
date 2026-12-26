@@ -35,7 +35,7 @@ export class Usine {
   }
   zero() {
     this.commandes = []; this.dessins = new Map(); this.chemises = []; this.poste = null; this.actuelle = null;
-    this.dons = new Map(); this.points = 0; this.niveau = 0; this.turbo = 0; this.livres = 0; this.mur = []; this.pause = false;
+    this.dons = new Map(); this.points = 0; this.niveau = 0; this.turbo = 0; this.livres = 0; this.mur = []; this.pause = false; this.merci = new Map(); this.infosT = new Map(); this.redessine = false;
     this.neuf();
   }
   evt(k, d = {}) { this.evts.push({ k, ...d }); }
@@ -44,7 +44,7 @@ export class Usine {
   commande({ nom, cle, type, texte, avatar = '', accepte = false }) {
     if (cle && this.commandes.some(c => c.cle === cle)) return null;                        // une demande à la fois par personne
     if (this.commandes.length >= 60) return null;
-    const c = { id: this.id++, nom, cle, type, texte, avatar, ok: accepte, real: niveauPour(this.dons.get(cle) || 0) }; this.commandes.push(c);
+    const c = { id: this.id++, nom, cle, type, texte, avatar, ok: accepte, pieces: this.dons.get(cle) || 0, real: niveauPour(this.dons.get(cle) || 0) }; this.commandes.push(c);
     if (accepte && !this.actuelle && !this.dessin.ops.length) this.suivante();
     return c;
   }
@@ -57,7 +57,11 @@ export class Usine {
   }
   // Réalisme : monte avec les pièces de la personne, ou à la main par le collègue.
   get real() { return this.actuelle ? this.actuelle.real : 4; }
-  realisme(id, n) { const c = this.actuelle?.id === id ? this.actuelle : this.commandes.find(x => x.id === id); if (c && n >= 0 && n <= 4) c.real = Math.floor(n); }
+  realisme(id, n) { const c = this.actuelle?.id === id ? this.actuelle : this.commandes.find(x => x.id === id); if (c && n >= 0 && n <= 4) { c.real = Math.floor(n); if (c === this.actuelle) this.photos(); } }
+  // les photos déjà posées suivent le nouveau niveau
+  photos() { for (const o of this.dessin.ops) if (o.t === 'photo' && o.f !== this.real) { o.f = this.real; this.redessine = true; } }
+  // le carton du pochoir s'enlève toujours avant de partir
+  sansPochoir() { const p = this.dessin.ops.findLast(o => o.t === 'pochoir'); if (p && p.i !== -1) { this.dessin.ops.push({ t: 'pochoir', i: -1 }); this.redessine = true; } }
   suivante() { const c = this.commandes.find(x => x.ok); if (c) this.prend(c.id); return !!c; }
 
   // ------------------------------------------------------------ dessin en cours
@@ -75,11 +79,11 @@ export class Usine {
   couleur(c) { if (!this.enMain && /^#[0-9a-f]{6}$/i.test(c)) this.dessin.couleur = c; }
 
   // ------------------------------------------------------------ décrocher, poser sur le tapis
-  decroche(main = 1) { if (!this.enMain) { this.enMain = { main: main ? 1 : 0 }; this.evt('decroche'); } }
+  decroche(main = 1) { if (!this.enMain) { this.sansPochoir(); this.enMain = { main: main ? 1 : 0 }; this.evt('decroche'); } }
   raccroche() { if (this.enMain) { this.enMain = null; this.evt('raccroche'); } }
   pose() {
-    const d = this.dessin, c = this.actuelle || { nom: 'Saint-Tabarnouche', texte: 'Création maison' };
-    this.chemises.push({ id: d.id, s: 0, nom: c.nom, cle: c.cle, real: c.real ?? 4, texte: c.texte, notes: new Map(), vus: {} });
+    this.sansPochoir(); const d = this.dessin, c = this.actuelle || { nom: 'Saint-Tabarnouche', texte: 'Création maison' };
+    this.chemises.push({ id: d.id, s: 0, nom: c.nom, cle: c.cle, real: c.real ?? 4, pieces: c.pieces || 0, texte: c.texte, notes: new Map(), vus: {} });
     if (c.cle) this.dons.delete(c.cle);                                                       // les pièces ont servi pour ce t-shirt-là
     this.actuelle = null; this.evt('pose', { id: d.id, nom: c.nom }); this.neuf(); this.suivante();
   }
@@ -92,15 +96,17 @@ export class Usine {
   // ------------------------------------------------------------ poste des cartons (clavier du collègue)
   ouvrePoste(c) {
     const h = this.hasard, code = Array.from({ length: 3 }, () => LETTRES[Math.floor(h() * LETTRES.length)]).join('');
-    this.poste = { id: c.id, nom: c.nom, texte: c.texte, etape: 0, taille: TAILLES[Math.floor(h() * 3)], code, tape: 0, lettres: 0, robotT: this.collegueBranche ? 12 : 1.4 };
+    this.poste = { id: c.id, nom: c.nom, texte: c.texte, etape: 0, taille: TAILLES[Math.floor(h() * 3)], code, tape: 0, lettres: 0, real: c.cle || c.pieces ? c.real : 0, papier: 0, robotT: this.collegueBranche ? 12 : 1.4 };
     this.evt('poste', { nom: c.nom });
   }
+  // Étape 1.5 : emballage cadeau (papier 1 à 4), seulement pour les personnes qui ont donné.
   // touche : '1' '2' '3' (carton), 'espace' (ruban), une lettre (étiquette), 'entree' (camion)
   touche(k, deRobot = false) {
     const p = this.poste; if (!p) return false; if (!deRobot) p.robotT = 12;                 // le robot n'aide que si personne ne touche au clavier
     const rate = () => { this.evt('rate'); return false; };
     if (p.etape === 0) { if (!'123'.includes(k)) return false; if (TAILLES[k - 1] !== p.taille) return rate(); p.etape = 1; this.evt('carton'); }
-    else if (p.etape === 1) { if (k !== 'espace') return false; p.tape++; this.evt('ruban'); if (p.tape >= 3) p.etape = 2; }
+    else if (p.etape === 1) { if (k !== 'espace') return false; p.tape++; this.evt('ruban'); if (p.tape >= 3) p.etape = p.real ? 1.5 : 2; }
+    else if (p.etape === 1.5) { if (!/^[1-4]$/.test(k)) return false; if (Number(k) > p.real) return rate(); p.papier = Number(k); p.etape = 2; this.evt('emballe', { n: p.papier, nom: p.nom }); }
     else if (p.etape === 2) { if (!/^[a-z]$/i.test(k)) return false; if (k.toUpperCase() !== p.code[p.lettres]) return rate(); p.lettres++; this.evt('lettre'); if (p.lettres >= 3) p.etape = 3; }
     else if (p.etape === 3) { if (k !== 'entree') return false; this.expedie(); }
     return true;
@@ -109,25 +115,26 @@ export class Usine {
     const p = this.poste, c = this.chemises.find(x => x.id === p.id); this.poste = null;
     this.chemises = this.chemises.filter(x => x !== c); this.livres++;
     this.mur.push({ id: p.id, nom: p.nom }); while (this.mur.length > 8) this.dessins.delete(this.mur.shift().id);
+    this.infosT.set(p.id, { nom: p.nom, note: this.moyenne(c), real: c.real });
     this.evt('expedie', { id: p.id, nom: p.nom, note: this.moyenne(c), n: this.livres });
     this.gagne(this.r.pointsTshirt);
   }
   robot(dt) {
     const p = this.poste; if (!p || !this.robot2) return;
     if ((p.robotT -= dt) > 0) return; p.robotT = 0.7;
-    this.touche(p.etape === 0 ? String(TAILLES.indexOf(p.taille) + 1) : p.etape === 1 ? 'espace' : p.etape === 2 ? p.code[p.lettres] : 'entree', true);
+    this.touche(p.etape === 0 ? String(TAILLES.indexOf(p.taille) + 1) : p.etape === 1 ? 'espace' : p.etape === 1.5 ? String(p.real) : p.etape === 2 ? p.code[p.lettres] : 'entree', true);
   }
 
   // ------------------------------------------------------------ cadeaux : l'usine avance pour tout le monde, et le t-shirt de la personne devient plus réaliste
   cadeau(nom, pieces, cle = '') {
     const p = Math.max(1, Math.floor(pieces) || 1);
-    if (cle) {
-      const total = (this.dons.get(cle) || 0) + p, n = niveauPour(total); this.dons.set(cle, total);
-      const c = this.actuelle?.cle === cle ? this.actuelle : this.commandes.find(x => x.cle === cle);
-      if (c && n > c.real) { c.real = n; if (c === this.actuelle) this.evt('realisme', { nom, n }); }
-    }
+    // sa commande : par son compte, ou par son nom si le collègue l'a écrite à la main
+    const sienne = x => x && (cle && x.cle === cle || !x.cle && x.nom.toLowerCase() === nom.toLowerCase()), c = sienne(this.actuelle) ? this.actuelle : this.commandes.find(sienne);
+    const total = (c && !c.cle ? c.pieces : this.dons.get(cle) || 0) + p, n = niveauPour(total); if (cle && (!c || c.cle)) this.dons.set(cle, total);
+    if (c) { c.pieces = total; if (n > c.real) { c.real = n; if (c === this.actuelle) { this.photos(); this.evt('realisme', { nom, n }); } } }
+    this.merci.set(nom, (this.merci.get(nom) || 0) + p); if (this.merci.size > 2000) this.merci.clear();
     this.turbo = Math.min(this.r.turboMax, this.turbo + Math.max(2, p * this.r.secondesParPiece));
-    this.evt('cadeau', { nom, pieces: p }); this.gagne(p);
+    this.evt('cadeau', { nom, pieces: p, commande: !!c, n }); this.gagne(p);
   }
   gagne(n) {
     this.points += n;
@@ -153,9 +160,9 @@ export class Usine {
   image() {
     const c = this.chemises[this.chemises.length - 1], n = v => Math.round(v * 1000) / 1000;
     const i = {
-      type: 'etat', t: n(this.t), dessin: this.dessin.id, enMain: this.enMain, chrono: Math.ceil(this.chrono || 0), actuelle: this.actuelle && { nom: this.actuelle.nom, id: this.actuelle.id, real: this.actuelle.real, type: this.actuelle.type, texte: this.actuelle.texte, avatar: this.actuelle.avatar },
+      type: 'etat', t: n(this.t), dessin: this.dessin.id, enMain: this.enMain, chrono: Math.ceil(this.chrono || 0), actuelle: this.actuelle && { nom: this.actuelle.nom, id: this.actuelle.id, real: this.actuelle.real, pieces: this.actuelle.pieces, type: this.actuelle.type, texte: this.actuelle.texte, avatar: this.actuelle.avatar },
       suite: this.commandes.filter(x => x.ok).slice(0, 3).map(x => x.nom), chemises: this.chemises.map(x => [x.id, n(x.s), x.nom]), vote: c && c.s < 1 ? { nom: c.nom, n: c.notes.size, moy: this.moyenne(c) } : null,
-      poste: this.poste, points: this.points, niveau: this.niveau, seuils: this.r.niveaux, turbo: Math.ceil(this.turbo), livres: this.livres, mur: this.mur, noms: this.noms,
+      poste: this.poste, points: this.points, niveau: this.niveau, seuils: this.r.niveaux, prochaine: AMELIORATIONS[this.niveau] || '', turbo: Math.ceil(this.turbo), livres: this.livres, mur: this.mur, merci: [...this.merci].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]), noms: this.noms,
       j1: this.j1La ? [this.j1.tete, ...this.j1.mains] : null, evts: this.evts
     };
     this.evts = []; return i;

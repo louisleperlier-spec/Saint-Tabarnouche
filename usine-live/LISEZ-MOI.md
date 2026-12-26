@@ -14,13 +14,14 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 - **Dessiner** : vise le t-shirt et garde la gâchette serrée (ou pince les doigts).
 - **Choisir** un outil, une couleur, une taille : vise la palette à gauche, gâchette.
 - **Attraper le t-shirt** : bouton de poignée. Amène-le sur le cercle jaune du tapis, à droite, puis lâche.
-- **Mains nues** : le gros bouton « C'est prêt ! » met le t-shirt dans ta main.
+- **Mains nues** : ferme le poing près du t-shirt pour l'attraper, ouvre la main pour le lâcher. Le gros bouton « C'est prêt ! » marche aussi.
+- **Pochoirs** : le bouton brun de la palette. Choisis une forme, vise le t-shirt, peins par-dessus, puis « Enlever le pochoir ».
 - **A ou X** : annuler. **B ou Y** : se replacer devant le chevalet.
 
 ## Le collègue
 
 - **Commandes** : « Accepter » ou « Refuser ». Rien du chat n'apparaît à l'écran avant.
-- **Cartons** : 1, 2 ou 3 pour la taille, espace 3 fois pour le ruban, les 3 lettres de l'étiquette, puis Entrée.
+- **Cartons** : 1, 2 ou 3 pour la taille, espace 3 fois pour le ruban, le papier cadeau (1 à 4, seulement si la personne a donné), les 3 lettres de l'étiquette, puis Entrée.
 - **Mini Paint à la souris** : pour dessiner sans le casque.
 - Sur un autre ordinateur, il ouvre l'adresse `http://…:4202/?cle=…` au complet.
 
@@ -30,13 +31,13 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 
 ## Réalisme selon les pièces de la personne
 
-| Pièces | Niveau | Outils |
-| --- | --- | --- |
-| Gratuit | Dessin d'enfant | crayon de cire |
-| 10 | Bande dessinée | feutre, pixels, remplissage, étampes, texte, photo |
-| 100 | Peinture | pinceau |
-| 500 | Réaliste | aérographe, estompage |
-| 1000 | Chef-d'œuvre | feuille d'or |
+| Pièces | Niveau | Outils | Pochoirs | Emballage |
+| --- | --- | --- | --- | --- |
+| Gratuit | Dessin d'enfant | crayon de cire | aucun | carton simple |
+| 10 | Bande dessinée | feutre, pixels, remplissage, étampes, texte, photo | 4 formes | rouge à pois |
+| 100 | Peinture | pinceau | 8 formes et le visage de la personne | carreaux |
+| 500 | Réaliste | aérographe, estompage | 12 formes et le visage | flocons |
+| 1000 | Chef-d'œuvre | feuille d'or | 12 formes et le visage | doré |
 
 Le jeu donne de meilleurs outils et rend la photo de profil plus vraie. Le reste du dessin, c'est toi qui le fais. Le collègue peut changer le niveau à la main.
 
@@ -46,4 +47,8 @@ Tous les cadeaux remplissent aussi la jauge de l'usine (150, 500, 1200, 2500 et 
 
 Ils sont débranchés au départ. Le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Reste à la caméra et au micro, et attends environ 30 minutes avant de les brancher. Ça baisse le risque, sans l'enlever.
 
-Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts`.
+Une fois branchés, l'écran montre le menu des cinq niveaux, combien de pièces manquent pour le prochain, et un merci pour chaque don. L'ordre des commandes ne change jamais.
+
+## Le mur des t-shirts
+
+Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts` et affiché sur le grand mur, à droite de l'atelier, même d'un live à l'autre. La caméra y va après chaque envoi. Le collègue peut retirer un t-shirt du mur sans effacer l'image.

@@ -15,6 +15,8 @@ button{font:700 15px system-ui;border:0;border-radius:10px;padding:10px 13px;bac
 .c{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#f3e4c6;margin-bottom:8px}.c.ok{background:#d9efd9}.c img,.c i{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#d5defa;color:#1b2347;font:900 24px system-ui;display:flex;align-items:center;justify-content:center}.c b{display:block}.c span{overflow-wrap:anywhere}.c small{display:block}
 #toile{width:100%;max-width:460px;aspect-ratio:1;display:block;margin:0 auto;background:#e9dcc4;border-radius:12px;touch-action:none;cursor:crosshair}.pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pal button{padding:8px 10px;font-size:14px}.pal .k{width:34px;height:34px;padding:0;border:2px solid #0006}.on{outline:4px solid #d42a35}
 code{color:#1f5fd0;font-size:15px;user-select:all;word-break:break-all}.oui{color:#13703a}.non{color:#b3202c}#log{font-size:13px;max-height:150px;overflow:auto;color:#4a5478}#qr svg{width:120px;background:#fff;border-radius:8px}
+#pochoirs button{width:52px;height:52px;padding:6px;background:#c99a5b}#pochoirs svg{width:100%;height:100%;display:block}#pochoirs .r{width:auto;background:#c02a3a}
+#mur{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:260px;overflow:auto}#mur div{text-align:center;font-size:12px;overflow:hidden}#mur img{width:100%;display:block}#mur button{font-size:12px;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -24,20 +26,22 @@ code{color:#1f5fd0;font-size:15px;user-select:all;word-break:break-all}.oui{colo
   <section id="poste"><h2>Cartons (au clavier)</h2><div id="ordre"></div><div class="touches" id="touches"></div></section>
   <section><h2>Commandes du chat</h2><p>Rien n'apparaît dans le live avant que tu cliques « Accepter ».</p><div id="cmds"></div>
     <form class="g" id="ajout"><input type="text" id="an" placeholder="Nom" maxlength="15" style="max-width:110px"><input type="text" id="at" placeholder="Idée de t-shirt" maxlength="70"><button>Ajouter</button></form></section>
+  <section><h2>Mur des t-shirts</h2><p>Tous les t-shirts expédiés, même ceux des lives d'avant. « Retirer » l'enlève du mur sans effacer l'image.</p><div id="mur"></div></section>
 </div>
 <div>
   <section><h2>T-shirt en cours <span id="encours" style="color:#1b2347"></span></h2><canvas id="toile" width="768" height="768"></canvas>
-    <div class="pal" id="outils"></div><div class="pal" id="coul"></div><div class="pal" id="etampes"></div><div class="pal" id="tail"></div>
+    <div class="pal" id="outils"></div><div class="pal" id="coul"></div><div class="pal" id="pochoirs"></div><div class="pal" id="etampes"></div><div class="pal" id="tail"></div>
     <div class="g" style="margin-top:10px"><input type="text" id="mot" maxlength="24" placeholder="Texte à écrire (vide = le nom)"></div><div class="pal" id="tissu"></div>
     <div class="g" style="margin-top:12px"><button id="an1">Annuler</button><button id="ef">Tout effacer</button><button id="go" class="r" style="margin-left:auto">Mettre sur le tapis</button></div></section>
 </div>
 <div>
   <section><h2>Cadeaux du live</h2><p id="tk"></p><div class="g"><button id="cad"></button><button data-m='{"type":"reconnecter"}'>Reconnecter TikTok</button></div>
     <p>Débranchés au départ : le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Attendez environ 30 minutes, à la caméra et au micro.</p>
-    <p>Les pièces d'une personne montent SON t-shirt : 10 bande dessinée, 100 peinture, 500 réaliste, 1000 chef-d'œuvre. Elles font aussi avancer l'usine.</p>
-    <div class="g">Tester : <button data-m='{"type":"test","pieces":20}'>20</button><button data-m='{"type":"test","pieces":200}'>200</button><button data-m='{"type":"test","pieces":1000}'>1000</button></div><div id="log"></div></section>
+    <p>Les pièces d'une personne montent SON t-shirt : 10 bande dessinée, 100 peinture, 500 réaliste, 1000 chef-d'œuvre. Elles débloquent aussi ses pochoirs (4, 8, puis 12) et son emballage cadeau, et font avancer l'usine. L'ordre des commandes ne change jamais.</p>
+    <p>Une fois les cadeaux branchés, le menu des niveaux s'affiche à l'écran du live.</p>
+    <div class="g">Essai, comme si la personne en cours donnait : <button data-m='{"type":"test","pieces":10}'>10</button><button data-m='{"type":"test","pieces":100}'>100</button><button data-m='{"type":"test","pieces":500}'>500</button><button data-m='{"type":"test","pieces":1000}'>1000</button><button data-m='{"type":"test","pieces":1,"autre":true}'>1 rose d'un autre</button></div><div id="log"></div></section>
   <section><h2>Meta Quest</h2><span id="cq"></span><p>Dans le navigateur du casque :</p><code id="aq"></code><div id="autre"><p>Collègue sur un autre ordinateur (même Wi-Fi) :</p><code id="ap"></code></div></section>
-  <section><h2>Écran du live</h2><div class="g"><button data-e="plan-auto">Caméra automatique</button><button data-e="plan-dessin">Dessin</button><button data-e="plan-usine">Usine</button><button data-e="plan-cartons">Cartons</button><button data-e="plan-ville">Ville</button></div>
+  <section><h2>Écran du live</h2><div class="g"><button data-e="plan-auto">Caméra automatique</button><button data-e="plan-dessin">Dessin</button><button data-e="plan-usine">Usine</button><button data-e="plan-cartons">Cartons</button><button data-e="plan-ville">Ville</button><button data-e="plan-mur">Mur des t-shirts</button></div>
     <div class="g" style="margin-top:8px"><button data-e="son">Son oui/non</button><button data-e="musique">Musique oui/non</button><button data-e="camera">Place de la caméra</button></div>
     <p><label><input type="checkbox" id="rob"> Un robot fait les cartons si personne ne touche au clavier</label></p><button id="zero">Repartir à zéro</button></section>
 </div>

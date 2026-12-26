@@ -25,23 +25,40 @@ const AIDES = ['Écris « t-shirt » + ton idée dans le chat', 'Écris « photo
 let carteCle = '';
 function hud(e) {
   const n = e.niveau, bas = n ? e.seuils[n - 1] : 0, haut = e.seuils[n]; $('jauge').firstChild.style.width = (haut ? Math.min(100, (e.points - bas) / (haut - bas) * 100) : 100) + '%';
-  ecrit($('niv').children[0], `Usine niveau ${n + 1}`); ecrit($('niv').children[1], e.turbo ? `Turbo ${e.turbo} s` : `${e.livres} expédié${e.livres > 1 ? 's' : ''}`); ecrit($('suite'), e.suite.length ? 'Ensuite : ' + e.suite.join(', ') : '');
+  ecrit($('niv').children[0], `Usine niveau ${n + 1}`); ecrit($('niv').children[1], e.turbo ? `Turbo ${e.turbo} s` : `${e.livres} expédié${e.livres > 1 ? 's' : ''}`); ecrit($('suite'), e.suite.length && Math.floor(monde.t / 6) % 2 ? 'Ensuite : ' + e.suite.join(', ') : haut ? `Encore ${haut - e.points} points : ${e.prochaine}` : e.suite.length ? 'Ensuite : ' + e.suite.join(', ') : '');
   const a = e.actuelle, C = $('carte'), cle = JSON.stringify(a); if (cle !== carteCle) { carteCle = cle; C.classList.toggle('non', !a); if (a) { const i = document.createElement(a.avatar ? 'img' : 'span'); if (a.avatar) { i.src = a.avatar; i.onerror = () => { const s = document.createElement('span'); s.textContent = [...a.nom][0]; i.replaceWith(s); }; } else i.textContent = [...a.nom][0]; C.firstElementChild.replaceWith(i); C.querySelector('b').textContent = a.nom; C.querySelector('p').textContent = a.texte; const m = C.querySelector('em'); m.textContent = PEINTURE.NIVEAUX[a.real].nom; C.style.setProperty('--fil', COUL[a.real]); } }
   if (a) ecrit(C.querySelector('u'), e.chrono ? `${Math.floor(e.chrono / 60)}:${String(e.chrono % 60).padStart(2, '0')}` : 'Vite !');
+  if (a) { const q = PEINTURE.NIVEAUX[a.real + 1]; ecrit(C.querySelector('i'), e.branches && q ? `+${Math.max(1, q.min - a.pieces)} pièce${q.min - a.pieces > 1 ? 's' : ''} : ${q.nom}` : ''); }
+  const M = $('menu'); M.style.display = e.branches ? 'grid' : 'none'; $('aide').style.display = e.branches ? 'none' : 'block'; M.style.opacity = $('annonce').classList.contains('on') ? 0 : 1; if (e.branches) { if (!M.firstChild) menu(M); [...M.querySelectorAll('div')].forEach((d, i) => d.classList.toggle('la', !!a && a.real === i)); }
   const V = $('vote'); V.style.display = e.vote && vue !== 'dessin' ? 'block' : 'none'; if (e.vote) { const t = `Le t-shirt de ${e.vote.nom} : ` + (e.vote.n ? `${String(e.vote.moy).replace('.', ',')}/10` : 'une note sur 10 ?'); ecrit(V, t); }
   ecrit($('aide'), AIDES[Math.floor(monde.t / 9) % AIDES.length]);
 }
+// menu : un vrai dessin fait avec les outils de chaque niveau
+function menu(M) {
+  const cer = (x, y, a, b = a, n = 26) => { const p = []; for (let i = 0; i <= n; i++) p.push(x + Math.cos(i / n * 6.283) * a, y + Math.sin(i / n * 6.283) * b); return p; }, plein = (x, y, R) => { const p = []; for (let r = R; r > 0.01; r -= 0.035) p.push(...cer(x, y, r)); return p; };
+  const chat = (t, c, e) => [{ t, c, e, p: cer(0.5, 0.47, 0.17, 0.15) }, { t, c, e, p: [0.35, 0.4, 0.35, 0.23, 0.45, 0.32] }, { t, c, e, p: [0.65, 0.4, 0.65, 0.23, 0.55, 0.32] }], face = (t, e) => [{ t, c: '#111318', e: e * 1.7, p: [0.43, 0.45, 0.431, 0.45] }, { t, c: '#111318', e: e * 1.7, p: [0.57, 0.45, 0.571, 0.45] }, { t, c: '#e8384f', e, p: [0.45, 0.54, 0.5, 0.57, 0.55, 0.54] }], mou = t => [-1, 1].flatMap(s => [0, 1].map(k => ({ t, c: '#111318', e: 0.008, p: [0.5 + s * 0.09, 0.51 + k * 0.03, 0.5 + s * 0.25, 0.49 + k * 0.06] })));
+  const D = [[...chat('cire', '#111318', 0.026), ...face('cire', 0.026), { t: 'cire', c: '#111318', e: 0.026, p: [0.5, 0.63, 0.5, 0.82] }, { t: 'cire', c: '#111318', e: 0.026, p: [0.36, 0.72, 0.64, 0.72] }],
+    [...chat('trait', '#111318', 0.022), { t: 'remplir', c: '#f08a24', x: 0.5, y: 0.47 }, ...face('trait', 0.024), ...mou('trait')],
+    [{ t: 'aqua', c: '#f08a24', e: 0.09, p: plein(0.5, 0.47, 0.15) }, ...chat('aqua', '#8a5230', 0.045), { t: 'aqua', c: '#ffd23f', e: 0.06, p: [0.44, 0.38, 0.56, 0.38] }, ...face('aqua', 0.045), ...mou('trait')],
+    null, null];
+  const vrai = or => [...(or ? [{ t: 'or', c: '#e0a526', e: 0.07, p: cer(0.5, 0.46, 0.25, 0.25, 60) }] : []), ...[-1, 1].flatMap(s => [{ t: 'aero', c: '#c46a20', e: 0.06, p: [0.5 + s * 0.14, 0.4, 0.5 + s * 0.14, 0.25, 0.5 + s * 0.06, 0.33, 0.5 + s * 0.14, 0.4, 0.5 + s * 0.13, 0.28] }, { t: 'aero', c: '#ff6fb5', e: 0.02, p: [0.5 + s * 0.125, 0.29, 0.5 + s * 0.11, 0.35, 0.5 + s * 0.125, 0.29] }]), ...[0, 1, 2].map(() => ({ t: 'aero', c: '#f08a24', e: 0.08, p: plein(0.5, 0.47, 0.13) })), { t: 'aero', c: '#8a5230', e: 0.05, p: cer(0.5, 0.48, 0.16, 0.14) }, { t: 'aero', c: '#ffffff', e: 0.05, p: plein(0.5, 0.55, 0.06) }, ...[-0.05, 0, 0.05].map(x => ({ t: 'aero', c: '#8a5230', e: 0.012, p: [0.5 + x, 0.34, 0.5 + x * 0.8, 0.4, 0.5 + x, 0.34, 0.5 + x * 0.8, 0.4] })), ...[-1, 1].flatMap(s => [{ t: 'trait', c: '#25a55f', e: 0.05, p: [0.5 + s * 0.07, 0.45] }, { t: 'trait', c: '#111318', e: 0.028, p: [0.5 + s * 0.07, 0.445, 0.5 + s * 0.07, 0.456] }, { t: 'trait', c: '#ffffff', e: 0.012, p: [0.5 + s * 0.07 + 0.01, 0.438] }]), { t: 'trait', c: '#e8384f', e: 0.024, p: [0.49, 0.52, 0.51, 0.52] }, ...mou('trait')];
+  D[3] = vrai(false); D[4] = vrai(true); const h = document.createElement('h2'); h.className = 'o'; h.textContent = 'Ton cadeau améliore TON t-shirt'; M.append(h);
+  PEINTURE.NIVEAUX.forEach((n, i) => { const d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), p = new Peinture(); d.style.setProperty('--c', COUL[i]); c.width = 208; c.height = 184; p.tout(D[i], '#ffffff'); p.compose(); c.getContext('2d').drawImage(p.rendu, 0.15 * 768, 0.13 * 768, 0.7 * 768, 0.62 * 768, 0, 0, 208, 184); b.textContent = n.min ? n.min + ' pièces' : 'Gratuit'; d.append(c, b, n.nom); M.append(d); });
+}
+// merci à chaque personne, même pour une rose ; une rafale garde la même étiquette
+const mercis = new Map();
+function merci(nom, n) { let m = mercis.get(nom); if (!m) { m = { n: 0, el: document.createElement('div') }; mercis.set(nom, m); $('toasts').append(m.el); if (mercis.size > 3) { const [k, v] = mercis.entries().next().value; clearTimeout(v.t); v.el.remove(); mercis.delete(k); } } m.n += n; m.el.textContent = `Merci ${nom} ! +${m.n}`; clearTimeout(m.t); m.t = setTimeout(() => { m.el.remove(); mercis.delete(nom); }, 4500); }
 monde.surEvt = (v, e) => {
   sons(v);
   if (v.k === 'commande') annonce('NOUVELLE COMMANDE', 'Un t-shirt pour ' + v.nom, 2000);
   if (v.k === 'pose') suivi = v.id;
   if (v.k === 'niveau') annonce('L’USINE GRANDIT !', v.quoi, 3400);
-  if (v.k === 'realisme') annonce(PEINTURE.NIVEAUX[v.n].nom.toUpperCase() + ' !', `Merci ${v.nom}, ton t-shirt monte d’un cran`, 3200);
-  if (v.k === 'cadeau' && v.pieces >= 20) monde.texte('Merci ' + v.nom, 0.9, 2.1, -0.6, '#ffd23f');
+  if (v.k === 'realisme') annonce(PEINTURE.NIVEAUX[v.n].nom.toUpperCase() + ' !', `Merci ${v.nom} ! ` + (v.n === 1 ? 'Pochoirs et emballage cadeau !' : v.n === 2 ? 'Pinceau, ton visage en pochoir !' : v.n === 3 ? 'Aérographe et 12 pochoirs !' : 'Feuille d’or et papier doré !'), 3200);
+  if (v.k === 'cadeau') { merci(v.nom, v.pieces); if (!v.commande && v.n) annonce(`MERCI ${v.nom.toUpperCase()} !`, 'Écris « t-shirt » + ton idée dans le chat', 4000); }
   if (v.k === 'expedie') { annonce('EXPÉDIÉ !', `${v.nom}` + (v.note !== null ? ` · note du chat : ${String(v.note).replace('.', ',')}/10` : ''), 3000); garde(v); }
 };
 // garde l'image du t-shirt dans le dossier t-shirts/
-function garde(v) { const p = monde.peintures.get(v.id); if (!p) return; p.compose(); p.rendu.toBlob(b => { if (b) fetch('/garde?nom=' + encodeURIComponent(v.nom), { method: 'POST', body: b }).catch(() => {}); }, 'image/png'); }
+function garde(v) { const p = monde.peintures.get(v.id); if (!p) return; p.compose(); p.rendu.toBlob(b => { if (b) fetch('/garde?id=' + v.id + '&nom=' + encodeURIComponent(v.nom), { method: 'POST', body: b }).catch(() => {}); }, 'image/png'); }
 
 // ---------------------------------------------------------------- son (fabriqué ici, aucun fichier)
 let ac, maitre, muet = P.has('muet'), musique = !P.has('sansmusique'), bruitB, prochaineNote = 0, pasM = 0;
@@ -58,7 +75,7 @@ function sons(v) {
   if (v.k === 'decroche') note(300, 0, 0.15, 0.14, 'triangle', 620);
   if (v.k === 'pose') { note(160, 0, 0.15, 0.3, 'sine', 70); souffle(0.3, 800, 0.2); }
   if (v.k === 'machine') { if (v.m === 'imprimante') for (let i = 0; i < 6; i++) note(i % 2 ? 420 : 520, i * 0.09, 0.07, 0.05, 'square'); if (v.m === 'sechoir') souffle(1.1, 700, 0.25); if (v.m === 'plieuse') [0, 0.35].forEach(q => { note(110, q, 0.16, 0.35, 'sine', 45); souffle(0.12, 2000, 0.2, q); }); }
-  if (v.k === 'carton') souffle(0.2, 500, 0.3); if (v.k === 'ruban') souffle(0.22, 3600, 0.3); if (v.k === 'lettre') note(900, 0, 0.05, 0.08, 'square'); if (v.k === 'rate') note(150, 0, 0.25, 0.14, 'sawtooth', 90);
+  if (v.k === 'carton') souffle(0.2, 500, 0.3); if (v.k === 'ruban') souffle(0.22, 3600, 0.3); if (v.k === 'emballe') { souffle(0.45, 2800, 0.3); [784, 988, 1175].forEach((f, i) => note(f, 0.35 + i * 0.07, 0.25, 0.1)); } if (v.k === 'lettre') note(900, 0, 0.05, 0.08, 'square'); if (v.k === 'rate') note(150, 0, 0.25, 0.14, 'sawtooth', 90);
   if (v.k === 'expedie') { [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.09, 0.3, 0.13)); note(233, 0.5, 0.35, 0.12, 'square'); note(233, 0.95, 0.4, 0.12, 'square'); }
   if (v.k === 'niveau' || v.k === 'realisme') [392, 523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.08, 0.4, 0.13));
   if (v.k === 'cadeau') { note(1319, 0, 0.12, 0.08, 'sine'); note(1760, 0.09, 0.25, 0.08, 'sine'); }
@@ -80,19 +97,22 @@ function airs() {
 setInterval(airs, 120);
 
 
-addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') action('musique'); if (e.code === 'KeyV') action('camera'); if (e.code === 'KeyC') plan = { auto: 'dessin', dessin: 'usine', usine: 'cartons', cartons: 'ville', ville: 'auto' }[plan]; });
+addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') action('musique'); if (e.code === 'KeyV') action('camera'); if (e.code === 'KeyC') plan = { auto: 'dessin', dessin: 'usine', usine: 'cartons', cartons: 'ville', ville: 'mur', mur: 'auto' }[plan]; });
 
 // ---------------------------------------------------------------- caméra : suit l'action toute seule
 let vue = 'dessin', suivi = 0; const pos = new THREE.Vector3(0.98, 1.78, 1.45), cible = new THREE.Vector3(-0.02, 1.3, -0.85), V3 = THREE.Vector3;
-const FIXES = { dessin: [[1.12, 1.72, 1.12], [-0.03, 1.14, -0.85], 52], cartons: [[-2.05, 1.95, 0.45], [-2.72, 0.95, -2.3], 54], ville: [[0.6, 2.6, 5.6], [-0.9, 1.5, -2], 58] };
+const FIXES = { dessin: [[1.12, 1.72, 1.12], [-0.03, 1.14, -0.85], 52], cartons: [[-2.05, 1.95, 0.45], [-2.72, 0.8, -2.3], 54], ville: [[0.6, 2.6, 5.6], [-0.9, 1.5, -2], 58], mur: [[-1.35, 2.1, 0.5], [4.1, 1.85, 0.5], 60] };
 function choisit(e) {
   if (plan !== 'auto') return plan; const dessine = monde.t - (monde.opT ?? -99) < 2.5;
   if (dessine && monde.opT > (choisit.t || 0) + 0.2) { suivi = 0; return 'dessin'; }
   const c = suivi && e.chemises.find(x => x[0] === suivi); if (c) { choisit.t = monde.t; return c[1] < 0.97 ? 'usine' : 'cartons'; }
-  if (monde.departT > 1.5 && !dessine) return 'cartons'; if (suivi) suivi = 0; return 'dessin';
+  if (monde.departT > 1.5 && !dessine) { choisit.mur = monde.t + 7.5; return 'cartons'; } if (suivi) suivi = 0;
+  // le mur : après chaque envoi, et de temps en temps quand personne ne dessine
+  if (!dessine && !e.enMain) { if (monde.t < (choisit.mur || 0)) return 'mur'; const calme = monde.t - Math.max(monde.opT ?? 0, choisit.mur || 0); if (calme > 60) choisit.mur = monde.t + 7; } else choisit.mur = Math.min(choisit.mur || 0, monde.t);
+  return 'dessin';
 }
 function filme(e, dt) {
-  const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f; monde.client.visible = !!e.actuelle && v !== 'usine'; if (monde.nomC) monde.nomC.visible = v !== 'usine';   // le client ne cache pas les machines
+  const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f; monde.client.visible = !!e.actuelle && v !== 'usine'; if (monde.nomC) monde.nomC.visible = v !== 'usine'; monde.geant.g.visible = v !== 'mur'; document.body.classList.toggle('mur', v === 'mur');   // le client ne cache pas les machines
   if (v === 'usine') { const m = e.chemises.find(x => x[0] === suivi) || e.chemises[0], q = USINE.chemin(m ? m[1] : 0.5), coin = m && m[1] < 0.42; p = coin ? [2.15, 2.05, Math.max(-0.9, q[2] + 1.5)] : [q[0] - 1.25, 2.35, -0.98]; c = [q[0] - (coin ? 0 : 0.15), 0.95, q[2]]; f = coin ? 52 : 66; } else [p, c, f] = FIXES[v];
   const a = coupe ? 1 : 1 - Math.exp(-dt * 2.5); pos.lerp(new V3(...p), a); cible.lerp(new V3(...c), a); cam.position.copy(pos).add(new V3(Math.sin(monde.t * 0.3) * 0.03, Math.sin(monde.t * 0.23) * 0.02, 0)); const as = innerWidth / innerHeight; cam.fov = as < 0.5625 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 0.5625 / as) * 180 / Math.PI : f; cam.updateProjectionMatrix(); cam.lookAt(cible);
 }

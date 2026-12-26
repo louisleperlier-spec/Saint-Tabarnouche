@@ -6,7 +6,7 @@ function connecte() {
   ws = new WebSocket(`ws://${location.host}/${location.search ? location.search + '&' : '?'}role=collegue`);
   ws.onclose = e => { $('tk').textContent = e.code === 4001 ? 'Adresse incomplète : recopie-la au complet, avec la clé.' : 'Le jeu est arrêté : relance DEMARRER-MAC.command'; $('tk').className = 'non'; setTimeout(connecte, 1500); };
   ws.onmessage = m => { const e = JSON.parse(m.data);
-    if (e.type === 'infos') infos(e); else if (e.type === 'dessin') { if (e.id >= dessin) { dessin = e.id; peint.tout(e.ops, e.couleur); } } else if (e.type === 'op') { if (e.id === dessin) peint.ajoute(e.op); } else if (e.type === 'etat') { E = e; if (e.evts.some(v => v.k === 'rate')) { $('poste').className = ''; void $('poste').offsetWidth; $('poste').className = 'rate'; } poste(e); outils(); } };
+    if (e.type === 'infos') infos(e); else if (e.type === 'mur') mur(e); else if (e.type === 'dessin') { if (e.id >= dessin) { dessin = e.id; peint.tout(e.ops, e.couleur); } } else if (e.type === 'op') { if (e.id === dessin) peint.ajoute(e.op); } else if (e.type === 'etat') { E = e; if (e.evts.some(v => v.k === 'rate')) { $('poste').className = ''; void $('poste').offsetWidth; $('poste').className = 'rate'; } poste(e); outils(); } };
 }
 connecte();
 document.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => envoie(JSON.parse(b.dataset.m)); }); document.querySelectorAll('[data-e]').forEach(b => { b.onclick = () => envoie({ type: 'ecran', action: b.dataset.e }); });
@@ -14,24 +14,24 @@ document.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => envoie(JS
 // ---------------------------------------------------------------- cartons
 let posteCle = '';
 function poste(e) {
-  const p = e.poste, cle = JSON.stringify(p && [p.id, p.etape, p.tape, p.lettres]) + e.chemises.length; if (cle === posteCle) return; posteCle = cle; const T = (t, c = '') => el('div', { className: 't ' + c, textContent: t });
+  const p = e.poste, cle = JSON.stringify(p && [p.id, p.etape, p.tape, p.lettres, p.papier]) + e.chemises.length; if (cle === posteCle) return; posteCle = cle; const T = (t, c = '') => el('div', { className: 't ' + c, textContent: t });
   if (!p) { $('ordre').textContent = e.chemises.length ? 'Un t-shirt arrive sur le tapis…' : 'Aucun t-shirt à emballer.'; $('touches').replaceChildren(); return; }
-  $('ordre').textContent = `${p.nom}, taille ${p.taille} : ` + ['choisis le carton', 'mets 3 bandes de ruban', 'tape l’étiquette', 'envoie le camion'][p.etape];
-  $('touches').replaceChildren(...(p.etape === 0 ? ['S', 'M', 'L'].map((t, i) => T(`${i + 1} = ${t}`)) : p.etape === 1 ? [0, 1, 2].map(i => T('Espace', i < p.tape ? 'ok' : i === p.tape ? 'la' : '')) : p.etape === 2 ? [...p.code].map((c, i) => T(c, i < p.lettres ? 'ok' : i === p.lettres ? 'la' : '')) : [T('Entrée', 'la')]));
+  $('ordre').textContent = `${p.nom}, taille ${p.taille} : ` + ({ 0: 'choisis le carton', 1: 'mets 3 bandes de ruban', 1.5: 'choisis le papier cadeau', 2: 'tape l’étiquette', 3: 'envoie le camion' })[p.etape];
+  $('touches').replaceChildren(...(p.etape === 0 ? ['S', 'M', 'L'].map((t, i) => T(`${i + 1} = ${t}`)) : p.etape === 1 ? [0, 1, 2].map(i => T('Espace', i < p.tape ? 'ok' : i === p.tape ? 'la' : '')) : p.etape === 1.5 ? ['Rouge à pois', 'Carreaux', 'Flocons', 'Or'].slice(0, p.real).map((t, i) => T(`${i + 1} = ${t}`, i === p.real - 1 ? 'la' : '')) : p.etape === 2 ? [...p.code].map((c, i) => T(c, i < p.lettres ? 'ok' : i === p.lettres ? 'la' : '')) : [T('Entrée', 'la')]));
 }
 addEventListener('keydown', e => {
   if (e.target.matches('input[type=text]') || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !E?.poste) return;
-  const k = e.code === 'Space' ? 'espace' : e.key === 'Enter' ? 'entree' : /^Digit[123]$|^Numpad[123]$/.test(e.code) ? e.code.slice(-1) : /^[a-z]$/i.test(e.key) ? e.key : null; if (!k) return; e.preventDefault(); envoie({ type: 'touche', k });
+  const k = e.code === 'Space' ? 'espace' : e.key === 'Enter' ? 'entree' : /^Digit[1-4]$|^Numpad[1-4]$/.test(e.code) ? e.code.slice(-1) : /^[a-z]$/i.test(e.key) ? e.key : null; if (!k) return; e.preventDefault(); envoie({ type: 'touche', k });
 });
 document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
 
 // ---------------------------------------------------------------- commandes, réglages
 let cmdCle = '';
 function commandes() {
-  const cle = JSON.stringify([I.commandes, E?.actuelle?.id, E?.actuelle?.real]); if (cle === cmdCle) return; cmdCle = cle;
+  const cle = JSON.stringify([I.commandes, E?.actuelle?.id, E?.actuelle?.real, E?.actuelle?.pieces]); if (cle === cmdCle) return; cmdCle = cle;
   const real = (id, n) => { const s = el('select', { onchange: () => envoie({ type: 'realisme', id, n: Number(s.value) }) }, ...O.NIVEAUX.map((v, i) => el('option', { value: i, textContent: v.nom, selected: i === n }))); s.title = 'Niveau de réalisme'; return s; };
-  const l = I.commandes.map(c => el('div', { className: 'c' + (c.ok ? ' ok' : '') }, c.avatar ? el('img', { src: c.avatar, alt: '' }) : el('i', { textContent: [...c.nom][0] }), el('span', {}, el('b', { textContent: c.nom }), c.texte, el('small', {}, real(c.id, c.real))), el('div', { className: 'g' }, c.ok ? el('button', { textContent: 'Dessiner', onclick: () => envoie({ type: 'prend', id: c.id }) }) : el('button', { className: 'v', textContent: 'Accepter', onclick: () => envoie({ type: 'accepte', id: c.id }) }), el('button', { textContent: 'Refuser', onclick: () => envoie({ type: 'refuse', id: c.id }) }))));
-  const a = E?.actuelle; if (a) l.unshift(el('div', { className: 'c ok' }, a.avatar ? el('img', { src: a.avatar, alt: '' }) : el('i', { textContent: [...a.nom][0] }), el('span', {}, el('b', { textContent: a.nom + ' (en cours)' }), a.texte, el('small', {}, real(a.id, a.real))), el('button', { textContent: 'Enlever', onclick: () => envoie({ type: 'annuleCommande' }) })));
+  const l = I.commandes.map(c => el('div', { className: 'c' + (c.ok ? ' ok' : '') }, c.avatar ? el('img', { src: c.avatar, alt: '' }) : el('i', { textContent: [...c.nom][0] }), el('span', {}, el('b', { textContent: c.nom + (c.pieces ? ` · ${c.pieces} pièces` : '') }), c.texte, el('small', {}, real(c.id, c.real))), el('div', { className: 'g' }, c.ok ? el('button', { textContent: 'Dessiner', onclick: () => envoie({ type: 'prend', id: c.id }) }) : el('button', { className: 'v', textContent: 'Accepter', onclick: () => envoie({ type: 'accepte', id: c.id }) }), el('button', { textContent: 'Refuser', onclick: () => envoie({ type: 'refuse', id: c.id }) }))));
+  const a = E?.actuelle; if (a) l.unshift(el('div', { className: 'c ok' }, a.avatar ? el('img', { src: a.avatar, alt: '' }) : el('i', { textContent: [...a.nom][0] }), el('span', {}, el('b', { textContent: a.nom + ' (en cours)' + (a.pieces ? ` · ${a.pieces} pièces` : '') }), a.texte, el('small', {}, real(a.id, a.real))), el('button', { textContent: 'Enlever', onclick: () => envoie({ type: 'annuleCommande' }) })));
   $('cmds').replaceChildren(...(l.length ? l : [el('p', { textContent: 'Aucune commande. Dans le chat : « t-shirt avec un castor » ou « photo de profil ».' })]));
 }
 function infos(e) {
@@ -42,21 +42,25 @@ function infos(e) {
 $('cad').onclick = () => envoie({ type: 'cadeaux', on: !I?.branches }); $('rob').onchange = () => envoie({ type: 'robot', on: $('rob').checked }); $('zero').onclick = () => { if (confirm('Effacer les commandes, les t-shirts à l’écran et la jauge ? Les images déjà gardées restent.')) envoie({ type: 'zero' }); };
 $('ajout').onsubmit = e => { e.preventDefault(); envoie({ type: 'ajoute', nom: $('an').value, texte: $('at').value }); $('at').value = ''; $('at').blur(); };
 
+function mur(m) { $('mur').replaceChildren(...m.liste.map(x => el('div', {}, el('img', { src: '/mur/' + x.f, alt: '', loading: 'lazy' }), x.nom + (x.note !== null ? ` · ${x.note}/10` : ''), el('br'), el('button', { textContent: 'Retirer', onclick: () => envoie({ type: 'murCache', f: x.f, on: true }) })))); }
+
 // ---------------------------------------------------------------- mini Paint à la souris
-const etat = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0 }; let outCle = '';
+const etat = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0, pochoir: 0, avant: 'trait' }; let outCle = '';
 function outils() {
-  const a = E?.actuelle, n = O.NIVEAUX[a ? a.real : 4]; if (!n.outils.includes(etat.outil)) etat.outil = n.outils[0]; const cle = JSON.stringify([etat, a?.id, a?.real]); if (cle === outCle) return; outCle = cle; if (I && !document.activeElement?.matches('select')) commandes();
+  const a = E?.actuelle, n = O.NIVEAUX[a ? a.real : 4]; if (!n.outils.includes(etat.outil)) etat.outil = n.outils[0]; const cle = JSON.stringify([etat, a?.id, a?.real, a?.pieces, !!peint.poch]); if (cle === outCle) return; outCle = cle; if (I && !document.activeElement?.matches('select')) commandes();
   const b = (t, on, f, x = {}) => el('button', { textContent: t, className: (x.k ? 'k ' : '') + (on ? 'on' : ''), disabled: !!x.non, onclick: () => { f(); outils(); } }), coul = (c, on, f) => { const q = b('', on, f, { k: 1 }); q.style.background = c; q.title = c; return q; };
-  $('encours').textContent = a ? `pour ${a.nom} · ${n.nom}` : '· dessin libre'; $('outils').replaceChildren(...Object.keys(O.NOMS).map(o => b(O.NOMS[o], etat.outil === o, () => { etat.outil = o; }, { non: !n.outils.includes(o) }))); $('coul').replaceChildren(...O.PALETTE.map(c => coul(c, etat.couleur === c, () => { etat.couleur = c; })));
+  $('encours').textContent = a ? `pour ${a.nom} · ${n.nom}` : '· dessin libre'; $('outils').replaceChildren(...Object.keys(O.NOMS).map(o => b(O.NOMS[o], etat.outil === o, () => { if (o === 'pochoir' && etat.outil !== o) etat.avant = etat.outil; etat.outil = o; }, { non: !n.outils.includes(o) }))); if (peint.poch) $('pochoirs').replaceChildren(el('button', { className: 'r', textContent: 'Enlever le pochoir', onclick: () => { vide(); op({ t: 'pochoir', i: -1 }); outils(); } }));
+  else $('pochoirs').replaceChildren(...(etat.outil === 'pochoir' ? [...O.POCHOIRS.map((p, i) => { const q = b('', etat.pochoir === i, () => { etat.pochoir = i; }, { non: i >= O.NB_POCHOIRS[a ? a.real : 4] }); q.title = p.nom; q.innerHTML = `<svg viewBox="0 0 100 100"><path fill-rule="evenodd" fill="#1b2347" d="${p.d}"/></svg>`; return q; }), ...(a?.avatar && a.real >= 2 ? [b('Son visage', etat.pochoir === 'u', () => { etat.pochoir = 'u'; })] : [])] : []));
+  $('coul').replaceChildren(...O.PALETTE.map(c => coul(c, etat.couleur === c, () => { etat.couleur = c; })));
   $('etampes').replaceChildren(...(etat.outil === 'etampe' ? O.ETAMPES.map((s, i) => b(s, etat.etampe === i, () => { etat.etampe = i; })) : [])); $('tail').replaceChildren(...['Petit', 'Moyen', 'Gros'].map((s, i) => b(s, etat.taille === i, () => { etat.taille = i; }))); $('tissu').replaceChildren(el('span', { textContent: 'T-shirt :' }), ...O.TISSUS.map(c => coul(c, false, () => envoie({ type: 'couleur', c }))));
 }
 const C = $('toile'), g = C.getContext('2d'); let trait = false, file = [];
 const pt = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(v => Math.round(v * 1e4) / 1e4); }, op = o => { if (o.t !== 'photo') peint.ajoute(o); envoie({ type: 'op', op: o }); };
 C.onpointerdown = e => {
   if (!E || E.enMain) return; C.setPointerCapture(e.pointerId); const [x, y] = pt(e), { outil: t, couleur: c } = etat, gros = [0.16, 0.3, 0.52][etat.taille];
-  if (t === 'remplir') op({ t, c, x, y }); else if (t === 'etampe') op({ t, i: etat.etampe, x, y, e: gros }); else if (t === 'texte') op({ t, c, x, y, e: gros * 0.7, s: $('mot').value.trim() || E.actuelle?.nom || 'SAINT-T' }); else if (t === 'photo') { if (E.actuelle?.avatar) op({ t, u: E.actuelle.avatar, x, y, e: gros }); } else { trait = true; op({ t, c, e: O.TAILLES[etat.taille], p: [x, y] }); }
+  if (t === 'remplir') op({ t, c, x, y }); else if (t === 'etampe') op({ t, i: etat.etampe, x, y, e: gros }); else if (t === 'texte') op({ t, c, x, y, e: gros * 0.7, s: $('mot').value.trim() || E.actuelle?.nom || 'SAINT-T' }); else if (t === 'photo') { if (E.actuelle?.avatar) op({ t, u: E.actuelle.avatar, x, y, e: gros }); } else if (t === 'pochoir') { op(etat.pochoir === 'u' ? { t, u: E.actuelle?.avatar, x, y, e: [0.3, 0.42, 0.56][etat.taille] } : { t, i: etat.pochoir, x, y, e: [0.3, 0.42, 0.56][etat.taille] }); etat.outil = ['gomme', 'pochoir'].includes(etat.avant) ? 'trait' : etat.avant; outils(); } else { trait = true; op({ t, c, e: O.TAILLES[etat.taille], p: [x, y] }); }
 };
 C.onpointermove = e => { if (!trait) return; for (const q of e.getCoalescedEvents?.() || [e]) { const p = pt(q); peint.ajoute({ t: 'suite', p }); file.push(...p); } };
 const vide = () => { while (file.length) envoie({ type: 'op', op: { t: 'suite', p: file.splice(0, 200) } }); }; setInterval(vide, 40); C.onpointerup = C.onpointercancel = () => { vide(); trait = false; };
-$('an1').onclick = () => envoie({ type: 'annule' }); $('ef').onclick = () => envoie({ type: 'vide' }); $('go').onclick = () => { vide(); if (!E?.enMain) envoie({ type: 'pose' }); };
+$('an1').onclick = () => envoie({ type: 'annule' }); $('ef').onclick = () => envoie({ type: 'vide' }); $('go').onclick = () => { vide(); envoie({ type: 'pose' }); };
 (function boucle() { requestAnimationFrame(boucle); if (peint.compose()) { g.clearRect(0, 0, 768, 768); g.drawImage(peint.rendu, 0, 0); } })();

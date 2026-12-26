@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Usine, lisCommande } from './usine.mjs';
+import { CompteurCadeaux } from './tiktok.mjs';
 import { nettoie } from './dessin-regles.mjs';
 const avance = (u, s) => { const e = []; for (let i = 0; i < s * 30; i++) { u.pas(1 / 30); e.push(...u.image().evts); } return e; };
 
@@ -38,4 +39,21 @@ test('réalisme : gratuit = crayon de cire, les pièces de la personne débloque
 test('un coup de pinceau louche est refusé', () => {
   for (const o of [null, {}, { t: 'photo', u: 'http://x', x: 0, y: 0 }, { t: 'photo', u: '/avatar/../x', x: 0, y: 0 }, { t: 'trait', p: [1] }, { t: 'trait', p: ['a', 1] }, { t: 'etampe', i: 99, x: 0, y: 0 }]) assert.equal(nettoie(o), null);
   assert.equal(nettoie({ t: 'trait', c: 'url(x)', p: [0, 0] }).c, '#000000');
+});
+test('pochoirs : seulement pour les t-shirts des personnes qui donnent, et le carton s’enlève avant le tapis', () => {
+  const u = new Usine(), p = (i, x = {}) => ({ t: 'pochoir', i, x: 0.5, y: 0.5, e: 0.4, ...x }); u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true });
+  assert.equal(u.op(p(0)), null); u.cadeau('A', 10, 'a'); assert.ok(u.op(p(3))); assert.equal(u.op(p(4)), null); assert.equal(u.op(p(undefined, { u: '/avatar/a1' })), null); u.cadeau('A', 90, 'a'); assert.ok(u.op(p(7))); assert.ok(u.op(p(undefined, { u: '/avatar/a1' }))); assert.equal(u.op(p(undefined, { u: 'http://x' })), null);
+  const d = u.dessin; u.decroche(1); assert.equal(d.ops.at(-1).i, -1); u.pose(); assert.equal(d.ops.filter(o => o.i === -1).length, 1);
+});
+test('emballage cadeau : une étape de plus pour ceux qui donnent, aucune pour les autres', () => {
+  for (const [pieces, reste] of [[0, null], [100, 2]]) { const u = new Usine(); u.robot2 = false; u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); if (pieces) u.cadeau('A', pieces, 'a'); u.pose(); avance(u, 20); const p = u.poste; u.touche(String('SML'.indexOf(p.taille) + 1)); for (let i = 0; i < 3; i++) u.touche('espace'); assert.equal(p.etape, pieces ? 1.5 : 2); if (pieces) { assert.equal(u.touche('3'), false, 'papier pas débloqué'); assert.ok(u.touche(String(reste))); } for (const l of p.code) u.touche(l); u.touche('entree'); assert.equal(u.livres, 1); }
+  const r = new Usine(); r.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); r.cadeau('A', 1000, 'a'); r.pose(); avance(r, 30); assert.equal(r.livres, 1, 'le robot sait emballer');
+});
+test('cadeaux : commande écrite à la main reconnue par le nom, photo déjà posée améliorée', () => {
+  const u = new Usine(); u.commande({ nom: 'DY28', cle: '', type: 'idee', texte: 'x', accepte: true }); u.cadeau('dy28', 6, 'compte'); u.cadeau('dy28', 4, 'compte'); assert.equal(u.real, 1); assert.equal(u.actuelle.pieces, 10);
+  assert.equal(u.op({ t: 'photo', u: '/avatar/a1', x: 0.5, y: 0.5, e: 0.3 }).f, 1); u.cadeau('dy28', 490, 'compte'); assert.equal(u.dessin.ops[0].f, 3); assert.ok(u.redessine);
+});
+test('cadeaux TikTok : rafale, gros cadeau, et combo sans doublon', () => {
+  const c = new CompteurCadeaux(), g = (n, fin, id = 'g1') => ({ user: { uniqueId: 'u', nickname: 'U' }, giftDetails: { giftName: 'Rose', diamondCount: 1, giftType: 1 }, giftId: 5655, repeatCount: n, repeatEnd: fin, groupId: id }); let t = 0; for (const [n, f] of [[1, 0], [4, 0], [10, 0], [10, 1]]) t += c.lire(g(n, f)).nouveaux; assert.equal(t, 10); t = 0; for (const [n, f] of [[1, 0], [2, 1]]) t += c.lire(g(n, f, 'g2')).nouveaux; assert.equal(t, 2);
+  const gros = c.lire({ user: { uniqueId: 'u' }, giftDetails: { giftName: 'Galaxy', diamondCount: 1000, giftType: 2 }, giftId: 1, repeatCount: 1, repeatEnd: 1 }); assert.equal(gros.nouveaux * gros.pieces, 1000);
 });

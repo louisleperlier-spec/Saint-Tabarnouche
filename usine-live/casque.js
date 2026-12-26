@@ -31,19 +31,24 @@ bouton.onclick = async () => {
 };
 
 // ---------------------------------------------------------------- palette (à gauche du chevalet)
-const L = 768, H = 1000, etat = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0 };
+const L = 768, H = 1000, etat = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0, pochoir: 0, avant: 'cire' };
 const pc = document.createElement('canvas'); pc.width = L; pc.height = H; const g = pc.getContext('2d'), ptex = new THREE.CanvasTexture(pc); ptex.colorSpace = THREE.SRGBColorSpace; ptex.generateMipmaps = false; ptex.minFilter = THREE.LinearFilter;
 const palette = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66 * H / L), new THREE.MeshBasicMaterial({ toneMapped: false, map: ptex, transparent: true, fog: false })); palette.position.set(-0.86, 1.33, -0.52); palette.rotation.y = 0.72; R.add(palette);
 let zones = [], palCle = '';
 function dessinePalette(e) {
-  const real = e.actuelle ? e.actuelle.real : 4, niv = O.NIVEAUX[real]; if (!niv.outils.includes(etat.outil)) etat.outil = niv.outils[0];
-  const survol = mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)).join(), cle = JSON.stringify([etat, real, survol, !!e.enMain, e.suite.length, !e.actuelle]); if (cle === palCle) return; palCle = cle; zones = [];
+  const pose = !!monde.peinture(e.dessin).poch, real = e.actuelle ? e.actuelle.real : 4, niv = O.NIVEAUX[real]; if (!niv.outils.includes(etat.outil)) etat.outil = niv.outils[0];
+  const survol = mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)).join(), cle = JSON.stringify([etat, pose, e.actuelle?.avatar, real, survol, !!e.enMain, e.suite.length, !e.actuelle]); if (cle === palCle) return; palCle = cle; zones = [];
   g.clearRect(0, 0, L, H); g.fillStyle = '#fff6e3'; g.beginPath(); g.roundRect(4, 4, L - 8, H - 8, 44); g.fill(); g.save(); g.setLineDash([16, 11]); g.lineWidth = 4; g.strokeStyle = 'rgba(212,42,53,.5)'; g.beginPath(); g.roundRect(13, 13, L - 26, H - 26, 36); g.stroke(); g.restore(); g.textAlign = 'center'; g.textBaseline = 'middle';
   const sur = survol.split(',').map(Number);
   const b = (x, y, l, h, t, { fond = '#1b2347', encre = '#fff', on = false, px = 31, non = false } = {}, f) => { const k = zones.length; if (!non) zones.push({ x, y, l, h, f }); g.globalAlpha = non ? 0.3 : 1; g.fillStyle = fond; g.beginPath(); g.roundRect(x, y, l, h, 18); g.fill(); if (!t) { g.lineWidth = 3; g.strokeStyle = 'rgba(27,35,71,.45)'; g.stroke(); } if (on || (!non && sur.includes(k))) { g.lineWidth = 9; g.strokeStyle = on ? '#d42a35' : '#2f7de1'; g.stroke(); } if (t) { g.fillStyle = encre; g.font = `900 ${px}px Nunito, "Apple Color Emoji", "Noto Color Emoji", system-ui`; g.fillText(t, x + l / 2, y + h / 2 + 2, l - 10); } g.globalAlpha = 1; };
   g.fillStyle = '#d42a35'; g.font = '900 36px Nunito, system-ui'; g.fillText(niv.nom, L / 2, 40);
-  ['cire', 'trait', 'pixel', 'aqua', 'aero', 'doigt', 'or', 'remplir', 'etampe', 'texte', 'photo', 'gomme'].forEach((o, i) => b(24 + (i % 4) * 183, 72 + Math.floor(i / 4) * 82, 171, 70, O.NOMS[o], { on: etat.outil === o, px: 27, non: !niv.outils.includes(o) }, () => { etat.outil = o; }));
-  if (etat.outil === 'etampe') O.ETAMPES.forEach((s, i) => b(24 + (i % 8) * 91, 332 + Math.floor(i / 8) * 92, 82, 82, s, { on: etat.etampe === i, px: 52 }, () => { etat.etampe = i; }));
+  ['cire', 'trait', 'pixel', 'aqua', 'aero', 'doigt', 'or', 'remplir', 'etampe', 'texte', 'photo', 'gomme'].forEach((o, i) => b(24 + (i % 4) * 183, 66 + Math.floor(i / 4) * 64, 171, 56, O.NOMS[o], { on: etat.outil === o, px: 26, non: !niv.outils.includes(o) }, () => { etat.outil = o; }));
+  if (pose) b(24, 260, 720, 58, 'ENLEVER LE POCHOIR', { fond: '#d42a35', px: 34 }, () => { const op = { t: 'pochoir', i: -1 }; vide(); trait = null; ajoute(op); envoie({ type: 'op', op }); });
+  else b(24, 260, 720, 58, real ? 'Pochoirs' : 'Pochoirs (dès 10 pièces)', { fond: '#8a5230', on: etat.outil === 'pochoir', px: 32, non: !real }, () => { if (etat.outil !== 'pochoir') etat.avant = etat.outil; etat.outil = 'pochoir'; });
+  if (etat.outil === 'pochoir') { const forme = (i, x, y, non, dessin) => { b(x, y, 94, 82, '', { fond: '#c99a5b', on: etat.pochoir === i, non }, () => { etat.pochoir = i; }); g.save(); g.globalAlpha = non ? 0.3 : 1; g.translate(x + 14, y + 8); g.scale(0.66, 0.66); g.fillStyle = '#1b2347'; dessin(); g.restore(); };
+    O.POCHOIRS.forEach((p, i) => forme(i, 24 + (i % 7) * 104, 332 + Math.floor(i / 7) * 92, i >= O.NB_POCHOIRS[real], () => g.fill(p.chemin, 'evenodd')));
+    forme('u', 24 + 5 * 104, 424, real < 2 || !e.actuelle?.avatar, () => { g.beginPath(); g.arc(50, 36, 24, 0, 7); g.fill(); g.beginPath(); g.ellipse(50, 92, 42, 28, 0, Math.PI, 0); g.fill(); }); }
+  else if (etat.outil === 'etampe') O.ETAMPES.forEach((s, i) => b(24 + (i % 8) * 91, 332 + Math.floor(i / 8) * 92, 82, 82, s, { on: etat.etampe === i, px: 52 }, () => { etat.etampe = i; }));
   else O.PALETTE.forEach((c, i) => b(24 + (i % 7) * 104, 332 + Math.floor(i / 7) * 92, 94, 82, '', { fond: c, on: etat.couleur === c }, () => { etat.couleur = c; }));
   ['Petit', 'Moyen', 'Gros'].forEach((s, i) => b(24 + i * 244, 530, 232, 66, s, { on: etat.taille === i }, () => { etat.taille = i; }));
   g.fillStyle = '#1b2347'; g.font = '900 28px Nunito, system-ui'; g.fillText('Couleur du t-shirt', L / 2, 624); O.TISSUS.forEach((c, i) => b(24 + i * 91, 646, 82, 66, '', { fond: c }, () => envoie({ type: 'couleur', c })));
@@ -85,6 +90,7 @@ function agit(i, m, e, dt) {
       else if (t === 'etampe') { const op = { t, i: etat.etampe, x: b.x, y: b.y, e: gros }; ajoute(op); envoie({ type: 'op', op }); }
       else if (t === 'texte') { const op = { t, c, x: b.x, y: b.y, e: gros * 0.7, s: e.actuelle?.nom || 'SAINT-T' }; ajoute(op); envoie({ type: 'op', op }); }
       else if (t === 'photo') { if (e.actuelle?.avatar) envoie({ type: 'op', op: { t, u: e.actuelle.avatar, x: b.x, y: b.y, e: gros } }); else note(150, 0, 0.2, 0.15, 90); }
+      else if (t === 'pochoir') { const v = etat.pochoir === 'u', op = v ? { t, u: e.actuelle?.avatar, x: b.x, y: b.y, e: [0.3, 0.42, 0.56][etat.taille] } : { t, i: etat.pochoir, x: b.x, y: b.y, e: [0.3, 0.42, 0.56][etat.taille] }; if (!v || op.u) { ajoute(op); envoie({ type: 'op', op }); etat.outil = etat.avant === 'gomme' || etat.avant === 'pochoir' ? 'trait' : etat.avant; } }
       else { vide(); trait = { main: i, x: b.x, y: b.y }; const op = { t, c, e: e0, p: [b.x, b.y] }; ajoute(op); envoie({ type: 'op', op }); }
       vibre(i, 0.3, 20);
     }
@@ -94,13 +100,15 @@ function agit(i, m, e, dt) {
     else { trait.x += (b.x - trait.x) * Math.min(1, dt * 26); trait.y += (b.y - trait.y) * Math.min(1, dt * 26); const f = trait.f || [9, 9]; if (Math.hypot(trait.x - f[0], trait.y - f[1]) > 0.003) { trait.f = [trait.x, trait.y]; const p = [trait.x, trait.y].map(v => Math.round(v * 1e4) / 1e4); ajoute({ t: 'suite', p }); file.push(...p); } fileT += dt; if (fileT > 0.04) { fileT = 0; vide(); } }
   }
   // attraper le t-shirt avec la poignée, le lâcher sur le tapis
-  const pres = m.pos && Math.hypot(m.pos[0] - CHEVALET.x, m.pos[1] - CHEVALET.y) < 0.6 && Math.abs(m.pos[2] - CHEVALET.z) < 0.35;
+  const pres = m.pres = m.pos && Math.hypot(m.pos[0] - CHEVALET.x, m.pos[1] - CHEVALET.y) < 0.6 && Math.abs(m.pos[2] - CHEVALET.z) < 0.35;
   if (m.attrape) { m.attrape = false; if (!e.enMain && (pres || b?.sur === 'toile')) decroche(i, true); }
+  if (m.lache && m.prise === 1 && !e.enMain) m.tropVite = true;               // lâché avant la réponse du Mac : on s'en souvient
   if (e.enMain?.main === i && m.pos && !m.envoye) {
+    if (m.tropVite) { m.tropVite = false; m.lache = true; }
     const d = Math.hypot(m.pos[0] - POSE.x, (m.pos[1] - POSE.y) * 0.7, m.pos[2] - POSE.z);
     if (d < 0.3 || (m.lache && d < 0.65)) { envoie({ type: 'pose' }); m.envoye = true; m.prise = 0; } else if (m.lache && m.prise === 1) { envoie({ type: 'raccroche' }); m.envoye = true; m.prise = 0; }
   }
-  if (!e.enMain) m.envoye = false; m.lache = false;
+  if (!e.enMain) m.envoye = false; else m.tropVite = false; m.lache = false;
 }
 
 // ---------------------------------------------------------------- lecture du casque
@@ -114,8 +122,15 @@ function lis(frame) {
   for (const s of frame.session.inputSources) {
     const i = s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : -1; if (i < 0) continue; const m = mains[i];
     const prise = s.hand ? frame.getJointPose?.(s.hand.get('middle-finger-phalanx-proximal'), ref) : frame.getPose(s.gripSpace || s.targetRaySpace, ref), ray = frame.getPose(s.targetRaySpace, ref); if (!prise) continue;
+    if (s.hand) {                                                              // mains nues : fermer le poing près du t-shirt = l'attraper, ouvrir la main = le lâcher
+      const j = n => frame.getJointPose?.(s.hand.get(n), ref)?.transform.position, w = j('wrist'), dist = (a, c) => (a && c ? Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z) : 9);
+      const plis = ['index', 'middle', 'ring', 'pinky'].map(d => dist(j(d + '-finger-tip'), w) / Math.max(0.01, dist(j(d + '-finger-phalanx-proximal'), w))), ferme = plis.every(v => v < 1.25), ouvert = plis.filter(v => v > 1.5).length >= 3;
+      m.poing = ferme && !m.serre ? (m.poing || 0) + 1 : ferme && m.poigne ? m.poing : 0;
+      if (!m.poigne && m.poing > 8 && m.pres) { m.poigne = true; m.attrape = true; } else if (m.poigne && ouvert) { m.poigne = false; m.lache = true; }
+    }
     const p = local(prise.transform); if (!s.hand) rot.multiply(corr); l.mains[i] = [p[0], p[1], p[2], rot.x, rot.y, rot.z, rot.w, m.serre || m.poigne ? 1 : 0]; m.pos = p;
-    if (ray) { const r = local(ray.transform), o = new V(r[0], r[1], r[2]), d = new V(0, 0, -1).applyQuaternion(rot); m.but = vise(o, d); lasers[i].position.copy(o); lasers[i].quaternion.copy(rot); lasers[i].scale.z = m.but ? m.but.d : 0.4; }
+    if (ray) { const r = local(ray.transform), o = new V(r[0], r[1], r[2]), d = new V(0, 0, -1).applyQuaternion(rot); m.but = vise(o, d); if (!m.but && Math.abs(o.z - CHEVALET.z) < 0.14) { const x = (o.x - CHEVALET.x) / CHEVALET.t + 0.5, y = 0.5 - (o.y - CHEVALET.y) / CHEVALET.t; if (x > 0 && x < 1 && y > 0 && y < 1) m.but = { sur: 'toile', d: 0.02, p: new V(o.x, o.y, CHEVALET.z), x, y }; }   // main collée au t-shirt : on dessine sous elle
+      lasers[i].position.copy(o); lasers[i].quaternion.copy(rot); lasers[i].scale.z = m.but ? m.but.d : 0.4; }
     lasers[i].visible = !!ray && !(monde.e?.enMain?.main === i);
     const b = s.gamepad?.buttons; for (const [k, f] of [[4, () => envoie({ type: 'annule' })], [5, () => { recentre = 1; }]]) { const n = i + '-' + k, on = !!b?.[k]?.pressed; if (on && !appuis[n]) f(); appuis[n] = on; }
   }
