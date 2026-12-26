@@ -9,7 +9,7 @@ const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine;
 let ws;
 function connecte() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/?role=casque`);
-  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type !== 'ecran') monde.recoit(e); };
+  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'note') noteLouis(e.texte); else if (e.type !== 'ecran') monde.recoit(e); };
   ws.onclose = () => { if (!rendu.xr.isPresenting) msg('Le Mac ne répond pas. Vérifie que le jeu est lancé et que le casque est sur le même Wi-Fi.'); setTimeout(connecte, 1000); };
 }
 connecte();
@@ -37,6 +37,20 @@ function majPalette(e) {
   const real = e.actuelle ? e.actuelle.real : 4, niv = O.NIVEAUX[real]; if (!niv.outils.includes(etat.outil)) etat.outil = niv.outils[0];
   const s = { etat, pose: !!monde.peinture(e.dessin).poch, real, avatar: e.actuelle?.avatar, enMain: !!e.enMain, survol: mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)) }, cle = JSON.stringify(s); if (cle === palCle) return; palCle = cle; palVue = JSON.parse(cle);
   zones = dessinePalette(g, s, { envoie, decroche: i => decroche(i, false), enleve: () => { const op = { t: 'pochoir', i: -1 }; vide(); trait = null; ajoute(op); envoie({ type: 'op', op }); } }); ptex.needsUpdate = true;
+}
+// ---------------------------------------------------------------- messages du collègue : à droite du chevalet, visibles par Louis seulement
+const nc = document.createElement('canvas'); nc.width = 768; nc.height = 420; const ng = nc.getContext('2d'), ntex = new THREE.CanvasTexture(nc); ntex.colorSpace = THREE.SRGBColorSpace; ntex.generateMipmaps = false; ntex.minFilter = THREE.LinearFilter;
+const mot = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 420 / 768), new THREE.MeshBasicMaterial({ toneMapped: false, map: ntex, transparent: true, fog: false })); mot.position.set(0.88, 1.62, -0.6); mot.rotation.y = -0.72; mot.visible = false; R.add(mot);
+const motsRecus = []; let motFin = 0;
+function dessineMot(t) {
+  ng.clearRect(0, 0, 768, 420); ng.fillStyle = '#ffd23f'; ng.beginPath(); ng.roundRect(4, 4, 760, 412, 40); ng.fill(); ng.fillStyle = '#1b2347'; ng.textAlign = 'center'; ng.textBaseline = 'middle'; let px = 78, l;
+  for (; px > 34; px -= 4) { ng.font = `900 ${px}px Nunito, "Apple Color Emoji", "Noto Color Emoji", system-ui`; l = ['']; for (const m of t.split(/\s+/)) { const q = l.at(-1) ? l.at(-1) + ' ' + m : m; if (ng.measureText(q).width > 690 && l.at(-1)) l.push(m); else l[l.length - 1] = q; } if (l.length * px * 1.12 < 370) break; }
+  l.forEach((x, i) => ng.fillText(x, 384, 210 + (i - (l.length - 1) / 2) * px * 1.12, 700)); ntex.needsUpdate = true;
+}
+const noteLouis = t => { motsRecus.push(String(t)); if (motsRecus.length > 4) motsRecus.shift(); };
+function majMot(n) {                                                           // un message à la fois, 9 secondes chacun (4 si d'autres attendent)
+  if (motsRecus.length && n > motFin - (mot.visible ? 5000 : 0)) { dessineMot(motsRecus.shift()); mot.visible = true; motFin = n + 9000; [988, 1319].forEach((f, i) => note(f, i * 0.12, 0.25, 0.14)); vibre(0, 0.5, 80); vibre(1, 0.5, 80); }
+  if (mot.visible && n > motFin) mot.visible = false;
 }
 function decroche(i, poignee) { if (monde.e?.enMain) return; mains[i].prise = poignee ? 1 : 2; envoie({ type: 'decroche', main: i }); vibre(i, 0.7, 60); }
 
@@ -126,6 +140,6 @@ rendu.setAnimationLoop((n, frame) => {
     bouts.forEach((b, i) => { const t = mains[i].but; b.visible = !!t && !e.enMain; if (t) { const k = t.sur === 'toile'; b.position.copy(t.p); b.quaternion.copy(k ? plan.quaternion : palette.quaternion); b.translateZ(0.004); const u = etat.outil; b.scale.setScalar(k ? Math.max(0.012, ['remplir', 'etampe', 'texte', 'photo'].includes(u) ? 0.02 : O.TAILLES[etat.taille] * CHEVALET.t * (u === 'aero' ? 2.4 : 1)) : 0.018); b.material.color.set(k && u !== 'gomme' ? etat.couleur : '#ffffff'); } });
     envoiT += dt; if (envoiT > 0.03) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(l.tete), mains: l.mains.map(r), vue: { rayons: lasers.map(m => (m.visible ? r([...m.position.toArray(), ...m.quaternion.toArray(), m.scale.z]) : null)), palette: palVue && { etat: palVue.etat, survol: palVue.survol } } }); }
   } else [...lasers, ...bouts].forEach(m => { m.visible = false; });
-  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); } monde.maj(dt, l); rendu.render(monde.scene, cam);
+  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); } majMot(n); monde.maj(dt, l); rendu.render(monde.scene, cam);
 });
 addEventListener('resize', () => { if (!rendu.xr.isPresenting) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rendu.setSize(innerWidth, innerHeight); } });

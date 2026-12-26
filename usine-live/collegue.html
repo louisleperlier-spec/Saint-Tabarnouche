@@ -17,34 +17,42 @@ button{font:700 15px system-ui;border:0;border-radius:10px;padding:10px 13px;bac
 code{color:#1f5fd0;font-size:15px;user-select:all;word-break:break-all}.oui{color:#13703a}.non{color:#b3202c}#log{font-size:13px;max-height:150px;overflow:auto;color:#4a5478}#qr svg{width:120px;background:#fff;border-radius:8px}
 #pochoirs button{width:52px;height:52px;padding:6px;background:#c99a5b}#pochoirs svg{width:100%;height:100%;display:block}#pochoirs .r{width:auto;background:#c02a3a}
 #mur{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:260px;overflow:auto}#mur div{text-align:center;font-size:12px;overflow:hidden}#mur img{width:100%;display:block}#mur button{font-size:12px;padding:4px 8px}
+#lire{position:sticky;top:12px}#chat{height:calc(100vh - 190px);min-height:380px;overflow:auto;overscroll-behavior:contain}#chat>div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 6px;border-bottom:1px solid #1b234722;font-size:19px;line-height:1.3}#chat p{color:#1b2347;margin:0;overflow-wrap:anywhere}#chat b{color:#1f5fd0}#chat .q p{font-weight:750}#chat .idee{background:#d9efd9}#chat .gros p{color:#6d7894;font-style:italic}#chat .b{display:flex;gap:4px;align-items:start}#chat .b button{padding:6px 9px;font-size:13px}
+.m{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#ffe9a8;margin-bottom:8px;font-size:18px}.m b{font-size:21px;display:block}.m.fait{background:none;opacity:.65;font-size:15px;padding:3px 10px}.m.fait b{font-size:15px;display:inline}
+summary{cursor:pointer}summary h2{display:inline;margin-right:8px}#bas{margin-top:8px}
 </style>
 </head>
 <body>
 <h1>Poste du collègue</h1>
 <div id="cols">
 <div>
-  <section id="poste"><h2>Cartons (au clavier)</h2><div id="ordre"></div><div class="touches" id="touches"></div></section>
+  <section id="lire"><h2>Chat du live <span id="tk2"></span></h2><div id="chat" tabindex="0" aria-label="Messages du chat"></div><button id="bas" hidden>Revenir aux derniers messages</button>
+    <details id="blo" hidden><summary></summary><div id="bloques"></div></details></section>
+</div>
+<div>
+  <section><h2>Parler à Louis dans son casque</h2><form class="g" id="dire"><input type="text" id="dt" maxlength="140" placeholder="Message affiché dans le casque"><button>Envoyer</button></form>
+    <div class="g" style="margin-top:8px"><button data-d="Dis merci aux donateurs !">Dis merci</button><button data-d="Dépêche-toi, il y a du monde !">Dépêche-toi</button><button data-d="Regarde la caméra !">Regarde la caméra</button><button data-d="On t’entend mal">On t’entend mal</button></div><p id="recu" role="status">Lui seul le voit. Rien ne s'affiche dans le live.</p></section>
+  <section><h2>Cadeaux à remercier <span id="nm"></span></h2><div id="mercis"></div></section>
   <section><h2>Commandes du chat</h2><p>Rien n'apparaît dans le live avant que tu cliques « Accepter ».</p><div id="cmds"></div>
     <form class="g" id="ajout"><input type="text" id="an" placeholder="Nom" maxlength="15" style="max-width:110px"><input type="text" id="at" placeholder="Idée de t-shirt" maxlength="70"><button>Ajouter</button></form></section>
-  <section><h2>Mur des t-shirts</h2><p>Tous les t-shirts expédiés, même ceux des lives d'avant. « Retirer » l'enlève du mur sans effacer l'image.</p><div id="mur"></div></section>
+  <section id="poste"><h2>Cartons (au clavier)</h2><div id="ordre"></div><div class="touches" id="touches"></div></section>
 </div>
 <div>
-  <section><h2>T-shirt en cours <span id="encours" style="color:#1b2347"></span></h2><canvas id="toile" width="768" height="768"></canvas>
-    <div class="pal" id="outils"></div><div class="pal" id="coul"></div><div class="pal" id="pochoirs"></div><div class="pal" id="etampes"></div><div class="pal" id="tail"></div>
-    <div class="g" style="margin-top:10px"><input type="text" id="mot" maxlength="24" placeholder="Texte à écrire (vide = le nom)"></div><div class="pal" id="tissu"></div>
-    <div class="g" style="margin-top:12px"><button id="an1">Annuler</button><button id="ef">Tout effacer</button><button id="go" class="r" style="margin-left:auto">Mettre sur le tapis</button></div></section>
-</div>
-<div>
-  <section><h2>Cadeaux du live</h2><p id="tk"></p><div class="g"><button id="cad"></button><button data-m='{"type":"reconnecter"}'>Reconnecter TikTok</button></div>
+  <section><h2>Brancher les cadeaux au jeu</h2><p id="tk"></p><div class="g"><button id="cad"></button><button data-m='{"type":"reconnecter"}'>Reconnecter TikTok</button></div>
     <p>Débranchés au départ : le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Attendez environ 30 minutes, à la caméra et au micro.</p>
     <p>Les pièces d'une personne montent SON t-shirt : 10 bande dessinée, 100 peinture, 500 réaliste, 1000 chef-d'œuvre. Elles débloquent aussi ses pochoirs (4, 8, puis 12) et son emballage cadeau, et font avancer l'usine. L'ordre des commandes ne change jamais.</p>
     <p>Une fois les cadeaux branchés, le menu des niveaux s'affiche à l'écran du live.</p>
-    <div class="g">Essai, comme si la personne en cours donnait : <button data-m='{"type":"test","pieces":10}'>10</button><button data-m='{"type":"test","pieces":100}'>100</button><button data-m='{"type":"test","pieces":500}'>500</button><button data-m='{"type":"test","pieces":1000}'>1000</button><button data-m='{"type":"test","pieces":1,"autre":true}'>1 rose d'un autre</button></div><div id="log"></div></section>
-  <section><h2>Meta Quest</h2><span id="cq"></span><p>Dans le navigateur du casque :</p><code id="aq"></code><div id="autre"><p>Collègue sur un autre ordinateur (même Wi-Fi) :</p><code id="ap"></code></div></section>
+    <div class="g">Essai, comme si la personne en cours donnait : <button data-m='{"type":"test","pieces":10}'>10</button><button data-m='{"type":"test","pieces":100}'>100</button><button data-m='{"type":"test","pieces":500}'>500</button><button data-m='{"type":"test","pieces":1000}'>1000</button><button data-m='{"type":"test","pieces":1,"autre":true}'>1 rose d'un autre</button></div><details><summary>Journal</summary><div id="log"></div></details></section>
   <section><h2>Écran du live</h2><div class="g"><button data-e="plan-auto">Caméra automatique</button><button data-e="plan-dessin">Dessin</button><button data-e="plan-usine">Usine</button><button data-e="plan-cartons">Cartons</button><button data-e="plan-ville">Ville</button><button data-e="plan-mur">Mur des t-shirts</button><button data-e="plan-casque">Dans le casque, en grand</button></div>
     <div class="g" style="margin-top:8px"><button data-e="son">Son oui/non</button><button data-e="musique">Musique oui/non</button></div>
     <p>Fenêtres de l'écran :</p><div class="g"><button data-e="camera">Ma caméra</button><button data-e="autrecam">Changer de caméra</button><button data-e="casque">Vue du casque</button><button data-e="place">Place vide pour LIVE Studio</button></div>
     <p><label><input type="checkbox" id="rob"> Un robot fait les cartons si personne ne touche au clavier</label></p><button id="zero">Repartir à zéro</button></section>
+  <section><h2>Meta Quest</h2><span id="cq"></span><p>Dans le navigateur du casque :</p><code id="aq"></code><div id="autre"><p>Collègue sur un autre ordinateur (même Wi-Fi) :</p><code id="ap"></code></div></section>
+  <section><details id="mini"><summary><h2>T-shirt en cours <span id="encours" style="color:#1b2347"></span></h2><small>Ouvre pour dessiner à la souris, sans le casque</small></summary><canvas id="toile" width="768" height="768"></canvas>
+    <div class="pal" id="outils"></div><div class="pal" id="coul"></div><div class="pal" id="pochoirs"></div><div class="pal" id="etampes"></div><div class="pal" id="tail"></div>
+    <div class="g" style="margin-top:10px"><input type="text" id="mot" maxlength="24" placeholder="Texte à écrire (vide = le nom)"></div><div class="pal" id="tissu"></div>
+    <div class="g" style="margin-top:12px"><button id="an1">Annuler</button><button id="ef">Tout effacer</button><button id="go" class="r" style="margin-left:auto">Mettre sur le tapis</button></div></details></section>
+  <section><h2>Mur des t-shirts</h2><p>Tous les t-shirts expédiés, même ceux des lives d'avant. « Retirer » l'enlève du mur sans effacer l'image.</p><div id="mur"></div></section>
 </div>
 </div>
 <script src="peinture.js"></script><script src="qrcode.js"></script><script src="collegue.js"></script>

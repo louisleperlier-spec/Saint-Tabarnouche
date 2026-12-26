@@ -59,16 +59,30 @@ const vuChat = new Map();
 function note(texte) { journal.unshift({ h: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), texte }); journal.length = Math.min(journal.length, 30); infos(); }
 function etatTikTok(ok, message) { tiktok = { ok, message }; console.log('  ' + message); infos(); }
 
+// ------------------------------------------------------------------ poste du collègue : lire le chat, remercier, bloquer, parler à Louis
+const chat = [], mercis = [], bloques = new Map(); let noChat = 0, noMerci = 0, chatNeuf = [];
+const heure = () => new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
+const auxCollegues = o => { const s = JSON.stringify(o); for (const c of clients) if (c.role === 'collegue') dit(c, s); };
+const lisible = ({ d, cle, ...m }) => m, chatMessage = () => ({ type: 'chat', tout: true, liste: chat.map(lisible) }), mercisMessage = () => ({ type: 'mercis', liste: mercis }), bloquesMessage = () => ({ type: 'bloques', liste: [...bloques.values()] });
+function ajouteChat(d, cle, nom, texte, idee) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, gros: INSULTES.test(texte), cle, d }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
+setInterval(() => { if (chatNeuf.length) { auxCollegues({ type: 'chat', liste: chatNeuf }); chatNeuf = []; } }, 250);
+// une rafale de la même personne reste sur une seule ligne tant que le merci n'est pas dit
+function ajouteMerci(nom, cle, cadeau, pieces, fois) {
+  let m = mercis.find(x => x.cle === cle && !x.fait); if (!m) { m = { i: ++noMerci, nom, cle, pieces: 0, cadeaux: {}, fait: false }; mercis.unshift(m); if (mercis.length > 80) mercis.pop(); }
+  m.h = heure(); m.pieces += pieces * fois; m.cadeaux[cadeau] = (m.cadeaux[cadeau] || 0) + fois; auxCollegues(mercisMessage());
+}
+const aLouis = texte => { const t = String(texte || '').trim().slice(0, 140); if (!t) return; const s = JSON.stringify({ type: 'note', texte: t }); for (const c of clients) if (c.role === 'casque') dit(c, s); };
+
 function recuCadeau(nom, cle, cadeau, pieces, fois) {
-  if (fois < 1) return;
+  if (fois < 1) return; ajouteMerci(nom, cle, cadeau, pieces, fois);
   note(`🎁 ${nom} : ${cadeau} ×${fois} (${pieces * fois} pièces)${branches ? '' : ' — pas envoyé au jeu'}`);
   if (branches) jeu.cadeau(nom, pieces * fois, cle);
 }
 const INSULTES = /(n[i1]gg|n[eè]gre|\bp[eé]d[eé]s?\b|salope|\bputes?\b|encul|nazi|hitler|fuck|bitch|porn|\bp[eé]nis\b|\bbites?\b|\bviol(er|eur)?\b|connard|tarlouze|\bnud?es?\b)/i;
 function recuChat(d) {
-  const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d);
-  const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); return; }
-  const c = lisCommande(t); if (!c || INSULTES.test(t)) return;
+  const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d); if (bloques.has(u)) return;
+  const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); ajouteChat(d, u, nom, t, false); return; }
+  const c = lisCommande(t); ajouteChat(d, u, nom, t, !!c); if (!c || INSULTES.test(t)) return;
   const h = Date.now(); if (h - (vuChat.get(u) || 0) < 20000) return; vuChat.set(u, h); if (vuChat.size > 3000) vuChat.clear();
   if (jeu.commande({ nom, cle: u, ...c, avatar: gardeAvatar(u, d) })) infos();
 }
@@ -176,9 +190,14 @@ function collegue(m) {
     case 'ajoute': { const t = String(m.texte || '').trim().slice(0, 70); if (t) jeu.commande({ nom: pseudo({ nickname: m.nom || 'Saint-Tabarnouche' }), cle: '', type: 'idee', texte: t, accepte: true }); break; }
     case 'annuleCommande': jeu.actuelle = null; jeu.suivante(); break;
     case 'cadeaux': branches = !!m.on; note(branches ? '🟢 Cadeaux branchés au jeu' : '⏸ Cadeaux débranchés du jeu'); break;
-    case 'test': { const a = m.autre ? null : jeu.actuelle; jeu.cadeau(a ? a.nom : 'Un spectateur', Number(m.pieces) || 1, a ? a.cle : 'test-autre'); break; }          // comme si la personne en cours donnait
+    case 'test': { const a = m.autre ? null : jeu.actuelle; jeu.cadeau(a ? a.nom : 'Un spectateur', Number(m.pieces) || 1, a ? a.cle : 'test-autre'); ajouteMerci(a ? a.nom : 'Un spectateur', a?.cle || 'test-autre', 'Essai', Number(m.pieces) || 1, 1); break; }          // comme si la personne en cours donnait
     case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
+    case 'dire': aLouis(m.texte); break;
+    case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }
+    case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d) }); auxCollegues(chatMessage()); } break; }
+    case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
+    case 'debloque': for (const [k, b] of bloques) if (b.i === m.i) bloques.delete(k); auxCollegues(bloquesMessage()); break;
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
     case 'robot': jeu.robot2 = !!m.on; break;
     case 'zero': jeu.zero(); diffuse(dessinComplet(jeu.dessin)); break;
@@ -203,7 +222,7 @@ function sockets(serveur, local, avecCle) {
     const c = { ws, local, role: avecCle ? 'collegue' : q.get('role') || '' };
     if (!local && !avecCle) c.role = 'casque';
     clients.add(c);
-    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d)); dit(c, murMessage());
+    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d)); dit(c, murMessage()); if (c.role === 'collegue') { dit(c, chatMessage()); dit(c, mercisMessage()); dit(c, bloquesMessage()); }
     const compte = d => { if (c.role === 'casque') casques += d; jeu.collegueBranche = [...clients].some(x => x.role === 'collegue'); infos(); };
     compte(1);
     ws.on('message', b => { try { recu(c, JSON.parse(b)); } catch {} });

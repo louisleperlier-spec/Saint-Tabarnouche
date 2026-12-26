@@ -20,6 +20,9 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 
 ## Le collègue
 
+- **Chat du live** : tous les messages, à lire à voix haute. « T-shirt » en fait une commande, « À Louis » le montre dans le casque, « Bloquer » retire la personne du jeu (chat, commandes, notes). Pour la bloquer sur TikTok, il faut le faire dans TikTok, comme modérateur du live.
+- **Cadeaux à remercier** : chaque don apparaît, même quand les cadeaux sont débranchés du jeu. « Merci dit » le range.
+- **Parler à Louis** : un message jaune apparaît à droite du chevalet, avec un son. Il n'est pas montré dans le live.
 - **Commandes** : « Accepter » ou « Refuser ». Rien du chat n'apparaît à l'écran avant.
 - **Cartons** : 1, 2 ou 3 pour la taille, espace 3 fois pour le ruban, le papier cadeau (1 à 4, seulement si la personne a donné), les 3 lettres de l'étiquette, puis Entrée.
 - **Mini Paint à la souris** : pour dessiner sans le casque.

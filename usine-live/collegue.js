@@ -6,10 +6,33 @@ function connecte() {
   ws = new WebSocket(`ws://${location.host}/${location.search ? location.search + '&' : '?'}role=collegue`);
   ws.onclose = e => { $('tk').textContent = e.code === 4001 ? 'Adresse incomplète : recopie-la au complet, avec la clé.' : 'Le jeu est arrêté : relance DEMARRER-MAC.command'; $('tk').className = 'non'; setTimeout(connecte, 1500); };
   ws.onmessage = m => { const e = JSON.parse(m.data);
-    if (e.type === 'infos') infos(e); else if (e.type === 'mur') mur(e); else if (e.type === 'dessin') { if (e.id >= dessin) { dessin = e.id; peint.tout(e.ops, e.couleur); } } else if (e.type === 'op') { if (e.id === dessin) peint.ajoute(e.op); } else if (e.type === 'etat') { E = e; if (e.evts.some(v => v.k === 'rate')) { $('poste').className = ''; void $('poste').offsetWidth; $('poste').className = 'rate'; } poste(e); outils(); } };
+    if (e.type === 'infos') infos(e); else if (e.type === 'mur') mur(e); else if (e.type === 'chat') chat(e); else if (e.type === 'mercis') mercis(e.liste); else if (e.type === 'bloques') bloques(e.liste); else if (e.type === 'dessin') { if (e.id >= dessin) { dessin = e.id; peint.tout(e.ops, e.couleur); } } else if (e.type === 'op') { if (e.id === dessin) peint.ajoute(e.op); } else if (e.type === 'etat') { E = e; if (e.evts.some(v => v.k === 'rate')) { $('poste').className = ''; void $('poste').offsetWidth; $('poste').className = 'rate'; } poste(e); outils(); } };
 }
 connecte();
 document.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => envoie(JSON.parse(b.dataset.m)); }); document.querySelectorAll('[data-e]').forEach(b => { b.onclick = () => envoie({ type: 'ecran', action: b.dataset.e }); });
+
+// ---------------------------------------------------------------- chat à lire, cadeaux à remercier, messages à Louis
+const dire = t => { envoie({ type: 'dire', texte: t }); $('recu').textContent = I?.casques ? 'Affiché dans le casque : ' + t : 'Le casque n’est pas branché : Louis n’a pas reçu le message.'; $('recu').className = I?.casques ? 'oui' : 'non'; };
+let colle = true; const bas = () => { $('chat').scrollTop = 1e9; };
+$('chat').onscroll = () => { const c = $('chat'); colle = c.scrollHeight - c.scrollTop - c.clientHeight < 60; $('bas').hidden = colle; }; $('bas').onclick = bas;
+function chat(e) {
+  const C = $('chat'), ligne = m => {
+    const p = el('p', { textContent: m.gros ? 'Message grossier, clique pour le lire' : m.texte }); if (m.gros) p.onclick = () => { p.textContent = m.texte; };
+    return el('div', { className: (m.texte.includes('?') ? 'q ' : '') + (m.idee || m.pris ? 'idee ' : '') + (m.gros ? 'gros' : '') }, el('div', {}, el('b', { textContent: m.nom }), p), el('div', { className: 'b' },
+      ...(m.gros ? [] : [el('button', { textContent: m.pris ? 'Ajouté' : 'T-shirt', disabled: !!m.pris, title: 'En faire une commande de t-shirt', onclick: () => envoie({ type: 'idee', i: m.i }) }), el('button', { textContent: 'À Louis', title: 'Montrer ce message dans le casque', onclick: () => dire(`${m.nom} : ${m.texte}`) })]),
+      el('button', { className: 'r', textContent: 'Bloquer', title: 'Ses messages et ses commandes disparaissent du jeu', onclick: () => envoie({ type: 'bloque', i: m.i }) })));
+  };
+  const y = C.scrollTop; if (e.tout) C.replaceChildren(); else C.querySelector('.vide')?.remove(); C.append(...e.liste.map(ligne)); let h = 0; while (C.children.length > 150) { h += C.firstChild.offsetHeight; C.firstChild.remove(); }
+  if (!C.children.length) C.append(el('p', { className: 'vide', textContent: 'Les messages du live apparaissent ici.' })); if (colle) bas(); else C.scrollTop = y - h;
+}
+function mercis(l) {
+  const reste = l.filter(m => !m.fait); $('nm').textContent = reste.length ? `(${reste.length})` : '';
+  const quoi = m => Object.entries(m.cadeaux).map(([c, n]) => `${c} ×${n}`).join(', ') + ` · ${m.pieces} pièce${m.pieces > 1 ? 's' : ''}`;
+  $('mercis').replaceChildren(...(reste.length ? reste.map(m => el('div', { className: 'm' }, el('div', {}, el('b', { textContent: m.nom }), quoi(m)), el('div', { className: 'g' }, el('button', { textContent: 'À Louis', onclick: () => dire(`Dis merci à ${m.nom} ! (${m.pieces} pièce${m.pieces > 1 ? 's' : ''})`) }), el('button', { className: 'v', textContent: 'Merci dit', onclick: () => envoie({ type: 'merci', i: m.i, on: true }) })))) : [el('p', { textContent: 'Chaque cadeau reçu apparaît ici, même quand les cadeaux sont débranchés du jeu.' })]),
+    ...l.filter(m => m.fait).slice(0, 5).map(m => el('div', { className: 'm fait' }, el('span', {}, el('b', { textContent: m.nom }), ' ' + quoi(m)), 'Merci dit')));
+}
+function bloques(l) { $('blo').hidden = !l.length; $('blo').firstElementChild.textContent = `Personnes bloquées (${l.length})`; $('bloques').replaceChildren(...l.map(b => el('div', { className: 'g' }, b.nom, el('button', { textContent: 'Débloquer', onclick: () => envoie({ type: 'debloque', i: b.i }) })))); }
+$('dire').onsubmit = e => { e.preventDefault(); if ($('dt').value.trim()) dire($('dt').value.trim()); $('dt').value = ''; }; document.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => dire(b.dataset.d); });
 
 // ---------------------------------------------------------------- cartons
 let posteCle = '';
@@ -35,7 +58,7 @@ function commandes() {
   $('cmds').replaceChildren(...(l.length ? l : [el('p', { textContent: 'Aucune commande. Dans le chat : « t-shirt avec un castor » ou « photo de profil ».' })]));
 }
 function infos(e) {
-  I = e; if (!document.activeElement?.matches('select')) commandes(); $('tk').textContent = e.tiktok.message + (e.tiktok.ok && e.spectateurs ? ` · ${e.spectateurs} spectateurs` : ''); $('tk').className = e.tiktok.ok ? 'oui' : 'non';
+  I = e; if (!document.activeElement?.matches('select')) commandes(); $('tk').textContent = e.tiktok.message + (e.tiktok.ok && e.spectateurs ? ` · ${e.spectateurs} spectateurs` : ''); $('tk').className = e.tiktok.ok ? 'oui' : 'non'; $('tk2').textContent = e.tiktok.ok ? (e.spectateurs ? `· ${e.spectateurs} spectateurs` : '') : '· pas connecté';
   $('cad').textContent = e.branches ? 'Cadeaux BRANCHÉS (clique pour couper)' : 'Brancher les cadeaux'; $('cad').className = e.branches ? 'v' : 'r'; $('cq').textContent = e.casques ? 'Casque branché' : 'Casque pas branché'; $('cq').className = e.casques ? 'oui' : 'non';
   $('aq').textContent = e.casque[0] || 'Pas de Wi-Fi trouvé'; $('ap').textContent = e.pc[0] || ''; $('autre').hidden = !!location.search; $('rob').checked = e.robot; $('log').replaceChildren(...e.journal.map(j => el('div', { textContent: j.h + '  ' + j.texte })));
 }
