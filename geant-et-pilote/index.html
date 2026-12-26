@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Géant de Saint-Tabarnouche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Nunito;font-weight:900;src:url(nunito-900.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:Nunito,system-ui,sans-serif;font-weight:900;color:#fff}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* Tout est dessiné en 1080×1920 puis mis à l'échelle de la fenêtre.
+   En bas (420 px) : zone du chat TikTok, on n'y met rien. En haut à droite : place pour la caméra. */
+#stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;pointer-events:none}
+.o{text-shadow:0 4px 0 #0a1233,0 -3px 0 #0a1233,4px 0 0 #0a1233,-4px 0 0 #0a1233,3px 3px 0 #0a1233,-3px 3px 0 #0a1233,3px -3px 0 #0a1233,-3px -3px 0 #0a1233,0 9px 14px rgba(0,0,0,.4)}
+#tableau{position:absolute;left:36px;top:150px;width:580px}
+#titre{font-size:44px;line-height:1.02;color:#ffd23f}
+#temps{font-size:112px;line-height:1;font-variant-numeric:tabular-nums}
+#temps.presse{color:#ff6b6b;animation:bat 1s infinite}
+@keyframes bat{50%{transform:scale(1.05)}}
+#maisons{display:flex;gap:6px;margin-top:8px}
+#maisons i{width:41px;height:40px;background:#1b2a66;clip-path:polygon(50% 0,100% 42%,88% 42%,88% 100%,12% 100%,12% 42%,0 42%);transition:background .3s}
+#maisons i.on{background:#ffd23f}
+#maisons i b{display:block;height:100%;background:#ffd23f;clip-path:inset(100% 0 0 0);transition:clip-path .3s}
+#compte{font-size:32px;margin-top:6px}
+#etat{position:absolute;left:0;right:0;top:1090px;text-align:center;font-size:74px;color:#ffd23f}
+#boss{position:absolute;left:140px;right:140px;top:1270px;display:none;text-align:center;font-size:46px}
+#boss div{height:40px;border-radius:20px;background:#0a1233;border:6px solid #0a1233;overflow:hidden;margin-top:6px}
+#boss i{display:block;height:100%;background:#ff4d5e;border-radius:14px;transition:width .15s}
+#noms{position:absolute;left:0;right:0;bottom:440px;display:flex;justify-content:space-between;padding:0 36px;font-size:34px}
+#noms span{padding:8px 22px;border-radius:40px;background:#d42a35}#noms span+span{background:#1f5fd0}
+#chat{position:absolute;left:0;right:0;bottom:372px;text-align:center;font-size:34px}
+#merci{position:absolute;left:0;right:0;top:1180px;text-align:center;font-size:60px;opacity:0;transform:scale(.8);transition:.25s}
+#merci.on{opacity:1;transform:none}#merci b{color:#ffd23f}
+#annonce{position:absolute;left:30px;right:30px;top:940px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#annonce.on{opacity:1;transform:none}
+#annonce h1{font-size:104px;line-height:1.02;color:#ffd23f}#annonce p{font-size:52px;margin-top:14px;line-height:1.15}
+#camera{position:absolute;right:36px;top:150px;width:400px;height:400px;border:8px dashed #ffffffaa;border-radius:36px;display:none;align-items:center;justify-content:center;font-size:44px;text-align:center}
+#son{position:fixed;right:10px;bottom:10px;font:700 14px system-ui;background:#000a;padding:6px 10px;border-radius:10px}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="stage">
+  <div id="tableau">
+    <div id="titre" class="o">LE GÉANT DE<br>SAINT-TABARNOUCHE</div>
+    <div id="temps" class="o">4:00</div>
+    <div id="maisons"></div>
+    <div id="compte" class="o"></div>
+  </div>
+  <div id="camera" class="o">TA CAMÉRA<br>ICI</div>
+  <div id="etat" class="o"></div>
+  <div id="boss" class="o">LE ROI DES RATONS<div><i></i></div></div>
+  <div id="merci" class="o"></div>
+  <div id="annonce" class="o"><h1></h1><p></p></div>
+  <div id="noms"><span></span><span></span></div>
+  <div id="chat" class="o">Écris dans le chat : ton nom tombe sur un cadeau !</div>
+</div>
+<div id="son">Clique une fois pour le son</div>
+<script src="three.min.js"></script>
+<script src="monde.js"></script>
+<script src="ecran.js"></script>
+</body>
+</html>

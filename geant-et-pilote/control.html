@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Contrôles — Le Géant de Saint-Tabarnouche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{font:500 16px/1.45 system-ui,sans-serif;background:#0e1633;color:#fff;margin:0 auto;padding:20px;max-width:900px}
+h1{font-size:23px;margin:0 0 14px}h2{font-size:16px;color:#ffd23f;margin:26px 0 8px}p{color:#b9c7f2;margin:6px 0}
+.g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.carte{background:#18234f;border-radius:14px;padding:16px}.carte h3{margin:0 0 4px;font-size:18px}.carte code{display:block;font-size:19px;color:#ffd23f;user-select:all;margin:8px 0;word-break:break-all}
+.carte svg{width:150px;height:150px;background:#fff;border-radius:8px;display:block}
+button{font:700 15px system-ui;border:0;border-radius:10px;padding:12px 15px;background:#2b3a78;color:#fff;cursor:pointer}button:hover{filter:brightness(1.2)}
+.r{background:#b32636}.v{background:#1d7a43}#cadeaux{font-size:19px;padding:16px 22px}
+input[type=text]{font:700 15px system-ui;padding:11px;border-radius:10px;border:0;width:170px}.ok{color:#7dff9a}.non{color:#ff9d9d}
+#log{font-size:14px;color:#cdd8ff;max-height:240px;overflow:auto}
+</style>
+</head>
+<body>
+<h1>Le Géant de Saint-Tabarnouche</h1>
+<div class="deux">
+  <div class="carte"><h3>Joueur 1 : Meta Quest</h3><span id="e1"></span><p>Dans le navigateur du casque, tape cette adresse :</p><code id="a1"></code><p>La 1re fois : « Paramètres avancés », puis « Continuer ».</p></div>
+  <div class="carte"><h3>Joueur 2 : téléphone ou clavier</h3><span id="e2"></span><p>Scanne avec le téléphone (même Wi-Fi) :</p><div id="qr"></div><code id="a2"></code><p>Ou au clavier, dans la fenêtre du jeu : flèches pour bouger, espace pour lancer.</p></div>
+</div>
+
+<h2>Partie</h2>
+<div class="g"><button class="r" onclick="c({type:'nouvelle'})">Commencer une partie</button><button onclick="c({type:'temps',s:60})">+ 1 minute</button><button onclick="c({type:'raton'})">Envoyer un raton</button><button onclick="c({type:'boss'})">Envoyer le roi des ratons</button><button onclick="c({type:'attente'})">Arrêter (écran d'attente)</button></div>
+
+<h2>Cadeaux du live</h2>
+<p id="tk"></p>
+<div class="g"><button id="cadeaux"></button><button onclick="c({type:'reconnecter'})">Reconnecter TikTok</button></div>
+<p>Garde les cadeaux débranchés pendant les 30 premières minutes : le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Reste à la caméra et au micro.</p>
+<p>Tester : <span class="g" style="display:inline-flex" id="tests"></span></p>
+
+<h2>Réglages</h2>
+<div class="g"><input type="text" id="n1" maxlength="14" aria-label="Nom du joueur 1"><input type="text" id="n2" maxlength="14" aria-label="Nom du joueur 2"><button onclick="c({type:'noms',1:n1.value,2:n2.value})">Changer les noms</button></div>
+<div class="g" style="margin-top:8px"><label><input type="checkbox" id="r1"> Un robot joue si le joueur 1 n'est pas là</label><label><input type="checkbox" id="r2"> Un robot joue si le joueur 2 n'est pas là</label></div>
+<div class="g" style="margin-top:8px"><button onclick="c({type:'ecran',action:'son'})">Son oui/non</button><button onclick="c({type:'ecran',action:'musique'})">Musique oui/non</button><button onclick="c({type:'ecran',action:'camera'})">Montrer la place de la caméra</button><button onclick="open('/?geant=souris','_blank')">Jouer sans casque (souris)</button></div>
+
+<h2>Derniers cadeaux reçus</h2><div id="log"></div>
+<script src="qrcode.js"></script>
+<script>
+const $ = i => document.getElementById(i); let ws, I = null, qrFait = '', rempli = false;
+function c(o) { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); }
+const met = (el, ok, t) => { el.textContent = t; el.className = ok ? 'ok' : 'non'; };
+function connecte() {
+  ws = new WebSocket(`ws://${location.host}/?role=controle`);
+  ws.onclose = () => { met($('tk'), false, 'Le jeu est arrêté : relance DEMARRER-MAC.command'); setTimeout(connecte, 1500); };
+  ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type !== 'infos') return; I = e;
+    met($('e1'), e.casques, e.casques ? 'Casque branché' : 'Casque pas branché'); met($('e2'), e.pilotes, e.pilotes ? 'Téléphone branché' : 'Téléphone pas branché');
+    $('a1').textContent = e.casque[0] || 'Pas de Wi-Fi trouvé'; $('a2').textContent = e.tel[0] || 'Pas de Wi-Fi trouvé';
+    if (e.tel[0] && qrFait !== e.tel[0]) { qrFait = e.tel[0]; const q = qrcode(0, 'M'); q.addData(qrFait); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 2 }); }
+    met($('tk'), e.tiktok.ok, e.tiktok.message + (e.tiktok.ok && e.spectateurs ? ` · ${e.spectateurs} spectateurs` : ''));
+    $('cadeaux').textContent = e.branches ? 'Cadeaux BRANCHÉS au jeu (clique pour couper)' : 'Brancher les cadeaux au jeu'; $('cadeaux').className = e.branches ? 'v' : 'r';
+    if (!rempli) { rempli = true; n1.value = e.joueurs[1]; n2.value = e.joueurs[2]; } $('r1').checked = e.robots[0]; $('r2').checked = e.robots[1];
+    $('log').replaceChildren(...e.journal.map(j => { const d = document.createElement('div'); d.textContent = j.h + '  ' + j.texte; return d; })); };
+}
+connecte();
+$('cadeaux').onclick = () => c({ type: 'cadeaux', on: !I?.branches }); $('r1').onchange = $('r2').onchange = () => c({ type: 'robots', r1: $('r1').checked, r2: $('r2').checked });
+for (const p of [1, 20, 100, 300, 1000]) { const b = document.createElement('button'); b.textContent = p + (p > 1 ? ' pièces' : ' pièce'); b.onclick = () => c({ type: 'test', pieces: p }); $('tests').append(b); }
+</script>
+</body>
+</html>

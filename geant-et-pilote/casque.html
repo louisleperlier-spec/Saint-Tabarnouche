@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Casque — Le Géant de Saint-Tabarnouche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Nunito;font-weight:900;src:url(nunito-900.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#0a1440,#2a3f8f);color:#fff;font:900 24px/1.35 Nunito,system-ui,sans-serif;text-align:center;padding:30px}
+main{max-width:760px}h1{font-size:50px;line-height:1.05;color:#ffd23f;margin-bottom:18px}
+button{font:inherit;font-size:42px;border:0;border-radius:30px;padding:26px 60px;margin:26px 0;background:#d42a35;color:#fff;cursor:pointer}button:disabled{background:#56618f}
+#msg{min-height:34px;color:#ffd23f}canvas{position:fixed;inset:0;z-index:-1}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tu es le géant</h1>
+  <p>Attrape les cadeaux qui tombent en serrant la gâchette, puis lance-les vers le traîneau. Donne des claques aux ratons voleurs.</p>
+  <button id="go" disabled>Entrer dans le jeu</button>
+  <p id="msg">Connexion au Mac…</p>
+  <p style="font-size:19px;margin-top:20px">Fais de la place autour de toi : tes bras tendus ne doivent rien toucher.</p>
+</main>
+<script src="three.min.js"></script>
+<script src="monde.js"></script>
+<script src="casque.js"></script>
+</body>
+</html>
