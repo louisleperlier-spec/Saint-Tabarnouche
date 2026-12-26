@@ -1,0 +1,134 @@
+/* Page ouverte dans le navigateur du Meta Quest : l'atelier de dessin.
+   Gâchette (ou pincer) = dessiner et choisir. Poignée = attraper le t-shirt. Marche avec les manettes ou les mains nues. */
+const msg = t => { document.getElementById('msg').textContent = t; }, bouton = document.getElementById('go'), V = THREE.Vector3, Q = THREE.Quaternion, { CHEVALET, POSE } = USINE, O = PEINTURE;
+const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+rendu.setSize(innerWidth, innerHeight); rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local-floor'); rendu.xr.setFramebufferScaleFactor(0.9); document.body.append(rendu.domElement);
+const cam = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 120); cam.position.set(0, 1.6, 0.1);
+const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine;
+
+let ws;
+function connecte() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/?role=casque`);
+  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type !== 'ecran') monde.recoit(e); };
+  ws.onclose = () => { if (!rendu.xr.isPresenting) msg('Le Mac ne répond pas. Vérifie que le jeu est lancé et que le casque est sur le même Wi-Fi.'); setTimeout(connecte, 1000); };
+}
+connecte();
+const envoie = o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+async function pret() {
+  if (!navigator.xr) return msg(isSecureContext ? 'Ce navigateur ne fait pas de réalité virtuelle. Ouvre cette page dans le Meta Quest.' : 'L’adresse doit commencer par https://');
+  const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false); bouton.disabled = !ok; msg(ok ? 'Tout est branché !' : 'Aucun casque trouvé : ouvre cette page dans le Meta Quest.');
+}
+const mains = [0, 1].map(() => ({ serre: false, poigne: false, vise: null, but: null, prise: 0 }));
+bouton.onclick = async () => {
+  ac ||= new AudioContext();
+  try {
+    const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] }), i = e => (e.inputSource.handedness === 'left' ? 0 : 1);
+    s.addEventListener('selectstart', e => { mains[i(e)].serre = true; mains[i(e)].neuf = true; }); s.addEventListener('selectend', e => { mains[i(e)].serre = false; });
+    s.addEventListener('squeezestart', e => { mains[i(e)].poigne = true; mains[i(e)].attrape = true; }); s.addEventListener('squeezeend', e => { mains[i(e)].poigne = false; mains[i(e)].lache = true; });
+    s.addEventListener('end', () => msg('Tu es sorti de l’atelier. Clique pour y retourner.'));
+    recentre = 12; await rendu.xr.setSession(s); rendu.xr.setFoveation?.(0.6);
+  } catch (e) { msg('Le casque a refusé : ' + e.message); }
+};
+
+// ---------------------------------------------------------------- palette (à gauche du chevalet)
+const L = 768, H = 1000, etat = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0 };
+const pc = document.createElement('canvas'); pc.width = L; pc.height = H; const g = pc.getContext('2d'), ptex = new THREE.CanvasTexture(pc); ptex.colorSpace = THREE.SRGBColorSpace; ptex.generateMipmaps = false; ptex.minFilter = THREE.LinearFilter;
+const palette = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66 * H / L), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, fog: false })); palette.position.set(-0.86, 1.33, -0.52); palette.rotation.y = 0.72; R.add(palette);
+let zones = [], palCle = '';
+function dessinePalette(e) {
+  const real = e.actuelle ? e.actuelle.real : 4, niv = O.NIVEAUX[real]; if (!niv.outils.includes(etat.outil)) etat.outil = niv.outils[0];
+  const survol = mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)).join(), cle = JSON.stringify([etat, real, survol, !!e.enMain, e.suite.length, !e.actuelle]); if (cle === palCle) return; palCle = cle; zones = [];
+  g.clearRect(0, 0, L, H); g.fillStyle = '#101a44'; g.beginPath(); g.roundRect(4, 4, L - 8, H - 8, 44); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const sur = survol.split(',').map(Number);
+  const b = (x, y, l, h, t, { fond = '#24336f', encre = '#fff', on = false, px = 31, non = false } = {}, f) => { const k = zones.length; if (!non) zones.push({ x, y, l, h, f }); g.globalAlpha = non ? 0.32 : 1; g.fillStyle = fond; g.beginPath(); g.roundRect(x, y, l, h, 18); g.fill(); if (on || (!non && sur.includes(k))) { g.lineWidth = 8; g.strokeStyle = on ? '#ffd23f' : '#fff'; g.stroke(); } if (t) { g.fillStyle = encre; g.font = `900 ${px}px Nunito, "Apple Color Emoji", "Noto Color Emoji", system-ui`; g.fillText(t, x + l / 2, y + h / 2 + 2, l - 10); } g.globalAlpha = 1; };
+  g.fillStyle = '#ffd23f'; g.font = '900 36px Nunito, system-ui'; g.fillText(niv.nom, L / 2, 40);
+  ['cire', 'trait', 'pixel', 'aqua', 'aero', 'doigt', 'or', 'remplir', 'etampe', 'texte', 'photo', 'gomme'].forEach((o, i) => b(24 + (i % 4) * 183, 72 + Math.floor(i / 4) * 82, 171, 70, O.NOMS[o], { on: etat.outil === o, px: 27, non: !niv.outils.includes(o) }, () => { etat.outil = o; }));
+  if (etat.outil === 'etampe') O.ETAMPES.forEach((s, i) => b(24 + (i % 8) * 91, 332 + Math.floor(i / 8) * 92, 82, 82, s, { on: etat.etampe === i, px: 52 }, () => { etat.etampe = i; }));
+  else O.PALETTE.forEach((c, i) => b(24 + (i % 7) * 104, 332 + Math.floor(i / 7) * 92, 94, 82, '', { fond: c, on: etat.couleur === c }, () => { etat.couleur = c; }));
+  ['Petit', 'Moyen', 'Gros'].forEach((s, i) => b(24 + i * 244, 530, 232, 66, s, { on: etat.taille === i }, () => { etat.taille = i; }));
+  g.fillStyle = '#b9c7f2'; g.font = '900 28px Nunito, system-ui'; g.fillText('Couleur du t-shirt', L / 2, 624); O.TISSUS.forEach((c, i) => b(24 + i * 91, 646, 82, 66, '', { fond: c }, () => envoie({ type: 'couleur', c })));
+  b(24, 732, 354, 76, 'Annuler', {}, () => envoie({ type: 'annule' })); b(390, 732, 354, 76, 'Tout effacer', {}, () => envoie({ type: 'vide' }));
+  b(24, 824, 720, 104, 'C’EST PRÊT !', { fond: '#d42a35', px: 50, non: !!e.enMain }, i => decroche(i, false));
+  g.fillStyle = '#b9c7f2'; g.font = '900 27px Nunito, system-ui'; g.fillText('Puis pose-le sur le tapis, à ta droite', L / 2, 960); ptex.needsUpdate = true;
+}
+function decroche(i, poignee) { if (monde.e?.enMain) return; mains[i].prise = poignee ? 1 : 2; envoie({ type: 'decroche', main: i }); vibre(i, 0.7, 60); }
+
+// ---------------------------------------------------------------- son et vibrations
+let ac; const note = (f, q, d, v = 0.12, vers) => { if (!ac) return; const t = ac.currentTime + q, o = ac.createOscillator(), a = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); if (vers) o.frequency.exponentialRampToValueAtTime(vers, t + d); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(0.0005, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d); };
+const vibre = (i, force, ms) => { for (const s of rendu.xr.getSession()?.inputSources || []) if (!s.hand && s.handedness === (i ? 'right' : 'left')) s.gamepad?.hapticActuators?.[0]?.pulse?.(force, ms); };
+monde.surEvt = v => {
+  if (v.k === 'commande') [659, 880].forEach((f, i) => note(f, i * 0.1, 0.2)); if (v.k === 'pose') { note(160, 0, 0.18, 0.3, 70); vibre(1, 1, 90); } if (v.k === 'machine') note(300, 0, 0.12, 0.1, 500);
+  if (v.k === 'expedie' || v.k === 'niveau' || v.k === 'realisme') [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.09, 0.3)); if (v.k === 'cadeau') { note(1319, 0, 0.12, 0.08); note(1760, 0.09, 0.25, 0.08); }
+};
+
+// ---------------------------------------------------------------- pointeurs
+const lasers = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 1, 6).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })); R.add(m); return m; });
+const bouts = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthTest: false })); m.renderOrder = 9; R.add(m); return m; });
+const cible = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.26, 32), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, side: THREE.DoubleSide })); cible.rotation.x = -Math.PI / 2; cible.position.set(POSE.x, POSE.y + 0.06, POSE.z); cible.visible = false; R.add(cible);
+const rayon = new THREE.Raycaster(), plan = new THREE.Mesh(new THREE.PlaneGeometry(CHEVALET.t, CHEVALET.t)); plan.position.set(CHEVALET.x, CHEVALET.y, CHEVALET.z); plan.updateMatrixWorld();
+function vise(o, d) {                                                          // tout est calculé dans le repère de l'atelier
+  rayon.ray.origin.copy(o); rayon.ray.direction.copy(d); const mw = palette.matrixWorld.clone(); palette.updateMatrix(); palette.matrixWorld.copy(palette.matrix); let h = rayon.intersectObject(palette, false)[0]; palette.matrixWorld.copy(mw);
+  if (h) { const x = h.uv.x * L, y = (1 - h.uv.y) * H; return { sur: 'palette', d: h.distance, p: h.point, z: zones.findIndex(z => x >= z.x && x <= z.x + z.l && y >= z.y && y <= z.y + z.h) }; }
+  h = rayon.intersectObject(plan, false)[0]; return h ? { sur: 'toile', d: h.distance, p: h.point, x: h.uv.x, y: 1 - h.uv.y } : null;
+}
+let trait = null, file = [], fileT = 0;
+const ajoute = op => { monde.peinture(monde.e.dessin).ajoute(op); monde.vuOp(op); };
+function vide() { if (!file.length || !trait) return; envoie({ type: 'op', op: { t: 'suite', p: file } }); file = []; }
+function agit(i, m, e, dt) {
+  const b = m.but;
+  if (m.neuf) {
+    m.neuf = false;
+    if (b?.sur === 'palette') { const z = zones[b.z]; if (z) { z.f(i); note(700, 0, 0.05, 0.08); vibre(i, 0.4, 25); } }
+    else if (b?.sur === 'toile' && !e.enMain) {
+      const { outil: t, couleur: c } = etat, e0 = O.TAILLES[etat.taille], gros = [0.16, 0.3, 0.52][etat.taille];
+      if (t === 'remplir') { const op = { t, c, x: b.x, y: b.y }; ajoute(op); envoie({ type: 'op', op }); }
+      else if (t === 'etampe') { const op = { t, i: etat.etampe, x: b.x, y: b.y, e: gros }; ajoute(op); envoie({ type: 'op', op }); }
+      else if (t === 'texte') { const op = { t, c, x: b.x, y: b.y, e: gros * 0.7, s: e.actuelle?.nom || 'SAINT-T' }; ajoute(op); envoie({ type: 'op', op }); }
+      else if (t === 'photo') { if (e.actuelle?.avatar) envoie({ type: 'op', op: { t, u: e.actuelle.avatar, x: b.x, y: b.y, e: gros } }); else note(150, 0, 0.2, 0.15, 90); }
+      else { vide(); trait = { main: i, x: b.x, y: b.y }; const op = { t, c, e: e0, p: [b.x, b.y] }; ajoute(op); envoie({ type: 'op', op }); }
+      vibre(i, 0.3, 20);
+    }
+  }
+  if (trait?.main === i) {
+    if (!m.serre || !b || b.sur !== 'toile' || e.enMain) { vide(); trait = null; }
+    else { trait.x += (b.x - trait.x) * Math.min(1, dt * 26); trait.y += (b.y - trait.y) * Math.min(1, dt * 26); const f = trait.f || [9, 9]; if (Math.hypot(trait.x - f[0], trait.y - f[1]) > 0.003) { trait.f = [trait.x, trait.y]; const p = [trait.x, trait.y].map(v => Math.round(v * 1e4) / 1e4); ajoute({ t: 'suite', p }); file.push(...p); } fileT += dt; if (fileT > 0.04) { fileT = 0; vide(); } }
+  }
+  // attraper le t-shirt avec la poignée, le lâcher sur le tapis
+  const pres = m.pos && Math.hypot(m.pos[0] - CHEVALET.x, m.pos[1] - CHEVALET.y) < 0.6 && Math.abs(m.pos[2] - CHEVALET.z) < 0.35;
+  if (m.attrape) { m.attrape = false; if (!e.enMain && (pres || b?.sur === 'toile')) decroche(i, true); }
+  if (e.enMain?.main === i && m.pos && !m.envoye) {
+    const d = Math.hypot(m.pos[0] - POSE.x, (m.pos[1] - POSE.y) * 0.7, m.pos[2] - POSE.z);
+    if (d < 0.3 || (m.lache && d < 0.65)) { envoie({ type: 'pose' }); m.envoye = true; m.prise = 0; } else if (m.lache && m.prise === 1) { envoie({ type: 'raccroche' }); m.envoye = true; m.prise = 0; }
+  }
+  if (!e.enMain) m.envoye = false; m.lache = false;
+}
+
+// ---------------------------------------------------------------- lecture du casque
+let recentre = 0; const appuis = {}, mat = new THREE.Matrix4(), inv = new THREE.Matrix4(), pos = new V(), rot = new Q(), ech = new V(), corr = new Q().setFromEuler(new THREE.Euler(-0.5, 0, 0));
+const local = t => { mat.fromArray(t.matrix).premultiply(inv); mat.decompose(pos, rot, ech); return [pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w]; };
+function lis(frame) {
+  const ref = rendu.xr.getReferenceSpace(), tete = frame.getViewerPose(ref); if (!tete) return null;
+  if (recentre > 0 && --recentre === 0) { const p = tete.transform.position, o = tete.transform.orientation, a = new V(0, 0, -1).applyQuaternion(new Q(o.x, o.y, o.z, o.w)), y = Math.atan2(-a.x, -a.z); R.rotation.y = y; R.position.set(p.x, Math.min(0, p.y - 1.55), p.z); }  // assis : l'atelier descend à ta hauteur
+  R.updateMatrixWorld(true); inv.copy(R.matrixWorld).invert(); const l = { tete: local(tete.transform), mains: [null, null] };
+  mains.forEach(m => { m.but = null; m.pos = null; });
+  for (const s of frame.session.inputSources) {
+    const i = s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : -1; if (i < 0) continue; const m = mains[i];
+    const prise = s.hand ? frame.getJointPose?.(s.hand.get('middle-finger-phalanx-proximal'), ref) : frame.getPose(s.gripSpace || s.targetRaySpace, ref), ray = frame.getPose(s.targetRaySpace, ref); if (!prise) continue;
+    const p = local(prise.transform); if (!s.hand) rot.multiply(corr); l.mains[i] = [p[0], p[1], p[2], rot.x, rot.y, rot.z, rot.w, m.serre || m.poigne ? 1 : 0]; m.pos = p;
+    if (ray) { const r = local(ray.transform), o = new V(r[0], r[1], r[2]), d = new V(0, 0, -1).applyQuaternion(rot); m.but = vise(o, d); lasers[i].position.copy(o); lasers[i].quaternion.copy(rot); lasers[i].scale.z = m.but ? m.but.d : 0.4; }
+    lasers[i].visible = !!ray && !(monde.e?.enMain?.main === i);
+    const b = s.gamepad?.buttons; for (const [k, f] of [[4, () => envoie({ type: 'annule' })], [5, () => { recentre = 1; }]]) { const n = i + '-' + k, on = !!b?.[k]?.pressed; if (on && !appuis[n]) f(); appuis[n] = on; }
+  }
+  return l;
+}
+let avant = 0, envoiT = 0;
+rendu.setAnimationLoop((n, frame) => {
+  const dt = Math.min(0.1, (n - avant) / 1000 || 0.016); avant = n; const l = frame && rendu.xr.isPresenting ? lis(frame) : null, e = monde.e;
+  if (l && e) {
+    mains.forEach((m, i) => agit(i, m, e, dt));
+    bouts.forEach((b, i) => { const t = mains[i].but; b.visible = !!t && !e.enMain; if (t) { const k = t.sur === 'toile'; b.position.copy(t.p); b.quaternion.copy(k ? plan.quaternion : palette.quaternion); b.translateZ(0.004); const u = etat.outil; b.scale.setScalar(k ? Math.max(0.012, ['remplir', 'etampe', 'texte', 'photo'].includes(u) ? 0.02 : O.TAILLES[etat.taille] * CHEVALET.t * (u === 'aero' ? 2.4 : 1)) : 0.018); b.material.color.set(k && u !== 'gomme' ? etat.couleur : '#ffffff'); } });
+    envoiT += dt; if (envoiT > 0.03) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(l.tete), mains: l.mains.map(r) }); }
+  } else [...lasers, ...bouts].forEach(m => { m.visible = false; });
+  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); dessinePalette(e); } monde.maj(dt, l); rendu.render(monde.scene, cam);
+});
+addEventListener('resize', () => { if (!rendu.xr.isPresenting) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rendu.setSize(innerWidth, innerHeight); } });

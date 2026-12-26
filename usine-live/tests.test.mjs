@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Usine, lisCommande } from './usine.mjs';
+import { nettoie } from './dessin-regles.mjs';
+const avance = (u, s) => { const e = []; for (let i = 0; i < s * 30; i++) { u.pas(1 / 30); e.push(...u.image().evts); } return e; };
+
+test('le chat : ce qui est une commande et ce qui ne l’est pas', () => {
+  const l = lisCommande;
+  assert.match(l('Je veux que tu crées un t-shirt avec un castor en skidoo').texte, /^un castor en skidoo$/);
+  assert.match(l('fais un tshirt de mon chat').texte, /mon chat/); assert.match(l('T-SHIRT : poutine géante').texte, /poutine/);
+  assert.equal(l('crée un t-shirt de ma photo de profil').type, 'profil'); assert.equal(l('ma photo de profil stp').type, 'profil');
+  assert.equal(l('fais moi un chandail').texte, 'Surprise !');
+  for (const t of ['salut tout le monde', 'lol', '8', 'beau t-shirt']) assert.equal(l(t), null, t);
+});
+test('de la commande au camion, avec le robot aux cartons', () => {
+  const u = new Usine(); const c = u.commande({ nom: 'DY28', cle: 'dy', type: 'idee', texte: 'castor' });
+  assert.equal(u.actuelle, null, 'rien à l’écran avant l’accord du collègue'); u.accepte(c.id); assert.equal(u.actuelle.nom, 'DY28');
+  assert.ok(u.op({ t: 'cire', c: '#ff0000', e: 0.02, p: [0.4, 0.4] })); assert.ok(u.op({ t: 'suite', p: [0.5, 0.5] })); assert.equal(u.dessin.ops[0].p.length, 4);
+  const id = u.dessin.id; u.decroche(1); assert.equal(u.op({ t: 'trait', p: [0, 0] }), null); u.pose(); u.note('a', 8); u.note('b', 10); u.note('a', 6);
+  const e = avance(u, 30), x = e.find(v => v.k === 'expedie'); assert.equal(x.nom, 'DY28'); assert.equal(x.note, 8); assert.equal(x.id, id); assert.equal(e.filter(v => v.k === 'machine').length, 3); assert.equal(u.dessins.get(id).ops.length, 1);
+});
+test('le collègue au clavier : mauvaise touche refusée, bonne séquence acceptée', () => {
+  const u = new Usine(); u.robot2 = false; u.pose(); avance(u, 20); const p = u.poste; assert.ok(p); avance(u, 5); assert.equal(p.etape, 0);
+  const bon = 'SML'.indexOf(p.taille) + 1; assert.equal(u.touche(String(bon % 3 + 1)), false); assert.ok(u.touche(String(bon))); for (let i = 0; i < 3; i++) u.touche('espace'); for (const l of p.code) assert.ok(u.touche(l.toLowerCase())); assert.ok(u.touche('entree')); assert.equal(u.livres, 1);
+});
+test('les cadeaux accélèrent le tapis et montent le niveau, sans changer l’ordre des commandes', () => {
+  const u = new Usine(), v = new Usine(); u.pose(); v.pose(); u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x' }); u.commande({ nom: 'B', cle: 'b', type: 'idee', texte: 'x' });
+  u.cadeau('B', 200); avance(u, 4); avance(v, 4); assert.ok(u.chemises[0].s > v.chemises[0].s * 2); assert.equal(u.niveau, 1); assert.deepEqual(u.commandes.map(c => c.nom), ['A', 'B']);
+});
+test('plusieurs t-shirts font la file sans se dépasser', () => { const u = new Usine(); u.robot2 = false; u.pose(); u.pose(); u.pose(); avance(u, 40); const s = u.chemises.map(c => c.s); assert.ok(s[0] > s[1] && s[1] > s[2]); });
+test('réalisme : gratuit = crayon de cire, les pièces de la personne débloquent ses outils', () => {
+  const u = new Usine(), cire = { t: 'cire', p: [0.5, 0.5] }, aero = { t: 'aero', p: [0.5, 0.5] };
+  u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); assert.ok(u.op(cire)); assert.equal(u.op(aero), null);
+  u.cadeau('B', 5000, 'b'); assert.equal(u.op(aero), null, 'le don d’un autre ne compte pas'); u.cadeau('A', 499, 'a'); assert.equal(u.real, 2); u.cadeau('A', 1, 'a'); assert.equal(u.real, 3); assert.ok(u.op(aero));
+  u.commande({ nom: 'B', cle: 'b', type: 'idee', texte: 'y', accepte: true }); assert.equal(u.commandes[0].real, 4, 'don reçu avant la commande'); u.pose(); assert.equal(u.actuelle.nom, 'B');
+  u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'z' }); assert.equal(u.commandes[0].real, 0, 'un nouveau t-shirt repart gratuit');
+});
+test('un coup de pinceau louche est refusé', () => {
+  for (const o of [null, {}, { t: 'photo', u: 'http://x', x: 0, y: 0 }, { t: 'photo', u: '/avatar/../x', x: 0, y: 0 }, { t: 'trait', p: [1] }, { t: 'trait', p: ['a', 1] }, { t: 'etampe', i: 99, x: 0, y: 0 }]) assert.equal(nettoie(o), null);
+  assert.equal(nettoie({ t: 'trait', c: 'url(x)', p: [0, 0] }).c, '#000000');
+});

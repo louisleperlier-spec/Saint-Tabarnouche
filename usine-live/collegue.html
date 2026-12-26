@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Poste du collègue — L'usine à t-shirts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font:500 16px/1.4 system-ui,sans-serif;background:#0e1633;color:#fff;padding:16px}
+#cols{display:grid;grid-template-columns:minmax(300px,1fr) minmax(330px,1.1fr) minmax(280px,.9fr);gap:14px;max-width:1500px;margin:auto}@media(max-width:1000px){#cols{grid-template-columns:1fr}}
+section{background:#18234f;border-radius:14px;padding:16px;margin-bottom:14px}h1{font-size:21px;margin:0 0 14px;max-width:1500px;margin-inline:auto}h2{font-size:18px;color:#ffd23f;margin:0 0 10px}p{color:#b9c7f2;margin:6px 0}
+button{font:700 15px system-ui;border:0;border-radius:10px;padding:10px 13px;background:#2f3f86;color:#fff;cursor:pointer}button:hover{filter:brightness(1.18)}button:disabled{opacity:.35;cursor:default}.r{background:#c02a3a}.v{background:#1d7a43}
+.g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=text]{font:600 15px system-ui;padding:10px;border:0;border-radius:10px;min-width:0;flex:1}
+#poste{min-height:222px}#ordre{font-size:22px;font-weight:800;margin:10px 0}.touches{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.t{min-width:58px;height:58px;padding:0 14px;border-radius:12px;background:#fff;color:#1b2347;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center;border-bottom:6px solid #9aa3b5}.t.ok{background:#25a55f;color:#fff;border-color:#156b3c}.t.la{outline:5px solid #ffd23f}#poste.rate{animation:non .25s 2}@keyframes non{50%{transform:translateX(9px)}}
+.c{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#22306a;margin-bottom:8px}.c.ok{background:#1b4a3a}.c img,.c i{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#d5defa;color:#1b2347;font:900 24px system-ui;display:flex;align-items:center;justify-content:center}.c b{display:block}.c span{overflow-wrap:anywhere}.c small{display:block;color:#ffd23f}
+#toile{width:100%;max-width:460px;aspect-ratio:1;display:block;margin:0 auto;background:#e9dcc4;border-radius:12px;touch-action:none;cursor:crosshair}.pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pal button{padding:8px 10px;font-size:14px}.pal .k{width:34px;height:34px;padding:0;border:2px solid #0006}.on{outline:3px solid #ffd23f}
+code{color:#ffd23f;font-size:17px;user-select:all;word-break:break-all}.oui{color:#7dff9a}.non{color:#ff9d9d}#log{font-size:13px;max-height:150px;overflow:auto;color:#cdd8ff}#qr svg{width:120px;background:#fff;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>Poste du collègue</h1>
+<div id="cols">
+<div>
+  <section id="poste"><h2>Cartons (au clavier)</h2><div id="ordre"></div><div class="touches" id="touches"></div></section>
+  <section><h2>Commandes du chat</h2><p>Rien n'apparaît dans le live avant que tu cliques « Accepter ».</p><div id="cmds"></div>
+    <form class="g" id="ajout"><input type="text" id="an" placeholder="Nom" maxlength="15" style="max-width:110px"><input type="text" id="at" placeholder="Idée de t-shirt" maxlength="70"><button>Ajouter</button></form></section>
+</div>
+<div>
+  <section><h2>T-shirt en cours <span id="encours" style="color:#fff"></span></h2><canvas id="toile" width="768" height="768"></canvas>
+    <div class="pal" id="outils"></div><div class="pal" id="coul"></div><div class="pal" id="etampes"></div><div class="pal" id="tail"></div>
+    <div class="g" style="margin-top:10px"><input type="text" id="mot" maxlength="24" placeholder="Texte à écrire (vide = le nom)"></div><div class="pal" id="tissu"></div>
+    <div class="g" style="margin-top:12px"><button id="an1">Annuler</button><button id="ef">Tout effacer</button><button id="go" class="r" style="margin-left:auto">Mettre sur le tapis</button></div></section>
+</div>
+<div>
+  <section><h2>Cadeaux du live</h2><p id="tk"></p><div class="g"><button id="cad"></button><button data-m='{"type":"reconnecter"}'>Reconnecter TikTok</button></div>
+    <p>Débranchés au départ : le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Attendez environ 30 minutes, à la caméra et au micro.</p>
+    <p>Les pièces d'une personne montent SON t-shirt : 10 bande dessinée, 100 peinture, 500 réaliste, 1000 chef-d'œuvre. Elles font aussi avancer l'usine.</p>
+    <div class="g">Tester : <button data-m='{"type":"test","pieces":20}'>20</button><button data-m='{"type":"test","pieces":200}'>200</button><button data-m='{"type":"test","pieces":1000}'>1000</button></div><div id="log"></div></section>
+  <section><h2>Meta Quest</h2><span id="cq"></span><p>Dans le navigateur du casque :</p><code id="aq"></code><div id="autre"><p>Collègue sur un autre ordinateur (même Wi-Fi) :</p><code id="ap"></code></div></section>
+  <section><h2>Écran du live</h2><div class="g"><button data-e="plan-auto">Caméra automatique</button><button data-e="plan-dessin">Dessin</button><button data-e="plan-usine">Usine</button><button data-e="plan-cartons">Cartons</button><button data-e="plan-ville">Ville</button></div>
+    <div class="g" style="margin-top:8px"><button data-e="son">Son oui/non</button><button data-e="musique">Musique oui/non</button><button data-e="camera">Place de la caméra</button></div>
+    <p><label><input type="checkbox" id="rob"> Un robot fait les cartons si personne ne touche au clavier</label></p><button id="zero">Repartir à zéro</button></section>
+</div>
+</div>
+<script src="peinture.js"></script><script src="qrcode.js"></script><script src="collegue.js"></script>
+</body>
+</html>

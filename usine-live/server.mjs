@@ -1,0 +1,224 @@
+// L'usine à t-shirts de Saint-Tabarnouche — serveur du live
+//   http://localhost:4200            écran du live + poste du collègue (sur ce Mac)
+//   https://ADRESSE-DU-MAC:4201      page du Meta Quest (même Wi-Fi)
+//   http://ADRESSE-DU-MAC:4202/?cle=…  poste du collègue sur un autre ordinateur (même Wi-Fi, clé obligatoire)
+import http from 'node:http';
+import https from 'node:https';
+import { readFile, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { networkInterfaces } from 'node:os';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { Usine, lisCommande } from './usine.mjs';
+import { CompteurCadeaux, pseudo, cleUser, texteChat } from './tiktok.mjs';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const PORT = Number(process.env.PORT || 4200), PORT_CASQUE = PORT + 1, PORT_PC = PORT + 2;
+const compte = (process.argv[2] || process.env.TIKTOK_USERNAME || 'saint.tabarnouche').replace(/^@/, '');
+const sansTikTok = process.argv.includes('--sans-tiktok');
+
+const jeu = new Usine();
+const CLE = randomBytes(4).toString('hex');
+const DOSSIER = join(root, 't-shirts'); mkdirSync(DOSSIER, { recursive: true });
+
+// ------------------------------------------------------------------ adresses et certificat
+function adresses() {
+  const l = [];
+  for (const [nom, a] of Object.entries(networkInterfaces())) for (const i of a || []) if (i.family === 'IPv4' && !i.internal) l.push({ nom, ip: i.address });
+  // en0 = Wi-Fi du Mac ; les VPN (utun) passent en dernier
+  const rang = i => (i.nom === 'en0' ? 0 : i.nom.startsWith('en') ? 1 : /^(192\.168|10|172)\./.test(i.ip) ? 2 : 3);
+  return l.sort((a, b) => rang(a) - rang(b)).map(i => i.ip);
+}
+function certificat() {
+  // Le casque exige une adresse https. On fabrique un certificat local, gardé d'une fois à l'autre.
+  const d = join(root, 'certificat'), cle = join(d, 'cle.pem'), cert = join(d, 'cert.pem');
+  if (!existsSync(cle) || !existsSync(cert)) {
+    mkdirSync(d, { recursive: true });
+    const conf = join(d, 'conf.cnf');
+    writeFileSync(conf, `[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=saint-tabarnouche.local\n[ext]\nsubjectAltName=${['DNS:localhost', 'DNS:saint-tabarnouche.local', ...adresses().map(i => 'IP:' + i)].join(',')}\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\n`);
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '365', '-keyout', cle, '-out', cert, '-config', conf], { stdio: 'pipe' });
+  }
+  return { key: readFileSync(cle), cert: readFileSync(cert) };
+}
+
+// ------------------------------------------------------------------ TikTok
+let tiktok = { ok: false, message: 'Pas encore connecté' }, connexion = null, essaiT = null, branches = false, spectateurs = 0;
+const journal = [];
+const compteur = new CompteurCadeaux();
+const vuChat = new Map();
+function note(texte) { journal.unshift({ h: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), texte }); journal.length = Math.min(journal.length, 30); infos(); }
+function etatTikTok(ok, message) { tiktok = { ok, message }; console.log('  ' + message); infos(); }
+
+function recuCadeau(nom, cle, cadeau, pieces, fois) {
+  if (fois < 1) return;
+  note(`🎁 ${nom} : ${cadeau} ×${fois} (${pieces * fois} pièces)${branches ? '' : ' — pas envoyé au jeu'}`);
+  if (branches) jeu.cadeau(nom, pieces * fois, cle);
+}
+const INSULTES = /(n[i1]gg|n[eè]gre|\bp[eé]d[eé]s?\b|salope|\bputes?\b|encul|nazi|hitler|fuck|bitch|porn|\bp[eé]nis\b|\bbites?\b|\bviol(er|eur)?\b|connard|tarlouze|\bnud?es?\b)/i;
+function recuChat(d) {
+  const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d);
+  const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); return; }
+  const c = lisCommande(t); if (!c || INSULTES.test(t)) return;
+  const h = Date.now(); if (h - (vuChat.get(u) || 0) < 20000) return; vuChat.set(u, h); if (vuChat.size > 3000) vuChat.clear();
+  if (jeu.commande({ nom, cle: u, ...c, avatar: gardeAvatar(u, d) })) infos();
+}
+// Photos de profil : téléchargées ici (seulement depuis TikTok) pour pouvoir les imprimer sur le t-shirt.
+const avatars = new Map(); let noAvatar = 0; const parUser = new Map();
+function lienAvatar(d) {
+  const u = d.user || d.sender || d, l = [u.profilePictureUrl, d.profilePictureUrl];
+  for (const p of [u.profilePictureLarge, u.avatarLarge, u.profilePictureMedium, u.avatarMedium, u.profilePicture, u.avatarThumb]) if (p) l.push(...(p.urlList || p.urls || p.url || []));
+  const ok = l.filter(x => { try { const o = new URL(x); return o.protocol === 'https:' && /(^|\.)(tiktokcdn(-[a-z]+)?|tiktok|ibyteimg|byteoversea)\.com$/.test(o.hostname); } catch { return false; } });
+  return ok.find(x => /\.(jpe?g|png|webp)/.test(x)) || ok[0] || '';
+}
+function gardeAvatar(u, d) {
+  const lien = lienAvatar(d); if (!lien) return ''; if (parUser.has(u)) return parUser.get(u);
+  const id = 'a' + (++noAvatar), chemin = '/avatar/' + id; parUser.set(u, chemin);
+  avatars.set(id, fetch(lien, { redirect: 'error', signal: AbortSignal.timeout(10000) }).then(async r => { const type = r.headers.get('content-type') || ''; if (!r.ok || !/^image\/(jpeg|png|webp)/.test(type)) throw 0; const b = Buffer.from(await r.arrayBuffer()); if (b.length > 3e6) throw 0; return { type, b }; }).catch(() => null));
+  if (avatars.size > 200) avatars.delete(avatars.keys().next().value); return chemin;
+}
+async function brancheTikTok() {
+  let lib;
+  try { lib = await import('tiktok-live-connector'); } catch { return etatTikTok(false, 'Connecteur TikTok absent : relance DEMARRER-MAC.command'); }
+  const { TikTokLiveConnection, WebcastEvent } = lib;
+  const f = join(root, 'cle-euler.txt');
+  const options = { enableExtendedGiftInfo: true };
+  const cle = process.env.SIGN_API_KEY || (existsSync(f) ? readFileSync(f, 'utf8').trim() : '');
+  if (cle) options.signApiKey = cle;
+  clearTimeout(essaiT);
+  const vieille = connexion; connexion = null;
+  try { await vieille?.disconnect?.(); } catch {}
+  const c = connexion = new TikTokLiveConnection(compte, options);
+  const plusTard = (ms) => { clearTimeout(essaiT); essaiT = setTimeout(brancheTikTok, ms); };
+  const si = fn => d => { if (c === connexion) try { fn(d); } catch (e) { console.error(e); } };
+  c.on(WebcastEvent.CHAT, si(recuChat));
+  c.on(WebcastEvent.GIFT, si(d => { const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
+  c.on(WebcastEvent.ROOM_USER, si(d => { spectateurs = Number(d.viewerCount ?? d.total ?? 0) || 0; }));
+  c.on(WebcastEvent.STREAM_END, si(() => { etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
+  c.on('disconnected', si(() => { if (tiktok.ok) { etatTikTok(false, 'Déconnecté de TikTok. Nouvel essai dans 10 s…'); plusTard(10000); } }));
+  c.on('error', () => {});
+  try { await c.connect(); if (c === connexion) etatTikTok(true, `Connecté au live de @${compte}`); }
+  catch (e) { if (c === connexion) { etatTikTok(false, `En attente du live de @${compte}… (${String(e?.message || e).slice(0, 110)})`); plusTard(20000); } }
+}
+
+// ------------------------------------------------------------------ pages
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/nunito-900.woff2']);
+const PC = { '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
+const PAGES_MAC = { ...PC, '/': 'index.html', '/ecran.js': 'ecran.js', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
+const PAGES_CASQUE = { '/': 'casque.html', '/casque.js': 'casque.js' };
+const PAGES_PC = { ...PC, '/': 'collegue.html' };
+const page = (pages, local) => async (req, res) => {
+  const chemin = new URL(req.url, 'http://x').pathname, non = () => { res.writeHead(404); res.end('Introuvable'); };
+  try {
+    if (chemin.startsWith('/avatar/')) { const a = await avatars.get(chemin.slice(8)); if (!a) return non(); res.writeHead(200, { 'Content-Type': a.type, 'Cache-Control': 'max-age=3600', 'X-Content-Type-Options': 'nosniff' }); return res.end(a.b); }
+    // l'écran du live envoie l'image finale : on garde chaque t-shirt dans le dossier t-shirts/
+    if (local && req.method === 'POST' && chemin === '/garde') {
+      if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(req.headers.origin || '')) return non();
+      const u = new URL(req.url, 'http://x').searchParams, b = []; let t = 0; for await (const m of req) { t += m.length; if (t > 5e6) return non(); b.push(m); }
+      const nom = String(u.get('nom') || 'inconnu').normalize('NFD').replace(/[^\w-]+/g, '-').slice(0, 30), d = new Date(), h = [d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join('-');
+      const img = Buffer.concat(b); if (img.subarray(1, 4).toString() !== 'PNG') return non(); await writeFile(join(DOSSIER, `${h}_${nom}.png`), img); res.writeHead(204); return res.end();
+    }
+    const f = pages[chemin] || (COMMUNS.has(chemin) && chemin.slice(1)); if (!f) return non();
+    const c = await readFile(join(root, f)); res.writeHead(200, { 'Content-Type': mime[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(c);
+  } catch { non(); }
+};
+
+// ------------------------------------------------------------------ connexions en direct
+const clients = new Set();
+let casques = 0;
+const nb = (v, m = 6) => (Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0);
+const quat = q => (Array.isArray(q) && q.length === 4 ? q.map(v => nb(v, 1)) : [0, 0, 0, 1]);
+const pt = a => ({ x: nb(a[0]), y: nb(a[1]), z: nb(a[2]), q: quat(a.slice(3, 7)) });
+
+const dessinComplet = d => ({ type: 'dessin', id: d.id, couleur: d.couleur, ops: d.ops });
+function recu(c, m) {
+  if (m.type === 'geant') { if (Array.isArray(m.tete) && Array.isArray(m.mains)) jeu.geant(Object.values(pt(m.tete)).flat(), [0, 1].map(i => (Array.isArray(m.mains[i]) ? [...Object.values(pt(m.mains[i])).flat(), m.mains[i][7] ? 1 : 0] : null))); return; }
+  const avant = jeu.dessin;
+  switch (m.type) {
+    case 'op': { const id = jeu.dessin.id, o = jeu.op(m.op); if (o) diffuse({ type: 'op', id, op: o }, o.t === 'photo' ? null : c); else dit(c, dessinComplet(jeu.dessin)); return; }
+    case 'annule': jeu.annule(); break;
+    case 'vide': jeu.vide(); break;
+    case 'couleur': jeu.couleur(String(m.c)); break;
+    case 'decroche': jeu.decroche(m.main); return;
+    case 'raccroche': jeu.raccroche(); return;
+    case 'pose': jeu.pose(); break;
+    case 'suivante': jeu.suivante(); break;
+    default: if (c.role === 'collegue') collegue(m); infos(); return;
+  }
+  if (avant !== jeu.dessin) diffuse(dessinComplet(avant));
+  diffuse(dessinComplet(jeu.dessin)); infos();
+}
+function collegue(m) {
+  switch (m.type) {
+    case 'touche': jeu.touche(String(m.k)); break;
+    case 'accepte': jeu.accepte(m.id); break;
+    case 'refuse': jeu.refuse(m.id); break;
+    case 'prend': if (jeu.actuelle) { const a = jeu.actuelle; jeu.actuelle = null; jeu.commandes.unshift(a); } jeu.prend(m.id); break;
+    case 'realisme': jeu.realisme(m.id, m.n); break;
+    case 'ajoute': { const t = String(m.texte || '').trim().slice(0, 70); if (t) jeu.commande({ nom: pseudo({ nickname: m.nom || 'Saint-Tabarnouche' }), cle: '', type: 'idee', texte: t, accepte: true }); break; }
+    case 'annuleCommande': jeu.actuelle = null; jeu.suivante(); break;
+    case 'cadeaux': branches = !!m.on; note(branches ? '🟢 Cadeaux branchés au jeu' : '⏸ Cadeaux débranchés du jeu'); break;
+    case 'test': jeu.cadeau('Test', Number(m.pieces) || 1); break;
+    case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
+    case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
+    case 'robot': jeu.robot2 = !!m.on; break;
+    case 'zero': jeu.zero(); diffuse(dessinComplet(jeu.dessin)); break;
+    case 'reconnecter': etatTikTok(false, 'Reconnexion…'); if (!sansTikTok) brancheTikTok(); break;
+    case 'ecran': diffuse({ type: 'ecran', action: String(m.action) }); break;
+  }
+}
+const dit = (c, o) => { if (c.ws.readyState === 1) c.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
+function diffuse(o, sauf) { const s = JSON.stringify(o); for (const c of clients) if (c !== sauf) dit(c, s); }
+function infos() {
+  const ips = adresses();
+  const s = JSON.stringify({ type: 'infos', tiktok, branches, spectateurs, casques, compte, noms: jeu.noms, robot: jeu.robot2, commandes: jeu.commandes.map(({ cle, ...c }) => c), casque: ips.map(i => `https://${i}:${PORT_CASQUE}`), pc: ips.map(i => `http://${i}:${PORT_PC}/?cle=${CLE}`), journal });
+  for (const c of clients) if (c.role === 'collegue') dit(c, s);
+}
+function sockets(serveur, local, avecCle) {
+  const wss = new WebSocketServer({ server: serveur, maxPayload: 16384 });
+  wss.on('connection', (ws, req) => {
+    // refuse les pages d'autres sites qui essaieraient de parler au jeu
+    let ok = false; try { const o = new URL(req.headers.origin); ok = o.host === req.headers.host && (!local || ['localhost', '127.0.0.1'].includes(o.hostname)); } catch {}
+    const q = new URL(req.url, 'http://x').searchParams; if (avecCle && q.get('cle') !== CLE) ok = false;
+    if (!ok) return ws.close(4001, 'refus');
+    const c = { ws, local, role: avecCle ? 'collegue' : q.get('role') || '' };
+    if (!local && !avecCle) c.role = 'casque';
+    clients.add(c);
+    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d));
+    const compte = d => { if (c.role === 'casque') casques += d; jeu.collegueBranche = [...clients].some(x => x.role === 'collegue'); infos(); };
+    compte(1);
+    ws.on('message', b => { try { recu(c, JSON.parse(b)); } catch {} });
+    ws.on('close', () => { clients.delete(c); compte(-1); });
+    ws.on('error', () => {});
+  });
+}
+
+// ------------------------------------------------------------------ boucle du jeu : 60 pas/s, 20 images/s
+let avant = performance.now(), reste = 0, tour = 0;
+setInterval(() => {
+  const n = performance.now(); reste = Math.min(0.2, reste + (n - avant) / 1000); avant = n;
+  while (reste >= 1 / 60) { jeu.pas(1 / 60); reste -= 1 / 60; tour++; }
+  if (tour >= 3) { tour = 0; const s = JSON.stringify(jeu.image()); for (const c of clients) if (c.ws.bufferedAmount < 100000) dit(c, s); }
+}, 8);
+setInterval(infos, 3000);
+
+// ------------------------------------------------------------------ départ
+function ecoute(s, port, hote) {
+  s.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Le port ${port} est déjà pris : ferme l'ancienne fenêtre du jeu.` : e); process.exit(1); });
+  s.listen(port, hote);
+}
+const mac = http.createServer(page(PAGES_MAC, true)); sockets(mac, true); ecoute(mac, PORT, '127.0.0.1');
+const pc = http.createServer(page(PAGES_PC)); sockets(pc, false, true); ecoute(pc, PORT_PC);
+try { const cas = https.createServer(certificat(), page(PAGES_CASQUE)); sockets(cas, false); ecoute(cas, PORT_CASQUE); }
+catch (e) { console.error('⚠️  Page du casque impossible à ouvrir :', e.message); }
+
+const ip = adresses()[0] || 'ADRESSE-DU-MAC';
+console.log(`\n👕  L'usine à t-shirts de Saint-Tabarnouche est prête\n
+   Écran du live        http://localhost:${PORT}/
+   Poste du collègue    http://localhost:${PORT}/collegue.html
+   Meta Quest           https://${ip}:${PORT_CASQUE}
+   Autre ordinateur     http://${ip}:${PORT_PC}/?cle=${CLE}\n`);
+if (sansTikTok) etatTikTok(false, 'Lancé sans TikTok'); else brancheTikTok();
