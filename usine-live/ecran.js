@@ -8,15 +8,53 @@ addEventListener('resize', taille); taille();
 
 // ---------------------------------------------------------------- connexion
 let ws; const envoie = o => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
-function connecte() { ws = new WebSocket(`ws://${location.host}/?role=ecran`); ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'ecran') action(e.action); else { monde.recoit(e); if (e.type === 'op') sons({ k: 'op' }); } }; ws.onclose = () => setTimeout(connecte, 1000); }
+function connecte() { ws = new WebSocket(`ws://${location.host}/?role=ecran`); ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'ecran') action(e.action); else if (e.type === 'vue') oeil.recoit(e); else { monde.recoit(e); if (e.type === 'op') sons({ k: 'op' }); } }; ws.onclose = () => setTimeout(connecte, 1000); }
 connecte();
 let plan = 'auto';
 function action(a) {
-  if (a === 'camera') $('camera').style.display = $('camera').style.display === 'flex' ? 'none' : 'flex';
+  if (a === 'camera') maCam.bascule('image'); if (a === 'place') maCam.bascule('place'); if (a === 'autrecam') maCam.autre();
+  if (a === 'casque') { oeil.on = !oeil.on; retient('casque', oeil.on ? '1' : '0'); }
   if (a === 'son') { muet = !muet; if (maitre) maitre.gain.value = muet ? 0 : 0.8; }
   if (a === 'musique') musique = !musique;
   if (a.startsWith('plan-')) plan = a.slice(5);
 }
+
+// ---------------------------------------------------------------- deux fenêtres : Louis à la caméra, et ce qu'il voit dans son casque
+const retient = (k, v) => { try { localStorage.setItem('usine-' + k, v); } catch {} }, souvenir = k => { try { return localStorage.getItem('usine-' + k); } catch { return null; } };
+const maCam = {
+  mode: '', flux: null, essai: 0, id: souvenir('camera-id') || '',
+  montre(texte) { const c = $('camera'); c.style.display = this.mode ? 'flex' : 'none'; c.classList.toggle('direct', !!this.flux); $('camtexte').textContent = texte || ''; },
+  coupe() { this.essai++; this.flux?.getTracks().forEach(t => t.stop()); this.flux = null; $('video').srcObject = null; },
+  bascule(m) { this.coupe(); this.mode = this.mode === m ? '' : m; retient('camera', this.mode); this.montre('TA CAMÉRA ICI'); if (this.mode === 'image') this.ouvre(); },
+  async ouvre() {                                                             // image seulement : le son reste celui de LIVE Studio
+    this.coupe(); const n = this.essai; this.montre('Caméra…');
+    try {
+      const v = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }; let f;
+      try { f = await navigator.mediaDevices.getUserMedia({ audio: false, video: this.id ? { ...v, deviceId: { exact: this.id } } : v }); } catch (e) { if (!this.id || e.name === 'NotAllowedError') throw e; this.id = ''; f = await navigator.mediaDevices.getUserMedia({ audio: false, video: v }); }
+      if (n !== this.essai) return f.getTracks().forEach(t => t.stop());
+      this.flux = f; $('video').srcObject = f; const t = f.getVideoTracks()[0]; this.id = t.getSettings().deviceId || ''; t.onended = () => { if (this.flux === f) { this.flux = null; this.montre('Caméra débranchée'); } }; this.montre();
+    } catch (e) { if (n === this.essai) this.montre(e.name === 'NotAllowedError' ? 'Autorise la caméra dans Chrome' : e.name === 'NotFoundError' ? 'Aucune caméra trouvée' : 'Caméra déjà utilisée ailleurs'); }
+  },
+  async autre() { if (this.mode !== 'image') return; const l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId); if (l.length < 2) return; this.id = l[(l.findIndex(d => d.deviceId === this.id) + 1) % l.length].deviceId; retient('camera-id', this.id); this.ouvre(); }
+};
+const oeil = {                                                                // l'écran refait l'image du casque à partir de la tête et des mains : aucune vidéo à envoyer
+  on: souvenir('casque') !== '0', cam: new THREE.PerspectiveCamera(80, 1, 0.05, 120), p: null, q: new THREE.Quaternion(), vue: null, cle: '', palette: planchePalette(), rayons: [rayonMain(), rayonMain()], mains: [-1, 1].map(c => ST.mitaine(c)),
+  recoit(v) { this.vue = v; this.vu = monde.t; },
+  suit(e, dt) {
+    const j = e.j1; if (!j) { this.p = null; return false; }
+    const but = new THREE.Vector3(j[0][0], j[0][1], j[0][2]), q = new THREE.Quaternion(j[0][3], j[0][4], j[0][5], j[0][6]).normalize();
+    if (!this.p) { this.p = but; this.q.copy(q); } else { this.p.lerp(but, 1 - Math.exp(-dt * 9)); this.q.slerp(q, 1 - Math.exp(-dt * 7)); }   // adouci : l'image du live ne tremble pas
+    this.cam.position.copy(this.p); this.cam.quaternion.copy(this.q);
+    [...this.mains, ...this.rayons].forEach((m, i) => { const h = i < 2 ? j[i + 1] : this.vue && monde.t - this.vu < 1 && this.vue.rayons[i - 2]; m.userData.la = !!h; if (!h) return; const a = m.userData.vu ? 1 - Math.exp(-dt * 20) : 1, r = new THREE.Quaternion(h[3], h[4], h[5], h[6]).normalize(); m.position.lerp(new THREE.Vector3(h[0], h[1], h[2]), a); m.quaternion.slerp(r, a); if (i < 2) m.scale.setScalar(h[7] ? 0.88 : 1); else m.scale.z = h[7]; });
+    [...this.mains, ...this.rayons].forEach(m => { m.userData.vu = m.userData.la; });
+    const v = this.vue?.palette; if (v) { const s = { ...v, pose: !!monde.peinture(e.dessin).poch, real: e.actuelle ? e.actuelle.real : 4, avatar: e.actuelle?.avatar, enMain: !!e.enMain }, cle = JSON.stringify(s); if (cle !== this.cle) { this.cle = cle; const t = this.palette.material.map; dessinePalette(t.image.getContext('2d'), s, {}); t.needsUpdate = true; } }
+    return true;
+  },
+  rend(aspect) {                                                              // le bonhomme de Louis est caché : on est dans sa tête
+    const g = monde.geant.g, avant = g.visible; g.visible = false; const m = [this.palette, ...this.mains, ...this.rayons]; m.forEach(x => { x.visible = x === this.palette ? !!this.vue?.palette : x.userData.la; monde.racine.add(x); });
+    this.cam.aspect = aspect; this.cam.fov = aspect < 0.8 ? 92 : 80; if (aspect < 0.8) this.cam.setViewOffset(100 * aspect, 100, 0, 13, 100 * aspect, 100); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); rendu.render(monde.scene, this.cam); m.forEach(x => monde.racine.remove(x)); g.visible = avant;
+  }
+};
 
 // ---------------------------------------------------------------- textes
 let annT; function annonce(h, p, ms = 2600) { const a = $('annonce'); a.children[0].textContent = h; a.children[1].textContent = p || ''; a.classList.add('on'); clearTimeout(annT); annT = setTimeout(() => a.classList.remove('on'), ms); }
@@ -97,13 +135,13 @@ function airs() {
 setInterval(airs, 120);
 
 
-addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') action('musique'); if (e.code === 'KeyV') action('camera'); if (e.code === 'KeyC') plan = { auto: 'dessin', dessin: 'usine', usine: 'cartons', cartons: 'ville', ville: 'mur', mur: 'auto' }[plan]; });
+addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') action('musique'); if (e.code === 'KeyV') action('camera'); if (e.code === 'KeyQ') action('casque'); if (e.code === 'KeyC') plan = { auto: 'dessin', dessin: 'usine', usine: 'cartons', cartons: 'ville', ville: 'mur', mur: 'casque', casque: 'auto' }[plan]; });
 
 // ---------------------------------------------------------------- caméra : suit l'action toute seule
-let vue = 'dessin', suivi = 0; const pos = new THREE.Vector3(0.98, 1.78, 1.45), cible = new THREE.Vector3(-0.02, 1.3, -0.85), V3 = THREE.Vector3;
+let vue = 'dessin', suivi = 0, grand = false; const pos = new THREE.Vector3(0.98, 1.78, 1.45), cible = new THREE.Vector3(-0.02, 1.3, -0.85), V3 = THREE.Vector3;
 const FIXES = { dessin: [[1.12, 1.72, 1.12], [-0.03, 1.14, -0.85], 52], cartons: [[-2.05, 1.95, 0.45], [-2.72, 0.8, -2.3], 54], ville: [[0.6, 2.6, 5.6], [-0.9, 1.5, -2], 58], mur: [[-1.35, 2.1, 0.5], [4.1, 1.85, 0.5], 60] };
 function choisit(e) {
-  if (plan !== 'auto') return plan; const dessine = monde.t - (monde.opT ?? -99) < 2.5;
+  if (plan === 'casque') return 'dessin'; if (plan !== 'auto') return plan; const dessine = monde.t - (monde.opT ?? -99) < 2.5;
   if (dessine && monde.opT > (choisit.t || 0) + 0.2) { suivi = 0; return 'dessin'; }
   const c = suivi && e.chemises.find(x => x[0] === suivi); if (c) { choisit.t = monde.t; return c[1] < 0.97 ? 'usine' : 'cartons'; }
   if (monde.departT > 1.5 && !dessine) { choisit.mur = monde.t + 7.5; return 'cartons'; } if (suivi) suivi = 0;
@@ -113,13 +151,24 @@ function choisit(e) {
 }
 function filme(e, dt) {
   const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f; monde.client.visible = !!e.actuelle && v !== 'usine'; if (monde.nomC) monde.nomC.visible = v !== 'usine'; monde.geant.g.visible = v !== 'mur'; document.body.classList.toggle('mur', v === 'mur');   // le client ne cache pas les machines
-  if (v === 'usine') { const m = e.chemises.find(x => x[0] === suivi) || e.chemises[0], q = USINE.chemin(m ? m[1] : 0.5), coin = m && m[1] < 0.42; p = coin ? [2.15, 2.05, Math.max(-0.9, q[2] + 1.5)] : [q[0] - 1.25, 2.35, -0.98]; c = [q[0] - (coin ? 0 : 0.15), 0.95, q[2]]; f = coin ? 52 : 66; } else [p, c, f] = FIXES[v];
+  if (v === 'usine') { const m = e.chemises.find(x => x[0] === suivi) || e.chemises[0], q = USINE.chemin(m ? m[1] : 0.5), coin = m && m[1] < 0.42; p = coin ? [2.15, 2.05, Math.max(-0.9, q[2] + 1.5)] : [q[0] - 1.25, 2.35, -0.98]; c = [q[0] - (coin ? 0 : 0.15), 0.95, q[2]]; f = coin ? 52 : 66; } else [p, c, f] = v === 'mur' && maCam.mode ? [FIXES.mur[0], [4.1, 2.32, 0.5], 76] : FIXES[v];   // avec la caméra : le mur recule et descend, son titre reste lisible
+ 
   const a = coupe ? 1 : 1 - Math.exp(-dt * 2.5); pos.lerp(new V3(...p), a); cible.lerp(new V3(...c), a); cam.position.copy(pos).add(new V3(Math.sin(monde.t * 0.3) * 0.03, Math.sin(monde.t * 0.23) * 0.02, 0)); const as = innerWidth / innerHeight; cam.fov = as < 0.5625 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 0.5625 / as) * 180 / Math.PI : f; cam.updateProjectionMatrix(); cam.lookAt(cible);
 }
-function image(dt) {
-  const e = monde.maj(dt); if (!e) return; filme(e, dt); hud(e); rendu.setScissorTest(false); rendu.setViewport(0, 0, innerWidth, innerHeight); rendu.clear(); rendu.render(monde.scene, cam);
-  const pip = vue === 'dessin' && !!e.poste; $('pip').style.display = pip ? 'block' : 'none'; if (pip) { const r = $('pip').getBoundingClientRect(), y = innerHeight - r.bottom, m = 7 * K; rendu.setScissorTest(true); rendu.setScissor(r.left + m, y + m, r.width - 2 * m, r.height - 2 * m); rendu.setViewport(r.left + m, y + m, r.width - 2 * m, r.height - 2 * m); rendu.clear(); rendu.shadowMap.autoUpdate = false; rendu.render(monde.scene, cam2); rendu.shadowMap.autoUpdate = true; }
+function fenetre(id, on, dessin) {
+  const d = $(id); d.style.display = on ? 'block' : 'none'; if (!on) return;
+  const r = d.getBoundingClientRect(), m = 7 * K, l = r.width - 2 * m, h = r.height - 2 * m, x = r.left + m, y = innerHeight - r.bottom + m;
+  rendu.setScissorTest(true); rendu.setScissor(x, y, l, h); rendu.setViewport(x, y, l, h); rendu.clear(); rendu.shadowMap.autoUpdate = false; dessin(l / h); rendu.shadowMap.autoUpdate = true;
 }
+function image(dt) {
+  const e = monde.maj(dt); if (!e) return; const casque = oeil.suit(e, dt); grand = plan === 'casque' && casque; filme(e, dt); hud(e); const petite = casque && (grand || (oeil.on && vue !== 'mur')); document.body.classList.toggle('vr', petite);
+  rendu.setScissorTest(false); rendu.setViewport(0, 0, innerWidth, innerHeight); rendu.clear(); if (grand) oeil.rend(innerWidth / innerHeight); else rendu.render(monde.scene, cam);
+  fenetre('pip', vue === 'dessin' && !grand && !!e.poste, () => rendu.render(monde.scene, cam2));
+  // en grande vue du casque, la petite fenêtre montre Louis dans son atelier
+  ecrit($('oeil').firstElementChild, grand ? 'Mon atelier' : 'Dans mon casque');
+  fenetre('oeil', petite, a => { if (!grand) return oeil.rend(a); const v = cam.aspect; cam.aspect = a; cam.updateProjectionMatrix(); rendu.render(monde.scene, cam); cam.aspect = v; });
+}
+if (souvenir('camera')) maCam.bascule(souvenir('camera'));
 let avant = performance.now(); const PAS = 1000 / (Number(P.get('ips')) || 30);
 function boucle(n) { requestAnimationFrame(boucle); if (n - avant < PAS - 3) return; const dt = Math.min(0.1, (n - avant) / 1000); avant = n; image(dt); }
 if (P.has('pause')) window.unPas = image; else requestAnimationFrame(boucle);

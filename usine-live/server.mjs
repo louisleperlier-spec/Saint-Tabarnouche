@@ -112,7 +112,7 @@ async function brancheTikTok() {
 
 // ------------------------------------------------------------------ pages
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/nunito-900.woff2']);
+const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/nunito-900.woff2']);
 const PC = { '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
 const PAGES_MAC = { ...PC, '/': 'index.html', '/ecran.js': 'ecran.js', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_CASQUE = { '/': 'casque.html', '/casque.js': 'casque.js' };
@@ -142,8 +142,15 @@ const quat = q => (Array.isArray(q) && q.length === 4 ? q.map(v => nb(v, 1)) : [
 const pt = a => ({ x: nb(a[0]), y: nb(a[1]), z: nb(a[2]), q: quat(a.slice(3, 7)) });
 
 const dessinComplet = d => ({ type: 'dessin', id: d.id, couleur: d.couleur, ops: d.ops });
+// ce que le casque montre (rayons et palette), pour la fenêtre « Dans mon casque » de l'écran du live
+const ent = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : a);
+function vueCasque(v) {
+  const p = v.palette, t = p?.etat;
+  return { type: 'vue', rayons: [0, 1].map(i => { const r = v.rayons?.[i]; return Array.isArray(r) && r.length === 8 ? r.map(x => nb(x)) : null; }),
+    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
+}
 function recu(c, m) {
-  if (m.type === 'geant') { if (Array.isArray(m.tete) && Array.isArray(m.mains)) jeu.geant(Object.values(pt(m.tete)).flat(), [0, 1].map(i => (Array.isArray(m.mains[i]) ? [...Object.values(pt(m.mains[i])).flat(), m.mains[i][7] ? 1 : 0] : null))); return; }
+  if (m.type === 'geant') { if (Array.isArray(m.tete) && Array.isArray(m.mains)) jeu.geant(Object.values(pt(m.tete)).flat(), [0, 1].map(i => (Array.isArray(m.mains[i]) ? [...Object.values(pt(m.mains[i])).flat(), m.mains[i][7] ? 1 : 0] : null))); const vue = m.vue && vueCasque(m.vue); if (vue) for (const e of clients) if (e.role === 'ecran' && e.ws.bufferedAmount < 100000) dit(e, vue); return; }
   const avant = jeu.dessin;
   switch (m.type) {
     case 'op': { const id = jeu.dessin.id, o = jeu.op(m.op); if (o) diffuse({ type: 'op', id, op: o }, o.t === 'photo' ? null : c); else dit(c, dessinComplet(jeu.dessin)); return; }

@@ -22,7 +22,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:
 #jauge i{display:block;height:100%;width:0;background:#d42a35 repeating-linear-gradient(115deg,#ffffff38 0 18px,transparent 18px 40px);border-radius:18px;transition:width .5s}
 #niv{font-size:29px;margin-top:12px;display:flex;justify-content:space-between}
 #suite{font-size:28px;margin-top:6px;color:#56608a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#camera{position:absolute;right:36px;top:150px;width:390px;height:390px;border:8px dashed #ffffffaa;border-radius:36px;display:none;align-items:center;justify-content:center;font-size:44px;text-align:center}
+#camera{position:absolute;right:36px;top:150px;width:390px;height:390px;border:8px dashed #ffffffaa;border-radius:36px;display:none;align-items:center;justify-content:center;font-size:44px;line-height:1.05;text-align:center;overflow:hidden}
+#camera.direct{border:9px solid #fff6e3}#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.direct #video{display:block}
+#oeil{position:absolute;left:36px;top:500px;width:390px;height:390px;border:9px solid #fff6e3;border-radius:34px;display:none}#oeil span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
 #carte{--fil:#9aa3b5;position:absolute;left:36px;right:36px;top:1085px;padding:28px 38px;display:flex;gap:28px;align-items:center;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
 #carte.non{transform:translateY(40px) scale(.5);visibility:hidden}
 #carte img,#carte span{width:158px;height:158px;border-radius:50%;object-fit:cover;flex:none;background:#1f5fd0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:84px;border:8px solid var(--fil)}
@@ -40,6 +42,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:
 body.mur #haut,body.mur #carte,body.mur #vote,body.mur #menu,body.mur #aide,body.mur #pip,body.mur #fond{visibility:hidden}
 #aide{position:absolute;left:0;right:0;bottom:352px;text-align:center;font-size:38px}
 #pip{position:absolute;left:36px;top:640px;width:320px;height:320px;border:9px solid #fff6e3;border-radius:34px;display:none}
+body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #toasts{left:450px;top:560px}body.mur #camera{width:290px;height:290px;font-size:34px}
 #pip span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
 #annonce{position:absolute;left:30px;right:30px;top:1352px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #annonce.on{opacity:1;transform:none}#annonce h1{font-size:70px;line-height:1.02;color:#ffd23f}#annonce p{font-size:42px;margin-top:4px;line-height:1.12}
@@ -51,7 +54,8 @@ body.mur #haut,body.mur #carte,body.mur #vote,body.mur #menu,body.mur #aide,body
 <div id="stage">
   <div id="fond"></div>
   <div id="haut" class="tissu"><div id="titre">L’usine à t-shirts<small>de Saint-Tabarnouche</small></div><div id="jauge"><i></i></div><div id="niv"><span></span><span></span></div><div id="suite"></div></div>
-  <div id="camera" class="o">TA CAMÉRA<br>ICI</div>
+  <div id="camera" class="o"><video id="video" autoplay muted playsinline></video><span id="camtexte"></span></div>
+  <div id="oeil"><span class="o"></span></div>
   <div id="pip"><span class="o">Les cartons</span></div>
   <div id="vote"></div>
   <div id="carte" class="tissu non"><span></span><div><b></b><p></p><em></em><i></i></div><u></u></div>
@@ -61,6 +65,6 @@ body.mur #haut,body.mur #carte,body.mur #vote,body.mur #menu,body.mur #aide,body
   <div id="aide" class="o"></div>
 </div>
 <div id="son">Clique une fois pour le son</div>
-<script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="ecran.js"></script>
+<script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="palette.js"></script><script src="ecran.js"></script>
 </body>
 </html>

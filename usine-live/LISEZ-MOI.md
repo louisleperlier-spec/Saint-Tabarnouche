@@ -25,6 +25,12 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 - **Mini Paint à la souris** : pour dessiner sans le casque.
 - Sur un autre ordinateur, il ouvre l'adresse `http://…:4202/?cle=…` au complet.
 
+## Les deux fenêtres de l'écran du live
+
+- **Ma caméra** (touche V) : Louis en vrai, avec le casque sur la tête. La première fois, Chrome demande la permission : clique « Autoriser » dans la fenêtre de l'écran. Image seulement, sans micro. « Changer de caméra » passe à la suivante. L'image ne quitte pas le Mac.
+- **Vue du casque** (touche Q) : ce que Louis voit dans le Meta Quest. Elle apparaît toute seule quand le casque est dans l'atelier. « Dans le casque, en grand » la met plein écran.
+- **Place vide pour LIVE Studio** : si LIVE Studio utilise déjà la caméra, garde ce cadre et pose ta source caméra par-dessus.
+
 ## Ce que les gens écrivent
 
 « je veux un t-shirt de mon chat », « t-shirt avec un castor », « ma photo de profil ». Pendant qu'un t-shirt roule, ils donnent une note de 0 à 10.
