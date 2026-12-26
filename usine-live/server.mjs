@@ -196,7 +196,7 @@ function collegue(m) {
     case 'dire': aLouis(m.texte); break;
     case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }
     case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d) }); auxCollegues(chatMessage()); } break; }
-    case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
+    case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); if (jeu.actuelle?.cle === x.cle) { jeu.actuelle = null; jeu.suivante(); } for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
     case 'debloque': for (const [k, b] of bloques) if (b.i === m.i) bloques.delete(k); auxCollegues(bloquesMessage()); break;
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
     case 'robot': jeu.robot2 = !!m.on; break;
