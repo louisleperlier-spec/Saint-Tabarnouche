@@ -7,12 +7,16 @@
   const L1 = 2.05, L2 = 3.3, FOND = -2.2;
   function chemin(s) { const d = s * (L1 + L2); return d < L1 ? [POSE.x, POSE.y, POSE.z - d] : [POSE.x - (d - L1), POSE.y, FOND]; }
   const brique = (() => { const t = toile(256, 256, g => { g.fillStyle = '#7e3b34'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 8; y++) for (let x = -1; x < 4; x++) { const v = alea(); g.fillStyle = v < 0.3 ? '#a9503f' : v < 0.7 ? '#b85b47' : '#9d4638'; g.beginPath(); g.roundRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28, 4); g.fill(); } }); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
+  const planches = (() => { const t = toile(1024, 1024, g => { for (let i = 0; i < 8; i++) { const x = i * 128, v = alea(); g.fillStyle = v < 0.35 ? '#a8743f' : v < 0.7 ? '#b9834b' : '#9c6a39'; g.fillRect(x, 0, 128, 1024); g.lineWidth = 2; for (let k = 0; k < 9; k++) { g.strokeStyle = `rgba(70,36,14,${0.08 + alea() * 0.14})`; const a = x + 8 + alea() * 112; g.beginPath(); g.moveTo(a, 0); g.bezierCurveTo(a + 9, 340, a - 9, 680, a, 1024); g.stroke(); } g.fillStyle = 'rgba(45,22,10,.75)'; g.fillRect(x, 0, 4, 1024); const y = alea() * 900; g.fillRect(x, y, 128, 4); for (const c of [18, 106]) for (const d of [-16, 18]) { g.beginPath(); g.arc(x + c, y + d, 4, 0, 7); g.fill(); } } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; })();
+  const rayures = toile(256, 32, g => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 256, 32); g.fillStyle = '#23242e'; for (let i = -1; i < 9; i++) { g.beginPath(); g.moveTo(i * 32, 32); g.lineTo(i * 32 + 16, 32); g.lineTo(i * 32 + 32, 0); g.lineTo(i * 32 + 16, 0); g.fill(); } });
+  const faisceau = toile(4, 128, g => { const d = g.createLinearGradient(0, 0, 0, 128); d.addColorStop(0, '#fff'); d.addColorStop(1, '#000'); g.fillStyle = d; g.fillRect(0, 0, 4, 128); });
+  const lueur = (r, x, y, z, e, c = 0xffc26a, o = 0.6) => { const s = new T.Sprite(new T.SpriteMaterial({ map: HALO, color: c, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending, fog: false })); s.position.set(x, y, z); s.scale.setScalar(e); r.add(s); return s; };
 
   function bonhomme(chandail, tuque, peau = PEAU) {
     const g = new T.Group(), f = new Fabrique();
     for (const c of [-1, 1]) { f.cyl(0x2b3f73, 0.085, 0.075, 0.6, [c * 0.095, 0.38, 0]); f.boule(0x3c2a22, 0.09, [c * 0.095, 0.06, 0.04], [1, 0.7, 1.4]); }
-    f.ajoute(new T.CapsuleGeometry(0.19, 0.3, 6, 16), chandail, [0, 0.92, 0], [0, 0, 0], [1, 1, 0.8]); f.cyl(peau, 0.06, 0.07, 0.1, [0, 1.25, 0]); g.add(f.mesh());
-    const t = new Fabrique(); t.boule(peau, 0.17, [0, 0, 0], [1, 1.05, 0.95], 18); t.boule(peau, 0.03, [0, -0.01, 0.165]); for (const c of [-1, 1]) { t.boule(0x1a1a24, 0.02, [c * 0.06, 0.03, 0.15], [1, 1.35, 0.6]); t.boule(0xe98f7a, 0.032, [c * 0.095, -0.035, 0.125], [1, 0.7, 0.5]); } t.boule(0x5a1420, 0.03, [0, -0.075, 0.148], [1.4, 0.5, 0.5]);
+    f.ajoute(new T.CapsuleGeometry(0.19, 0.3, 6, 16), chandail, [0, 0.92, 0], [0, 0, 0], [1, 1, 0.8]); f.cyl(peau, 0.06, 0.07, 0.1, [0, 1.25, 0]); f.tore(tuque, 0.095, 0.042, [0, 1.235, 0.01], [Math.PI / 2, 0, 0]); f.boite(tuque, 0.075, 0.24, 0.045, [0.07, 1.1, 0.165], [0.08, 0, 0.12]); g.add(f.mesh());
+    const t = new Fabrique(); t.boule(peau, 0.17, [0, 0, 0], [1, 1.05, 0.95], 18); t.boule(peau, 0.03, [0, -0.01, 0.165]); for (const c of [-1, 1]) { t.boule(0x1a1a24, 0.02, [c * 0.06, 0.03, 0.15], [1, 1.35, 0.6]); t.boule(0xe98f7a, 0.032, [c * 0.095, -0.035, 0.125], [1, 0.7, 0.5]); } t.tore(0x7a2030, 0.045, 0.009, [0, -0.052, 0.15], [0.25, 0, Math.PI], Math.PI);
     t.ajoute(new T.SphereGeometry(0.182, 18, 9, 0, 6.283, 0, 1.571), tuque, [0, 0.085, 0]); t.tore(0xffffff, 0.168, 0.03, [0, 0.1, 0], [Math.PI / 2, 0, 0]); t.boule(0xffffff, 0.055, [0, 0.265, 0]);
     const tete = t.mesh(); tete.position.y = 1.44; g.add(tete);
     const bras = [-1, 1].map(c => { const b = new Fabrique(); b.cyl(chandail, 0.055, 0.05, 0.4, [0, -0.2, 0]); b.boule(peau, 0.058, [0, -0.43, 0]); const m = b.mesh(); m.position.set(c * 0.215, 1.14, 0); m.rotation.z = c * 0.12; g.add(m); return m; });
@@ -21,13 +25,18 @@
   function ville(r) {
     const f = new Fabrique();
     f.ajoute(new T.CircleGeometry(34, 56), 0xdfe9fb, [0.37, 0, 2.3], [-Math.PI / 2, 0, 0]);
-    for (const [x, z, h] of [[-14, -27, 12], [-3, -30, 15], [9, -28, 13], [21, -22, 11], [-25, -18, 11], [-24, 8, 10], [24, 6, 10], [0, 30, 12], [-14, 26, 10], [14, 26, 11]]) { f.cone(0x6f86bf, h * 0.7, h, [x, h / 2 - 0.6, z], [0, alea() * 3, 0], 7); f.cone(0xffffff, h * 0.29, h * 0.41, [x, h * 0.8 - 0.6, z], [0, 0.4, 0], 7); }
+    for (const [x, z, h] of [[-14, -27, 12], [-3, -30, 15], [9, -28, 13], [21, -22, 11], [-25, -18, 11], [-24, 8, 10], [24, 6, 10], [0, 30, 12], [-14, 26, 10], [14, 26, 11]]) { const a = alea() * 3; f.cone(0x7a7fc4, h * 0.75, h, [x, h / 2 - 0.6, z], [0, a, 0], 6); f.cone(0xffffff, h * 0.31, h * 0.4, [x, h * 0.805 - 0.6, z], [0, a, 0], 6); f.cone(0x5f68b0, h * 0.5, h * 0.62, [x + h * 0.42, h * 0.31 - 0.6, z + 1.5], [0, a + 1, 0], 6); f.cone(0xf4f6ff, h * 0.2, h * 0.24, [x + h * 0.42, h * 0.505 - 0.6, z + 1.5], [0, a + 1, 0], 6); }
     for (let i = 0; i < 40; i++) { const a = alea() * 6.283, d = 13 + alea() * 9; sapin(f, Math.cos(a) * d, Math.sin(a) * d, 2.4 + alea() * 2.6); }
     for (const [x, z] of [[2.9, -1], [3.2, 1.5], [-5.4, 0.2], [-3.2, 2.7], [2.7, -4.6], [-6.4, -4.4]]) sapin(f, x, z, 1.6 + alea() * 0.9);
-    for (const [x, z] of [[3.1, 0.9], [-3.6, 0.6], [2.4, -3.6]]) { f.cyl(0x23305c, 0.03, 0.045, 2.5, [x, 1.25, z], [0, 0, 0], 8); f.boule(0xffe7a0, 0.13, [x, 2.55, z]); f.cone(0x23305c, 0.17, 0.13, [x, 2.7, z]); }
+    for (const [x, z] of [[3.1, 0.9], [-3.6, 0.6], [2.4, -3.6]]) { f.cyl(0x23305c, 0.03, 0.045, 2.5, [x, 1.25, z], [0, 0, 0], 8); f.boule(0xffe7a0, 0.13, [x, 2.55, z]); lueur(r, x, 2.55, z, 1.7); lueur(r, x, 0.05, z, 2.2, 0xffb45a, 0.22); f.cone(0x23305c, 0.17, 0.13, [x, 2.7, z]); }
     f.boule(0xffffff, 0.34, [3.0, 0.28, 2.2]); f.boule(0xffffff, 0.24, [3.0, 0.75, 2.2]); f.boule(0xffffff, 0.17, [3.0, 1.1, 2.2]); f.cone(0xf08a24, 0.03, 0.17, [2.85, 1.1, 2.26], [0, 0, 1.4], 6); f.cyl(0x23242e, 0.12, 0.13, 0.2, [3.0, 1.32, 2.2]); f.cyl(0x23242e, 0.2, 0.2, 0.03, [3.0, 1.23, 2.2]);
     // chemin damé jusqu'à l'atelier et plancher de bois
-    f.boite(0xb9c8e6, 3, 0.012, 9, [0, 0.003, 5.2]); for (let i = 0; i < 17; i++) f.boite(i % 2 ? 0xb58552 : 0xa87846, 0.34, 0.03, 4.4, [-4 + i * 0.35, 0.012, -1.45]);
+    f.boite(0xc3cdec, 3, 0.012, 9, [0, 0.003, 5.2]);
+    for (let i = 0; i < 15; i++) for (const c of [-1, 1]) f.boule(0xf6f9ff, 0.32 + alea() * 0.16, [c * (1.75 + alea() * 0.25), 0.02, 1.7 + i * 0.52], [1.3, 0.62, 1]);
+    for (let i = 0; i < 9; i++) f.boule(0xf6f9ff, 0.34 + alea() * 0.2, [-4.3 + i * 0.36, 0, 1.0 + alea() * 0.15], [1.4, 0.55, 0.9]);
+    f.boite(0x5b3820, 6.3, 0.07, 4.6, [-1.25, 0, -1.45]); planches.repeat.set(2.2, 1.6); const sol = new T.Mesh(new T.PlaneGeometry(6.24, 4.54), new T.MeshLambertMaterial({ map: planches })); sol.rotation.x = -Math.PI / 2; sol.position.set(-1.25, 0.037, -1.45); r.add(sol);
+    // tapis rond sous le dessinateur
+    const rond = new T.Mesh(new T.CircleGeometry(0.72, 48), new T.MeshLambertMaterial({ map: toile(512, 512, g => { [[256, '#fff4dc'], [240, '#d42a35'], [196, '#fff4dc'], [182, '#1f5fd0'], [120, '#fff4dc'], [106, '#d42a35']].forEach(([a, c]) => { g.fillStyle = c; g.beginPath(); g.arc(256, 256, a, 0, 7); g.fill(); }); g.fillStyle = '#fff4dc'; g.font = '900 120px Nunito, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ST', 256, 264); }) })); rond.rotation.x = -Math.PI / 2; rond.position.set(0, 0.045, 0.05); r.add(rond);
     r.add(f.mesh());
     [[-9, -9.5, 0.4], [-4.6, -11, 0.1], [0.4, -11.5, 0], [5.2, -10.5, -0.2], [9, -7, -0.7], [10, -1, -1.4], [9, 5, -2], [-10.5, -4, 1.1], [-10, 2, 1.7], [-7, 8, 2.4], [6, 10, -2.7], [-1, 13, 3.1]].forEach(([x, z, a], i) => { const m = maison(i, [0, 0]); m.scale.setScalar(8.5); m.position.set(x, 0, z); m.rotation.y = a; const u = m.userData; u.vitre.color.set(0xffd76a); u.guirlande.visible = true; u.halo.material.opacity = 0.35; r.add(m); });
   }
@@ -39,7 +48,11 @@
     f.boite(0x3a4470, L + 0.3, 0.18, 0.16, [bx, 3.15, -1.35]);
     for (let i = 0; i < 5; i++) { const x = bx - L / 2 + 0.62 + i * 1.24; f.ajoute(new T.CylinderGeometry(0.72, 0.72, 2.15, 3), 0x4a5690, [x, 3.5, -2.35], [Math.PI / 2, Math.PI, 0], [1, 1, 0.72]); f.boite(0xf4f8ff, 0.9, 0.07, 2.2, [x - 0.2, 3.72, -2.35], [0, 0, 0.72]); }
     f.cyl(0xa9503f, 0.24, 0.3, 2.6, [1.3, 4.3, -2.9]); f.cyl(0xffffff, 0.29, 0.29, 0.14, [1.3, 5.6, -2.9]);
-    f.boite(0x4a3b52, L, 0.02, 0.02, [bx, 2.72, -3.18]);
+    f.boite(0x4a3b52, L, 0.02, 0.02, [bx, 2.72, -3.18]); f.boite(0x2c3560, L, 0.34, 0.09, [bx, 0.17, -3.29]);
+    // fenêtres de nuit, suspensions et guirlande
+    for (const x of [-3.2, 0.62]) { f.boite(0xf4ead6, 1.02, 0.72, 0.06, [x, 1.72, -3.32]); f.boite(0x2a3f8f, 0.88, 0.58, 0.03, [x, 1.72, -3.285]); f.boite(0xf4ead6, 0.04, 0.6, 0.04, [x, 1.72, -3.265]); f.boite(0xf4ead6, 0.9, 0.04, 0.04, [x, 1.72, -3.265]); f.boite(0xffffff, 1.1, 0.06, 0.13, [x, 1.35, -3.27]); }
+    for (const x of [-2.78, -1.1, 0.6]) { f.cyl(0x1b2347, 0.012, 0.012, 0.62, [x, 2.82, -1.95], [0, 0, 0], 6); f.cone(0xe8384f, 0.25, 0.2, [x, 2.45, -1.95], [0, 0, 0], 24); f.tore(0xfff4dc, 0.245, 0.014, [x, 2.352, -1.95], [Math.PI / 2, 0, 0]); lueur(r, x, 2.33, -1.95, 1.15); const c = new T.Mesh(new T.ConeGeometry(0.85, 1.5, 28, 1, true), new T.MeshBasicMaterial({ toneMapped: false, map: faisceau, color: 0xffcf86, transparent: true, opacity: 0.09, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false })); c.position.set(x, 1.6, -1.95); r.add(c); const b = new T.Mesh(new T.SphereGeometry(0.075, 14, 10), new T.MeshBasicMaterial({ color: 0xfff0c0, fog: false })); b.position.set(x, 2.36, -1.95); r.add(b); }
+    { const g = new Fabrique(), k = 26; for (let i = 0; i <= k; i++) { const u = i / k, y = 3.02 - Math.abs(Math.sin(u * Math.PI * 4)) * 0.2; g.boule(FETE[i % 5], 0.042, [bx - L / 2 + u * L, y, -1.22], [1, 1.25, 1], 9); } r.add(new T.Mesh(g.geo(), new T.MeshBasicMaterial({ vertexColors: true, fog: false }))); }
     // tapis roulant : châssis et pattes
     const c = 0x39426e; f.boite(c, 0.62, 0.1, L1 + 0.62, [POSE.x, 0.82, POSE.z - L1 / 2]); f.boite(c, L2 + 0.6, 0.1, 0.62, [POSE.x - L2 / 2, 0.82, FOND]);
     for (const s of [-1, 1]) { f.boite(0xffd23f, 0.035, 0.06, L1 + 0.6 - (s < 0 ? 0.6 : 0), [POSE.x + s * 0.31, 0.89, POSE.z - L1 / 2 + (s < 0 ? 0.3 : 0)]); f.boite(0xffd23f, L2 + 0.6 - (s > 0 ? 0.6 : 0), 0.06, 0.035, [POSE.x - L2 / 2 - (s > 0 ? 0.3 : 0), 0.89, FOND + s * 0.31]); }
@@ -51,27 +64,30 @@
     r.add(f.mesh());
     const m = {};
     { // imprimante
-      const [x, y, z] = chemin(0.25), g = new T.Group(), p = new Fabrique(); for (const s of [-1, 1]) p.boite(0x2f7de1, 0.13, 0.95, 0.62, [s * 0.43, 0.25, 0]); p.boite(0x2f7de1, 1, 0.24, 0.66, [0, 0.77, 0]); p.boite(0xffffff, 0.84, 0.03, 0.04, [0, 0.56, 0]); [0xe8384f, 0xffd23f, 0x17b1c4, 0x23242e].forEach((c, i) => p.cyl(c, 0.07, 0.07, 0.24, [-0.33 + i * 0.22, 1.0, 0])); g.add(p.mesh());
+      const [x, y, z] = chemin(0.25), g = new T.Group(), p = new Fabrique(); for (const s of [-1, 1]) p.boite(0x2f7de1, 0.13, 0.95, 0.62, [s * 0.43, 0.25, 0]); p.boite(0x2f7de1, 1, 0.24, 0.66, [0, 0.77, 0]); p.boite(0xffffff, 0.84, 0.03, 0.04, [0, 0.56, 0]); [0xe8384f, 0xffd23f, 0x17b1c4, 0x23242e].forEach((c, i) => p.cyl(c, 0.07, 0.07, 0.24, [-0.33 + i * 0.22, 1.0, 0])); p.boite(0xf4f8ff, 0.62, 0.13, 0.03, [0.1, 0.78, 0.34]); for (const s of [-1, 1]) { p.boite(0x1f5fd0, 0.02, 0.5, 0.42, [s * 0.5, 0.28, 0]); } p.cyl(0x25d07a, 0.035, 0.035, 0.03, [-0.36, 0.78, 0.34], [Math.PI / 2, 0, 0]); [0xe8384f, 0xffd23f, 0x17b1c4, 0x23242e].forEach((c, i) => { p.cyl(0xf4f8ff, 0.076, 0.076, 0.035, [-0.33 + i * 0.22, 1.13, 0]); p.boite(c, 0.09, 0.05, 0.012, [-0.13 + i * 0.155, 0.78, 0.36]); }); g.add(p.mesh());
       const t = new Fabrique(); t.boite(0x23242e, 0.17, 0.16, 0.2, [0, 0.5, 0]); t.boite(0xe8384f, 0.17, 0.03, 0.21, [0, 0.43, 0]); m.tete = t.mesh(); g.add(m.tete); g.position.set(x, y, z); r.add(g); m.imprimante = g;
     }
     { // séchoir
-      const [x, y, z] = chemin(0.57), g = new T.Group(), p = new Fabrique(); for (const s of [-1, 1]) p.boite(0xe0702f, 0.86, 0.62, 0.12, [0, 0.22, s * 0.38]); p.ajoute(new T.CylinderGeometry(0.44, 0.44, 0.86, 20, 1, false, 0, Math.PI), 0xe0702f, [0, 0.52, 0], [Math.PI / 2, 0, Math.PI / 2], [1, 1, 0.75]); p.cyl(0x8d95a8, 0.09, 0.09, 0.4, [0.2, 0.95, 0]); p.cone(0x8d95a8, 0.15, 0.1, [0.2, 1.2, 0]); g.add(p.mesh());
+      const [x, y, z] = chemin(0.57), g = new T.Group(), p = new Fabrique(); for (const s of [-1, 1]) p.boite(0xe0702f, 0.86, 0.62, 0.12, [0, 0.22, s * 0.38]); p.ajoute(new T.CylinderGeometry(0.44, 0.44, 0.86, 20, 1, false, 0, Math.PI), 0xe0702f, [0, 0.52, 0], [Math.PI / 2, 0, Math.PI / 2], [1, 1, 0.75]); p.cyl(0x8d95a8, 0.09, 0.09, 0.4, [0.2, 0.95, 0]); p.cone(0x8d95a8, 0.15, 0.1, [0.2, 1.2, 0]); for (const x of [-0.34, 0.34]) p.ajoute(new T.CylinderGeometry(0.455, 0.455, 0.07, 28, 1, false, 0, Math.PI), 0xffd23f, [x, 0.52, 0], [Math.PI / 2, 0, Math.PI / 2], [1, 1, 0.76]); for (let i = 0; i < 4; i++) p.boite(0x7a3414, 0.3, 0.022, 0.02, [-0.18, 0.2 + i * 0.05, 0.442]); p.cyl(0xffffff, 0.075, 0.075, 0.03, [0.27, 0.27, 0.445], [Math.PI / 2, 0, 0], 20); p.boite(0xe8384f, 0.014, 0.055, 0.012, [0.28, 0.285, 0.465], [0, 0, -0.6]); g.add(p.mesh());
       m.chaleur = new T.Mesh(new T.PlaneGeometry(0.62, 0.42), new T.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.6 })); m.chaleur.rotation.y = Math.PI / 2; m.chaleur.position.set(0.05, 0.25, 0); g.add(m.chaleur);
       const eti = etiquette('SÉCHOIR', { fond: '#ffd23f', h: 0.15 }); eti.material.depthTest = true; eti.position.set(0, 0.42, 0.5); g.add(eti); g.position.set(x, y, z); r.add(g); m.sechoir = g;
     }
     { // plieuse
-      const [x, y, z] = chemin(0.79), g = new T.Group(), p = new Fabrique(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.cyl(0x8d95a8, 0.035, 0.035, 0.9, [a * 0.33, 0.42, b * 0.37]); p.boite(0x25a55f, 0.8, 0.2, 0.86, [0, 0.93, 0]); p.boule(0xffd23f, 0.06, [0, 1.07, 0]); g.add(p.mesh());
+      const [x, y, z] = chemin(0.79), g = new T.Group(), p = new Fabrique(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.cyl(0x8d95a8, 0.035, 0.035, 0.9, [a * 0.33, 0.42, b * 0.37]); p.boite(0x25a55f, 0.8, 0.2, 0.86, [0, 0.93, 0]); p.boite(0x1a7a46, 0.6, 0.06, 0.66, [0, 1.04, 0]); p.boule(0xffd23f, 0.06, [0, 1.11, 0]); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.cyl(0xffd23f, 0.05, 0.05, 0.05, [a * 0.33, 0.8, b * 0.37]); g.add(p.mesh());
       const q = new Fabrique(); q.boite(0xffffff, 0.56, 0.07, 0.56, [0, 0, 0]); q.cyl(0xffffff, 0.05, 0.05, 0.45, [0, 0.25, 0]); m.presseM = new T.MeshLambertMaterial({ vertexColors: true, color: 0xb9c2dd }); m.presse = new T.Mesh(q.geo(), m.presseM); g.add(m.presse); g.position.set(x, y, z); r.add(g); m.plieuse = g;
     }
-    // enseigne
-    const tx = toile(1024, 200, g => { g.font = '900 118px Nunito, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.shadowColor = '#ff4fa0'; g.shadowBlur = 34; g.fillStyle = '#ffd6ea'; for (let i = 0; i < 3; i++) g.fillText('USINE À T-SHIRTS', 512, 104, 980); });
-    m.neonM = new T.MeshBasicMaterial({ map: tx, transparent: true, color: 0x59638f, fog: false }); const en = new T.Mesh(new T.PlaneGeometry(3.6, 0.7), m.neonM); en.position.set(-1.1, 2.88, -1.24); r.add(en);
+    { const [x, y, z] = chemin(0.79), b = new T.Mesh(new T.PlaneGeometry(0.72, 0.09), new T.MeshLambertMaterial({ map: rayures })); b.position.set(x, y + 0.92, z + 0.436); r.add(b); const e = etiquette('PRESSE', { fond: '#ffd23f', h: 0.12 }); e.material.depthTest = true; e.position.set(x, y + 1.17, z + 0.3); r.add(e); }
+    // enseigne : panneau de bois peint, néon à partir du niveau 3
+    const pan = toile(1024, 210, g => { g.fillStyle = '#fff4dc'; g.beginPath(); g.roundRect(4, 4, 1016, 202, 60); g.fill(); g.fillStyle = '#c4242f'; g.beginPath(); g.roundRect(18, 18, 988, 174, 48); g.fill(); g.setLineDash([22, 14]); g.lineWidth = 5; g.strokeStyle = '#ffd9b0'; g.beginPath(); g.roundRect(34, 34, 956, 142, 36); g.stroke(); g.font = '900 104px Nunito, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7a1018'; g.fillText('USINE À T-SHIRTS', 512, 118, 880); g.fillStyle = '#fff4dc'; g.fillText('USINE À T-SHIRTS', 512, 110, 880); });
+    const en = new T.Mesh(new T.PlaneGeometry(3.3, 0.677), new T.MeshBasicMaterial({ toneMapped: false, map: pan, transparent: true, fog: false })); en.position.set(-1.1, 3.42, -1.14); r.add(en);
+    const tx = toile(1024, 210, g => { g.lineWidth = 9; g.strokeStyle = '#ffe9f4'; g.shadowColor = '#ff4fa0'; g.shadowBlur = 26; for (let i = 0; i < 3; i++) { g.beginPath(); g.roundRect(28, 28, 968, 154, 44); g.stroke(); } });
+    m.neonM = new T.MeshBasicMaterial({ toneMapped: false, map: tx, transparent: true, fog: false, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }); const ne = new T.Mesh(new T.PlaneGeometry(3.42, 0.72), m.neonM); ne.position.set(-1.1, 3.42, -1.12); r.add(ne);
     return m;
   }
   function camion() {
     const g = new T.Group(), f = new Fabrique(); f.boite(0xd42a35, 1.15, 0.95, 1, [0, 0.95, 0]); f.boite(0xffffff, 1.17, 0.12, 1.02, [0, 0.62, 0]); f.boite(0x1f5fd0, 0.55, 0.7, 0.95, [-0.86, 0.75, 0]); f.boite(0xbfe3ff, 0.03, 0.3, 0.75, [-1.14, 0.88, 0]); f.boite(0xbfe3ff, 0.3, 0.28, 0.97, [-0.92, 0.88, 0]); f.boite(0x5a3a26, 0.02, 0.7, 0.8, [0.575, 0.95, 0]);
     for (const x of [-0.8, 0.3]) for (const z of [-0.45, 0.45]) { f.cyl(0x1a1a24, 0.2, 0.2, 0.14, [x, 0.2, z], [Math.PI / 2, 0, 0], 16); f.cyl(0xffd23f, 0.08, 0.08, 0.16, [x, 0.2, z], [Math.PI / 2, 0, 0], 10); } g.add(f.mesh());
-    const e = new T.Mesh(new T.PlaneGeometry(1.05, 0.3), new T.MeshBasicMaterial({ transparent: true, map: toile(512, 146, c => { c.fillStyle = '#fff'; c.font = '900 58px Nunito, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SAINT-TABARNOUCHE', 256, 74, 490); }) })); e.position.set(0, 1.12, 0.505); g.add(e); return g;
+    const e = new T.Mesh(new T.PlaneGeometry(1.05, 0.3), new T.MeshBasicMaterial({ toneMapped: false, transparent: true, map: toile(512, 146, c => { c.fillStyle = '#fff'; c.font = '900 58px Nunito, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SAINT-TABARNOUCHE', 256, 74, 490); }) })); e.position.set(0, 1.12, 0.505); g.add(e); return g;
   }
   function fusee() { const g = new T.Group(), f = new Fabrique(); f.cyl(0xffffff, 0.3, 0.34, 1.5, [0, 1.15, 0], [0, 0, 0], 20); f.cone(0xe8384f, 0.3, 0.6, [0, 2.2, 0], [0, 0, 0], 20); f.tore(0xe8384f, 0.33, 0.05, [0, 0.55, 0], [Math.PI / 2, 0, 0]); f.boule(0x7fd0ff, 0.15, [0.22, 1.5, 0.2]); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; f.boite(0xe8384f, 0.05, 0.6, 0.35, [Math.sin(a) * 0.42, 0.45, Math.cos(a) * 0.42], [0, a, 0]); } f.cyl(0x39426e, 0.18, 0.26, 0.25, [0, 0.3, 0]); g.add(f.mesh()); return g; }
   // un carton qui se monte : fond, rabats, ruban, étiquette
@@ -85,8 +101,11 @@
   class MondeUsine {
     constructor({ vue = 'ecran' } = {}) {
       this.vue = vue; this.surEvt = () => {}; this.scene = new T.Scene(); this.racine = new T.Group(); this.scene.add(this.racine); const r = this.racine;
-      this.scene.fog = new T.Fog(0x6f7fc0, 16, 60);
-      r.add(new T.HemisphereLight(0xdbe4ff, 0x8a80a8, 2)); const l = new T.DirectionalLight(0xffe6c4, 1.7); l.position.set(3, 6, 5); r.add(l, l.target); const l2 = new T.DirectionalLight(0x8fb4ff, 0.8); l2.position.set(-4, 5, -6); r.add(l2, l2.target);
+      this.scene.fog = new T.Fog(0x8a80c4, 16, 62);
+      r.add(new T.HemisphereLight(0xc9d4ff, 0xa87f78, 1.55)); const l = this.soleil = new T.DirectionalLight(0xffdcb0, 2.3); l.position.set(3.4, 6.2, 5.2); l.target.position.set(-0.9, 0.6, -1.2); r.add(l, l.target); const l2 = new T.DirectionalLight(0x7fa0ff, 1); l2.position.set(-4, 5, -6); r.add(l2, l2.target);
+      const chaud = new T.PointLight(0xffb060, 5, 5.5, 1.6); chaud.position.set(-1.2, 2.2, -1.7); r.add(chaud);
+      // ombres : à chaque image sur le Mac, calculées une seule fois dans le casque pour garder la fluidité
+      l.castShadow = true; l.shadow.mapSize.set(vue === 'ecran' ? 2048 : 1024, vue === 'ecran' ? 2048 : 1024); Object.assign(l.shadow.camera, { left: -5, right: 5, top: 4.6, bottom: -4.2, near: 1, far: 16 }); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.045; l.shadow.radius = 4;
       this.cielG = new T.Group(); this.cielG.scale.setScalar(1.9); this.cielG.rotation.y = Math.PI; r.add(this.cielG); this.aurores = ciel(this.cielG);
       ville(r); this.m = usine(r);
       // lattes du tapis
@@ -95,7 +114,7 @@
       const f = new Fabrique(); f.boite(0x8a5c33, 0.05, 1.95, 0.05, [-0.33, 0.95, CHEVALET.z - 0.08], [-0.05, 0, -0.1]); f.boite(0x8a5c33, 0.05, 1.95, 0.05, [0.33, 0.95, CHEVALET.z - 0.08], [-0.05, 0, 0.1]); f.boite(0x8a5c33, 0.05, 1.9, 0.05, [0, 0.9, CHEVALET.z - 0.42], [0.35, 0, 0]); f.boite(0xb07a45, 1.0, 0.06, 0.1, [0, 0.82, CHEVALET.z - 0.03]); f.boite(0xe9dcc4, 1.06, 1.06, 0.025, [0, CHEVALET.y, CHEVALET.z - 0.035]); f.boite(0xb07a45, 1.12, 0.05, 0.05, [0, CHEVALET.y + 0.545, CHEVALET.z - 0.03]); r.add(f.mesh());
       this.peintures = new Map(); this.plans = new Map(); this.cour = 0;
       this.carteT = document.createElement('canvas'); this.carteT.width = 1024; this.carteT.height = 300; this.carteX = new T.CanvasTexture(this.carteT); this.carteX.colorSpace = T.SRGBColorSpace;
-      this.carte = new T.Mesh(new T.PlaneGeometry(1.12, 0.328), new T.MeshBasicMaterial({ map: this.carteX, transparent: true, fog: false })); this.carte.position.set(0, 2.1, CHEVALET.z - 0.02); this.carte.rotation.x = 0.12; this.carte.visible = vue === 'casque'; r.add(this.carte);
+      this.carte = new T.Mesh(new T.PlaneGeometry(1.12, 0.328), new T.MeshBasicMaterial({ toneMapped: false, map: this.carteX, transparent: true, fog: false })); this.carte.position.set(0, 2.1, CHEVALET.z - 0.02); this.carte.rotation.x = 0.12; this.carte.visible = vue === 'casque'; r.add(this.carte);
       this.client = bonhomme(0x8a4be0, 0xffd23f); this.client.position.set(-1.62, 0, -1.25); this.client.rotation.y = 0.75; r.add(this.client);
       this.collegue = bonhomme(0x25a55f, 0xe8384f); this.collegue.position.set(-2.78, 0, -2.85); r.add(this.collegue);
       this.lutin = bonhomme(0x25a55f, 0x25a55f); this.lutin.scale.setScalar(0.6); this.lutin.position.set(-0.05, 0, -2.95); this.lutin.visible = false; r.add(this.lutin);
@@ -105,6 +124,7 @@
       else this.mains = [-1, 1].map(c => { const m = mitaine(c); r.add(m); return m; });
       this.et = new Etincelles(vue === 'casque' ? 300 : 600); r.add(this.et.pts); this.fumee = [];
       const n = vue === 'casque' ? 350 : 650, p = this.neigeP = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(alea() - 0.5) * 16, alea() * 7, (alea() - 0.5) * 16], i * 3); this.neigeG = new T.BufferGeometry(); this.neigeG.setAttribute('position', new T.BufferAttribute(p, 3)); r.add(new T.Points(this.neigeG, new T.PointsMaterial({ size: 0.06, map: HALO, transparent: true, depthWrite: false, opacity: 0.9 })));
+      r.traverse(o => { if (o.isMesh && o.material.isMeshLambertMaterial) { o.receiveShadow = true; o.castShadow = (o.material === MAT || !!o.material.map) && !this.mains?.includes(o); } });
       this.textes = []; this.t = 0; this.e = null; this.mach = {}; this.departT = 0;
     }
     // ---------------------------------------------------------- messages du serveur
@@ -129,13 +149,13 @@
       if (v.k === 'cadeau') E.jet(1.3, 5.8, -2.9, 30, FETE, 1.6);
     }
     texte(t, x, y, z, fond) { const s = etiquette(t, { fond, h: 0.2 }); s.position.set(x, y, z); s.userData.vie = 1.6; this.racine.add(s); this.textes.push(s); if (this.textes.length > 4) jette(this.textes.shift()); }
-    plan(id) { let m = this.plans.get(id); if (!m) { m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: this.peinture(id).tex, transparent: true, side: T.DoubleSide, alphaTest: 0.02, fog: false })); this.racine.add(m); this.plans.set(id, m); } return m; }
+    plan(id) { let m = this.plans.get(id); if (!m) { m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ toneMapped: false, map: this.peinture(id).tex, transparent: true, side: T.DoubleSide, alphaTest: 0.02, fog: false })); this.racine.add(m); this.plans.set(id, m); } return m; }
     dessineCarte(e) {
       const a = e.actuelle, i = a?.avatar ? PEINTURE.image(a.avatar, () => { this.carteCle = ''; }) : null, cle = JSON.stringify([a, e.chrono > 0 ? 0 : 1, !!i]); if (cle === this.carteCle) return; this.carteCle = cle;
-      const g = this.carteT.getContext('2d'); g.clearRect(0, 0, 1024, 300); g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(8, 8, 1008, 284, 46); g.fill(); g.lineWidth = 12; g.strokeStyle = ['#9aa3b5', '#25a55f', '#2f7de1', '#8a4be0', '#e0a526'][a ? a.real : 0]; g.stroke(); g.textBaseline = 'middle';
+      const g = this.carteT.getContext('2d'); g.clearRect(0, 0, 1024, 300); g.fillStyle = '#fff6e3'; g.beginPath(); g.roundRect(6, 6, 1012, 288, 50); g.fill(); g.setLineDash([18, 12]); g.lineWidth = 6; g.strokeStyle = ['#6d7894', '#1d8a4b', '#2468c8', '#7a3fd0', '#b57a0a'][a ? a.real : 0]; g.beginPath(); g.roundRect(22, 22, 980, 256, 38); g.stroke(); g.setLineDash([]); g.textBaseline = 'middle';
       if (!a) { g.fillStyle = '#1b2347'; g.textAlign = 'center'; g.font = '900 74px Nunito, system-ui'; g.fillText('Dessin libre', 512, 104); g.font = '900 44px Nunito, system-ui'; g.fillStyle = '#56608a'; g.fillText('En attente d’une commande du chat', 512, 200); }
       else {
-        g.save(); g.beginPath(); g.arc(146, 150, 104, 0, 7); g.fillStyle = '#d5defa'; g.fill(); g.clip(); if (i) g.drawImage(i, 42, 46, 208, 208); else { g.fillStyle = '#1b2347'; g.font = '900 120px Nunito, system-ui'; g.textAlign = 'center'; g.fillText([...a.nom][0]?.toUpperCase() || '?', 146, 158); } g.restore();
+        g.save(); g.beginPath(); g.arc(146, 150, 104, 0, 7); g.fillStyle = '#1f5fd0'; g.fill(); g.clip(); if (i) g.drawImage(i, 42, 46, 208, 208); else { g.fillStyle = '#fff'; g.font = '900 120px Nunito, system-ui'; g.textAlign = 'center'; g.fillText([...a.nom][0]?.toUpperCase() || '?', 146, 158); } g.restore();
         g.textAlign = 'left'; g.fillStyle = '#d42a35'; g.font = '900 58px Nunito, system-ui'; g.fillText(a.nom, 276, 66, 720); g.fillStyle = '#1b2347';
         let h = 56, l; do { g.font = `900 ${h}px Nunito, system-ui`; l = ['']; for (const m of a.texte.split(' ')) { const s = l[l.length - 1]; if (s && g.measureText(s + ' ' + m).width > 710) l.push(m); else l[l.length - 1] = s ? s + ' ' + m : m; } } while (l.length > 2 && (h -= 4) > 26);
         l.slice(0, 3).forEach((s, k) => g.fillText(s, 276, 132 + k * h * 1.08, 720)); g.font = '900 38px Nunito, system-ui'; g.fillStyle = g.strokeStyle; g.fillText(PEINTURE.NIVEAUX[a.real].nom, 276, 256);
@@ -146,7 +166,7 @@
     visage(e) {
       const a = e.actuelle, i = a?.avatar ? PEINTURE.image(a.avatar, () => { this.visCle = ''; }) : null, cle = (a?.id || 0) + (i ? 'i' : ''); if (cle === this.visCle) return; this.visCle = cle; this.client.visible = !!a;
       if (this.vis) { this.client.remove(this.vis); this.vis.material.map.dispose(); this.vis = null; } if (this.nomC) { jette(this.nomC); this.nomC = null; } this.client.userData.tete.visible = !i; if (!a) return;
-      if (i) { this.vis = new T.Mesh(new T.CircleGeometry(0.25, 32), new T.MeshBasicMaterial({ map: toile(256, 256, g => g.drawImage(i, 0, 0, 256, 256)), side: T.DoubleSide })); this.vis.position.set(0, 1.5, 0.05); this.client.add(this.vis); }
+      if (i) { this.vis = new T.Mesh(new T.CircleGeometry(0.25, 32), new T.MeshBasicMaterial({ toneMapped: false, map: toile(256, 256, g => g.drawImage(i, 0, 0, 256, 256)), side: T.DoubleSide })); this.vis.position.set(0, 1.5, 0.05); this.client.add(this.vis); }
       this.nomC = etiquette(a.nom, { h: 0.15 }); this.nomC.material.depthTest = true; this.nomC.position.set(-1.62, 1.95, -1.25); this.racine.add(this.nomC); this.et.jet(-1.62, 1.2, -1.2, 20, FETE, 0.9);
     }
     // ---------------------------------------------------------- une image
@@ -164,7 +184,7 @@
       this.m.tete.position.x = Math.sin(t * (a('imprimante') ? 14 : 2)) * 0.3; this.m.chaleur.material.opacity = 0.45 + Math.sin(t * 9) * 0.12 + (a('sechoir') ? 0.35 : 0); this.m.presse.position.y = lerp(this.m.presse.position.y, a('plieuse') && Math.sin(t * 16) > 0 ? 0.14 : 0.6, k(20));
       for (const n of ['imprimante', 'sechoir', 'plieuse']) { const v = a(n) ? 0.03 : e.turbo ? 0.012 : 0; this.m[n].scale.set(1 - Math.sin(t * 30) * v, 1 + Math.sin(t * 30) * v, 1); }
       this.lutin.visible = e.niveau >= 2; this.lutin.position.y = Math.abs(Math.sin(t * 5)) * 0.08; this.lutin.userData.bras.forEach((b, i) => { b.rotation.x = -1.2 + Math.sin(t * 8 + i * 3) * 0.6; });
-      this.m.neonM.color.set(e.niveau >= 3 ? (Math.sin(t * 7) > -0.96 ? 0xffffff : 0x8a6a90) : 0x7d86b8); this.m.presseM.color.set(e.niveau >= 4 ? 0xffc93a : 0xb9c2dd);
+      this.m.neonM.opacity = e.niveau >= 3 ? (Math.sin(t * 7) > -0.96 ? 1 : 0.4) : 0; this.m.presseM.color.set(e.niveau >= 4 ? 0xffc93a : 0xb9c2dd);
       // fumée de la cheminée
       if ((this.fT = (this.fT || 0) - dt) < 0) { this.fT = e.turbo ? 0.35 : 1; const s = new T.Sprite(new T.SpriteMaterial({ map: HALO, color: e.turbo ? 0xffc9e0 : 0xe8edf8, transparent: true, opacity: 0.6, depthWrite: false })); s.position.set(1.3, 5.7, -2.9); s.userData.v = 0; this.racine.add(s); this.fumee.push(s); } this.fumee = this.fumee.filter(s => { s.userData.v += dt; s.position.y += dt * 0.6; s.position.x += dt * 0.25; s.scale.setScalar(0.5 + s.userData.v * 0.5); s.material.opacity = 0.6 * (1 - s.userData.v / 4); if (s.userData.v > 4) { this.racine.remove(s); s.material.dispose(); return false; } return true; });
       // t-shirt en cours : chevalet, ou dans la main

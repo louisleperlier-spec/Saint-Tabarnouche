@@ -4,6 +4,17 @@
   const alea = (g => () => { g = (g * 16807) % 2147483647; return g / 2147483647; })(2026);
   const lerp = (a, b, k) => a + (b - a) * k;
 
+  // boîte aux coins arrondis : les petites pièces restent carrées, l'œil ne verrait pas la différence
+  function boiteRonde(l, h, p) {
+    const m = Math.min(l, h, p); if (m < 0.045) return new T.BoxGeometry(l, h, p);
+    const r = Math.min(0.045, m * 0.28), g = new T.BoxGeometry(l, h, p, 4, 4, 4), P = g.attributes.position, N = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3(), d = [l / 2, h / 2, p / 2], pas = [-1, -0.72, 0, 0.72, 1];
+    for (let i = 0; i < P.count; i++) {
+      const q = [P.getX(i), P.getY(i), P.getZ(i)].map((x, a) => { const k = pas[Math.round((x / d[a] + 1) * 2)], s = Math.sign(k); return Math.abs(k) === 1 ? s * d[a] : Math.abs(k) > 0 ? s * (d[a] - r * 0.42) : 0; });
+      c.set(...q.map((x, a) => Math.max(-d[a] + r, Math.min(d[a] - r, x)))); v.set(...q).sub(c).normalize(); P.setXYZ(i, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r); N.setXYZ(i, v.x, v.y, v.z);
+    }
+    return g;
+  }
+
   // ------------------------------------------------------------ fabrique : plein de formes → un seul maillage
   class Fabrique {
     constructor() { this.p = []; this.n = []; this.c = []; }
@@ -15,7 +26,7 @@
       const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
       this.c.push(c); return this;
     }
-    boite(c, l, h, p, pos, rot) { return this.ajoute(new T.BoxGeometry(l, h, p), c, pos, rot); }
+    boite(c, l, h, p, pos, rot) { return this.ajoute(boiteRonde(l, h, p), c, pos, rot); }
     boule(c, r, pos, ech, d = 14) { return this.ajoute(new T.SphereGeometry(r, d, Math.ceil(d * 0.7)), c, pos, [0, 0, 0], ech); }
     cone(c, r, h, pos, rot, d = 9) { return this.ajoute(new T.ConeGeometry(r, h, d), c, pos, rot); }
     cyl(c, r1, r2, h, pos, rot, d = 12) { return this.ajoute(new T.CylinderGeometry(r1, r2, h, d), c, pos, rot); }
@@ -36,7 +47,7 @@
     const m = document.createElement('canvas').getContext('2d'), police = '900 54px Nunito, system-ui, sans-serif'; m.font = police;
     const l = Math.ceil(m.measureText(texte).width) + 50;
     const t = toile(l, 84, g => { g.fillStyle = fond; g.beginPath(); g.roundRect(3, 3, l - 6, 78, 30); g.fill(); g.font = police; g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texte, l / 2, 45); });
-    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false })); s.scale.set(h * l / 84, h, 1); s.renderOrder = 10; return s;
+    const s = new T.Sprite(new T.SpriteMaterial({ toneMapped: false, map: t, depthTest: false, transparent: true, fog: false })); s.scale.set(h * l / 84, h, 1); s.renderOrder = 10; return s;
   }
   const jette = o => { o.parent?.remove(o); if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } };
 
@@ -128,7 +139,7 @@
 
   // ------------------------------------------------------------ décor
   function ciel(scene) {
-    const g = new T.SphereGeometry(40, 32, 20), haut = new T.Color(0x0a1440), mi = new T.Color(0x2a3f8f), bas = new T.Color(0x9a86c8), c = new Float32Array(g.attributes.position.count * 3), k = new T.Color();
+    const g = new T.SphereGeometry(40, 32, 20), haut = new T.Color(0x0b1238), mi = new T.Color(0x3a3f9c), bas = new T.Color(0xf09a9c), c = new Float32Array(g.attributes.position.count * 3), k = new T.Color();
     for (let i = 0; i < c.length / 3; i++) { const h = g.attributes.position.getY(i) / 40; if (h < 0.22) k.copy(bas).lerp(mi, Math.max(0, h / 0.22)); else k.copy(mi).lerp(haut, Math.min(1, (h - 0.22) / 0.5)); c.set([k.r, k.g, k.b], i * 3); }
     g.setAttribute('color', new T.BufferAttribute(c, 3));
     scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })));

@@ -12,25 +12,29 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:
 /* 1080×1920. En bas (420 px) : chat TikTok. En haut à droite : place de la caméra. */
 #stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;pointer-events:none}
 .o{text-shadow:0 4px 0 #0a1233,0 -3px 0 #0a1233,4px 0 0 #0a1233,-4px 0 0 #0a1233,3px 3px 0 #0a1233,-3px 3px 0 #0a1233,3px -3px 0 #0a1233,-3px -3px 0 #0a1233,0 9px 14px rgba(0,0,0,.4)}
-#haut{position:absolute;left:36px;top:150px;width:590px}
-#titre{font-size:41px;line-height:1.02;color:#ffd23f}
-#jauge{height:44px;border-radius:24px;background:#0a1233;border:6px solid #0a1233;margin-top:14px;overflow:hidden;position:relative}
-#jauge i{display:block;height:100%;width:0;background:#ff6fb5;border-radius:18px;transition:width .5s}
-#niv{font-size:30px;margin-top:6px}
-#suite{font-size:32px;margin-top:10px;color:#cfe0ff}
+/* tout l'affichage est fait comme une étiquette de vêtement : tissu crème, couture pointillée */
+.tissu{background:#fff6e3;color:#1b2347;border-radius:30px;box-shadow:0 10px 0 #0a123366,0 18px 40px #0a123355}
+.tissu::after{content:"";position:absolute;inset:11px;border:4px dashed var(--fil,#d42a35);border-radius:21px;opacity:.55;pointer-events:none}
+#fond{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 52%,#0a123373 100%),linear-gradient(#0a123388,transparent 16%,transparent 66%,#0a1233aa)}
+#haut{position:absolute;left:36px;top:150px;width:590px;padding:30px 36px 28px}
+#titre{font-size:58px;line-height:.96;color:#d42a35}#titre small{display:block;font-size:30px;color:#1b2347;margin-top:6px}
+#jauge{height:36px;border-radius:18px;background:#1b234722;margin-top:18px;overflow:hidden}
+#jauge i{display:block;height:100%;width:0;background:#d42a35 repeating-linear-gradient(115deg,#ffffff38 0 18px,transparent 18px 40px);border-radius:18px;transition:width .5s}
+#niv{font-size:29px;margin-top:12px;display:flex;justify-content:space-between}
+#suite{font-size:28px;margin-top:6px;color:#56608a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #camera{position:absolute;right:36px;top:150px;width:390px;height:390px;border:8px dashed #ffffffaa;border-radius:36px;display:none;align-items:center;justify-content:center;font-size:44px;text-align:center}
-#carte{position:absolute;left:36px;right:36px;top:1130px;background:#fffaf0;color:#1b2347;border-radius:40px;padding:20px 26px;display:flex;gap:24px;align-items:center;border:10px solid #9aa3b5;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+#carte{--fil:#9aa3b5;position:absolute;left:36px;right:36px;top:1112px;padding:34px 38px;display:flex;gap:28px;align-items:center;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
 #carte.non{transform:translateY(40px) scale(.5);visibility:hidden}
-#carte img,#carte span{width:150px;height:150px;border-radius:50%;object-fit:cover;flex:none;background:#d5defa;display:flex;align-items:center;justify-content:center;font-size:84px}
-#carte b{display:block;color:#d42a35;font-size:46px;line-height:1}
-#carte p{font-size:44px;line-height:1.08;margin:6px 0;overflow-wrap:anywhere}
-#carte em{font-style:normal;font-size:32px}
-#carte u{margin-left:auto;text-decoration:none;font-size:54px;font-variant-numeric:tabular-nums;align-self:flex-start}
-#vote{position:absolute;left:0;right:0;top:1040px;text-align:center;font-size:52px;display:none}#vote b{color:#ffd23f}
-#aide{position:absolute;left:0;right:0;bottom:360px;text-align:center;font-size:37px}
-#pip{position:absolute;left:36px;top:705px;width:330px;height:330px;border:8px solid #fff;border-radius:34px;display:none}
+#carte img,#carte span{width:158px;height:158px;border-radius:50%;object-fit:cover;flex:none;background:#1f5fd0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:84px;border:8px solid var(--fil)}
+#carte div{min-width:0;flex:1}#carte b{display:block;color:#d42a35;font-size:42px;line-height:1}
+#carte p{font-size:48px;line-height:1.04;margin:6px 0 12px;overflow-wrap:anywhere}
+#carte em{display:inline-block;font-style:normal;font-size:29px;line-height:1;color:#fff;background:var(--fil);padding:9px 20px 10px;border-radius:30px}
+#carte u{text-decoration:none;font-size:56px;font-variant-numeric:tabular-nums;align-self:flex-start}
+#vote{position:absolute;left:50%;transform:translateX(-50%);top:1000px;white-space:nowrap;font-size:44px;display:none;background:#1b2347;padding:16px 38px 18px;border-radius:50px}#vote b{color:#ffd23f}
+#aide{position:absolute;left:0;right:0;bottom:352px;text-align:center;font-size:38px}
+#pip{position:absolute;left:36px;top:640px;width:320px;height:320px;border:9px solid #fff6e3;border-radius:34px;display:none}
 #pip span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
-#annonce{position:absolute;left:30px;right:30px;top:1355px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#annonce{position:absolute;left:30px;right:30px;top:1372px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #annonce.on{opacity:1;transform:none}#annonce h1{font-size:70px;line-height:1.02;color:#ffd23f}#annonce p{font-size:42px;margin-top:4px;line-height:1.12}
 #son{position:fixed;right:10px;bottom:10px;font:700 14px system-ui;background:#000a;padding:6px 10px;border-radius:10px}
 </style>
@@ -38,11 +42,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:
 <body>
 <canvas id="scene"></canvas>
 <div id="stage">
-  <div id="haut"><div id="titre" class="o">L'USINE À T-SHIRTS<br>DE SAINT-TABARNOUCHE</div><div id="jauge"><i></i></div><div id="niv" class="o"></div><div id="suite" class="o"></div></div>
+  <div id="fond"></div>
+  <div id="haut" class="tissu"><div id="titre">L’usine à t-shirts<small>de Saint-Tabarnouche</small></div><div id="jauge"><i></i></div><div id="niv"><span></span><span></span></div><div id="suite"></div></div>
   <div id="camera" class="o">TA CAMÉRA<br>ICI</div>
   <div id="pip"><span class="o">Les cartons</span></div>
-  <div id="vote" class="o"></div>
-  <div id="carte" class="non"><span></span><div><b></b><p></p><em></em></div><u></u></div>
+  <div id="vote"></div>
+  <div id="carte" class="tissu non"><span></span><div><b></b><p></p><em></em></div><u></u></div>
   <div id="annonce" class="o"><h1></h1><p></p></div>
   <div id="aide" class="o"></div>
 </div>

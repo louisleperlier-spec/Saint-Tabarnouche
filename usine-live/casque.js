@@ -2,7 +2,7 @@
    Gâchette (ou pincer) = dessiner et choisir. Poignée = attraper le t-shirt. Marche avec les manettes ou les mains nues. */
 const msg = t => { document.getElementById('msg').textContent = t; }, bouton = document.getElementById('go'), V = THREE.Vector3, Q = THREE.Quaternion, { CHEVALET, POSE } = USINE, O = PEINTURE;
 const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-rendu.setSize(innerWidth, innerHeight); rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local-floor'); rendu.xr.setFramebufferScaleFactor(0.9); document.body.append(rendu.domElement);
+rendu.setSize(innerWidth, innerHeight); rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local-floor'); rendu.xr.setFramebufferScaleFactor(0.9); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.shadowMap.enabled = true; rendu.shadowMap.autoUpdate = false; rendu.shadowMap.needsUpdate = true; document.body.append(rendu.domElement);
 const cam = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 120); cam.position.set(0, 1.6, 0.1);
 const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine;
 
@@ -33,23 +33,23 @@ bouton.onclick = async () => {
 // ---------------------------------------------------------------- palette (à gauche du chevalet)
 const L = 768, H = 1000, etat = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0 };
 const pc = document.createElement('canvas'); pc.width = L; pc.height = H; const g = pc.getContext('2d'), ptex = new THREE.CanvasTexture(pc); ptex.colorSpace = THREE.SRGBColorSpace; ptex.generateMipmaps = false; ptex.minFilter = THREE.LinearFilter;
-const palette = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66 * H / L), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, fog: false })); palette.position.set(-0.86, 1.33, -0.52); palette.rotation.y = 0.72; R.add(palette);
+const palette = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66 * H / L), new THREE.MeshBasicMaterial({ toneMapped: false, map: ptex, transparent: true, fog: false })); palette.position.set(-0.86, 1.33, -0.52); palette.rotation.y = 0.72; R.add(palette);
 let zones = [], palCle = '';
 function dessinePalette(e) {
   const real = e.actuelle ? e.actuelle.real : 4, niv = O.NIVEAUX[real]; if (!niv.outils.includes(etat.outil)) etat.outil = niv.outils[0];
   const survol = mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)).join(), cle = JSON.stringify([etat, real, survol, !!e.enMain, e.suite.length, !e.actuelle]); if (cle === palCle) return; palCle = cle; zones = [];
-  g.clearRect(0, 0, L, H); g.fillStyle = '#101a44'; g.beginPath(); g.roundRect(4, 4, L - 8, H - 8, 44); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.clearRect(0, 0, L, H); g.fillStyle = '#fff6e3'; g.beginPath(); g.roundRect(4, 4, L - 8, H - 8, 44); g.fill(); g.save(); g.setLineDash([16, 11]); g.lineWidth = 4; g.strokeStyle = 'rgba(212,42,53,.5)'; g.beginPath(); g.roundRect(13, 13, L - 26, H - 26, 36); g.stroke(); g.restore(); g.textAlign = 'center'; g.textBaseline = 'middle';
   const sur = survol.split(',').map(Number);
-  const b = (x, y, l, h, t, { fond = '#24336f', encre = '#fff', on = false, px = 31, non = false } = {}, f) => { const k = zones.length; if (!non) zones.push({ x, y, l, h, f }); g.globalAlpha = non ? 0.32 : 1; g.fillStyle = fond; g.beginPath(); g.roundRect(x, y, l, h, 18); g.fill(); if (on || (!non && sur.includes(k))) { g.lineWidth = 8; g.strokeStyle = on ? '#ffd23f' : '#fff'; g.stroke(); } if (t) { g.fillStyle = encre; g.font = `900 ${px}px Nunito, "Apple Color Emoji", "Noto Color Emoji", system-ui`; g.fillText(t, x + l / 2, y + h / 2 + 2, l - 10); } g.globalAlpha = 1; };
-  g.fillStyle = '#ffd23f'; g.font = '900 36px Nunito, system-ui'; g.fillText(niv.nom, L / 2, 40);
+  const b = (x, y, l, h, t, { fond = '#1b2347', encre = '#fff', on = false, px = 31, non = false } = {}, f) => { const k = zones.length; if (!non) zones.push({ x, y, l, h, f }); g.globalAlpha = non ? 0.3 : 1; g.fillStyle = fond; g.beginPath(); g.roundRect(x, y, l, h, 18); g.fill(); if (!t) { g.lineWidth = 3; g.strokeStyle = 'rgba(27,35,71,.45)'; g.stroke(); } if (on || (!non && sur.includes(k))) { g.lineWidth = 9; g.strokeStyle = on ? '#d42a35' : '#2f7de1'; g.stroke(); } if (t) { g.fillStyle = encre; g.font = `900 ${px}px Nunito, "Apple Color Emoji", "Noto Color Emoji", system-ui`; g.fillText(t, x + l / 2, y + h / 2 + 2, l - 10); } g.globalAlpha = 1; };
+  g.fillStyle = '#d42a35'; g.font = '900 36px Nunito, system-ui'; g.fillText(niv.nom, L / 2, 40);
   ['cire', 'trait', 'pixel', 'aqua', 'aero', 'doigt', 'or', 'remplir', 'etampe', 'texte', 'photo', 'gomme'].forEach((o, i) => b(24 + (i % 4) * 183, 72 + Math.floor(i / 4) * 82, 171, 70, O.NOMS[o], { on: etat.outil === o, px: 27, non: !niv.outils.includes(o) }, () => { etat.outil = o; }));
   if (etat.outil === 'etampe') O.ETAMPES.forEach((s, i) => b(24 + (i % 8) * 91, 332 + Math.floor(i / 8) * 92, 82, 82, s, { on: etat.etampe === i, px: 52 }, () => { etat.etampe = i; }));
   else O.PALETTE.forEach((c, i) => b(24 + (i % 7) * 104, 332 + Math.floor(i / 7) * 92, 94, 82, '', { fond: c, on: etat.couleur === c }, () => { etat.couleur = c; }));
   ['Petit', 'Moyen', 'Gros'].forEach((s, i) => b(24 + i * 244, 530, 232, 66, s, { on: etat.taille === i }, () => { etat.taille = i; }));
-  g.fillStyle = '#b9c7f2'; g.font = '900 28px Nunito, system-ui'; g.fillText('Couleur du t-shirt', L / 2, 624); O.TISSUS.forEach((c, i) => b(24 + i * 91, 646, 82, 66, '', { fond: c }, () => envoie({ type: 'couleur', c })));
+  g.fillStyle = '#1b2347'; g.font = '900 28px Nunito, system-ui'; g.fillText('Couleur du t-shirt', L / 2, 624); O.TISSUS.forEach((c, i) => b(24 + i * 91, 646, 82, 66, '', { fond: c }, () => envoie({ type: 'couleur', c })));
   b(24, 732, 354, 76, 'Annuler', {}, () => envoie({ type: 'annule' })); b(390, 732, 354, 76, 'Tout effacer', {}, () => envoie({ type: 'vide' }));
   b(24, 824, 720, 104, 'C’EST PRÊT !', { fond: '#d42a35', px: 50, non: !!e.enMain }, i => decroche(i, false));
-  g.fillStyle = '#b9c7f2'; g.font = '900 27px Nunito, system-ui'; g.fillText('Puis pose-le sur le tapis, à ta droite', L / 2, 960); ptex.needsUpdate = true;
+  g.fillStyle = '#1b2347'; g.font = '900 27px Nunito, system-ui'; g.fillText('Puis pose-le sur le tapis, à ta droite', L / 2, 960); ptex.needsUpdate = true;
 }
 function decroche(i, poignee) { if (monde.e?.enMain) return; mains[i].prise = poignee ? 1 : 2; envoie({ type: 'decroche', main: i }); vibre(i, 0.7, 60); }
 
@@ -108,7 +108,7 @@ let recentre = 0; const appuis = {}, mat = new THREE.Matrix4(), inv = new THREE.
 const local = t => { mat.fromArray(t.matrix).premultiply(inv); mat.decompose(pos, rot, ech); return [pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w]; };
 function lis(frame) {
   const ref = rendu.xr.getReferenceSpace(), tete = frame.getViewerPose(ref); if (!tete) return null;
-  if (recentre > 0 && --recentre === 0) { const p = tete.transform.position, o = tete.transform.orientation, a = new V(0, 0, -1).applyQuaternion(new Q(o.x, o.y, o.z, o.w)), y = Math.atan2(-a.x, -a.z); R.rotation.y = y; R.position.set(p.x, Math.min(0, p.y - 1.55), p.z); }  // assis : l'atelier descend à ta hauteur
+  if (recentre > 0 && --recentre === 0) { const p = tete.transform.position, o = tete.transform.orientation, a = new V(0, 0, -1).applyQuaternion(new Q(o.x, o.y, o.z, o.w)), y = Math.atan2(-a.x, -a.z); rendu.shadowMap.needsUpdate = true; R.rotation.y = y; R.position.set(p.x, Math.min(0, p.y - 1.55), p.z); }  // assis : l'atelier descend à ta hauteur
   R.updateMatrixWorld(true); inv.copy(R.matrixWorld).invert(); const l = { tete: local(tete.transform), mains: [null, null] };
   mains.forEach(m => { m.but = null; m.pos = null; });
   for (const s of frame.session.inputSources) {

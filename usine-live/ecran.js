@@ -1,6 +1,6 @@
 /* Écran du live (à capturer dans TikTok LIVE Studio). */
 const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), basse = P.get('qualite') === 'basse';
-const rendu = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !basse, powerPreference: 'high-performance' }); rendu.autoClear = false;
+const rendu = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !basse, powerPreference: 'high-performance' }); rendu.autoClear = false; rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.shadowMap.enabled = !basse; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const monde = new MondeUsine({ vue: 'ecran' }), cam = new THREE.PerspectiveCamera(50, 9 / 16, 0.1, 120), cam2 = new THREE.PerspectiveCamera(42, 1, 0.1, 120); cam2.position.set(-1.9, 2, -0.3); cam2.lookAt(-2.85, 1.05, -2.3);
 let K = 1;
 function taille() { const w = innerWidth, h = innerHeight; K = Math.min(w / 1080, h / 1920); $('stage').style.transform = `translate(-50%,-50%) scale(${K})`; rendu.setPixelRatio(basse ? 0.75 : Math.min(devicePixelRatio || 1, 1.5)); rendu.setSize(w, h, false); cam.aspect = w / h; }
@@ -20,13 +20,13 @@ function action(a) {
 
 // ---------------------------------------------------------------- textes
 let annT; function annonce(h, p, ms = 2600) { const a = $('annonce'); a.children[0].textContent = h; a.children[1].textContent = p || ''; a.classList.add('on'); clearTimeout(annT); annT = setTimeout(() => a.classList.remove('on'), ms); }
-const ecrit = (el, t) => { if (el.textContent !== t) el.textContent = t; }, COUL = ['#9aa3b5', '#25a55f', '#2f7de1', '#8a4be0', '#e0a526'];
+const ecrit = (el, t) => { if (el.textContent !== t) el.textContent = t; }, COUL = ['#6d7894', '#1d8a4b', '#2468c8', '#7a3fd0', '#b57a0a'];
 const AIDES = ['Écris « t-shirt » + ton idée dans le chat', 'Écris « photo de profil » pour ton visage', 'Un t-shirt sur le tapis ? Note-le de 0 à 10', 'Gratuit : dessin d’enfant, au crayon de cire'];
 let carteCle = '';
 function hud(e) {
   const n = e.niveau, bas = n ? e.seuils[n - 1] : 0, haut = e.seuils[n]; $('jauge').firstChild.style.width = (haut ? Math.min(100, (e.points - bas) / (haut - bas) * 100) : 100) + '%';
-  ecrit($('niv'), `Usine niveau ${n + 1}` + (e.turbo ? ` · TURBO ${e.turbo} s` : '') + ` · ${e.livres} expédié${e.livres > 1 ? 's' : ''}`); ecrit($('suite'), e.suite.length ? 'Ensuite : ' + e.suite.join(', ') : '');
-  const a = e.actuelle, C = $('carte'), cle = JSON.stringify(a); if (cle !== carteCle) { carteCle = cle; C.classList.toggle('non', !a); if (a) { const i = document.createElement(a.avatar ? 'img' : 'span'); if (a.avatar) { i.src = a.avatar; i.onerror = () => { const s = document.createElement('span'); s.textContent = [...a.nom][0]; i.replaceWith(s); }; } else i.textContent = [...a.nom][0]; C.firstElementChild.replaceWith(i); C.querySelector('b').textContent = a.nom; C.querySelector('p').textContent = a.texte; const m = C.querySelector('em'); m.textContent = PEINTURE.NIVEAUX[a.real].nom; m.style.color = C.style.borderColor = COUL[a.real]; } }
+  ecrit($('niv').children[0], `Usine niveau ${n + 1}`); ecrit($('niv').children[1], e.turbo ? `Turbo ${e.turbo} s` : `${e.livres} expédié${e.livres > 1 ? 's' : ''}`); ecrit($('suite'), e.suite.length ? 'Ensuite : ' + e.suite.join(', ') : '');
+  const a = e.actuelle, C = $('carte'), cle = JSON.stringify(a); if (cle !== carteCle) { carteCle = cle; C.classList.toggle('non', !a); if (a) { const i = document.createElement(a.avatar ? 'img' : 'span'); if (a.avatar) { i.src = a.avatar; i.onerror = () => { const s = document.createElement('span'); s.textContent = [...a.nom][0]; i.replaceWith(s); }; } else i.textContent = [...a.nom][0]; C.firstElementChild.replaceWith(i); C.querySelector('b').textContent = a.nom; C.querySelector('p').textContent = a.texte; const m = C.querySelector('em'); m.textContent = PEINTURE.NIVEAUX[a.real].nom; C.style.setProperty('--fil', COUL[a.real]); } }
   if (a) ecrit(C.querySelector('u'), e.chrono ? `${Math.floor(e.chrono / 60)}:${String(e.chrono % 60).padStart(2, '0')}` : 'Vite !');
   const V = $('vote'); V.style.display = e.vote && vue !== 'dessin' ? 'block' : 'none'; if (e.vote) { const t = `Le t-shirt de ${e.vote.nom} : ` + (e.vote.n ? `${String(e.vote.moy).replace('.', ',')}/10` : 'une note sur 10 ?'); ecrit(V, t); }
   ecrit($('aide'), AIDES[Math.floor(monde.t / 9) % AIDES.length]);
@@ -84,7 +84,7 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') 
 
 // ---------------------------------------------------------------- caméra : suit l'action toute seule
 let vue = 'dessin', suivi = 0; const pos = new THREE.Vector3(0.98, 1.78, 1.45), cible = new THREE.Vector3(-0.02, 1.3, -0.85), V3 = THREE.Vector3;
-const FIXES = { dessin: [[1.12, 1.72, 1.12], [-0.03, 1.14, -0.85], 52], cartons: [[-2.0, 1.95, 0.3], [-2.75, 0.85, -2.3], 50], ville: [[0.6, 2.6, 5.6], [-0.9, 1.5, -2], 58] };
+const FIXES = { dessin: [[1.12, 1.72, 1.12], [-0.03, 1.14, -0.85], 52], cartons: [[-2.05, 1.95, 0.45], [-2.72, 0.95, -2.3], 54], ville: [[0.6, 2.6, 5.6], [-0.9, 1.5, -2], 58] };
 function choisit(e) {
   if (plan !== 'auto') return plan; const dessine = monde.t - (monde.opT ?? -99) < 2.5;
   if (dessine && monde.opT > (choisit.t || 0) + 0.2) { suivi = 0; return 'dessin'; }
@@ -92,13 +92,13 @@ function choisit(e) {
   if (monde.departT > 1.5 && !dessine) return 'cartons'; if (suivi) suivi = 0; return 'dessin';
 }
 function filme(e, dt) {
-  const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f;
+  const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f; monde.client.visible = !!e.actuelle && v !== 'usine'; if (monde.nomC) monde.nomC.visible = v !== 'usine';   // le client ne cache pas les machines
   if (v === 'usine') { const m = e.chemises.find(x => x[0] === suivi) || e.chemises[0], q = USINE.chemin(m ? m[1] : 0.5), coin = m && m[1] < 0.42; p = coin ? [2.15, 2.05, Math.max(-0.9, q[2] + 1.5)] : [q[0] - 1.25, 2.35, -0.98]; c = [q[0] - (coin ? 0 : 0.15), 0.95, q[2]]; f = coin ? 52 : 66; } else [p, c, f] = FIXES[v];
   const a = coupe ? 1 : 1 - Math.exp(-dt * 2.5); pos.lerp(new V3(...p), a); cible.lerp(new V3(...c), a); cam.position.copy(pos).add(new V3(Math.sin(monde.t * 0.3) * 0.03, Math.sin(monde.t * 0.23) * 0.02, 0)); const as = innerWidth / innerHeight; cam.fov = as < 0.5625 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 0.5625 / as) * 180 / Math.PI : f; cam.updateProjectionMatrix(); cam.lookAt(cible);
 }
 function image(dt) {
   const e = monde.maj(dt); if (!e) return; filme(e, dt); hud(e); rendu.setScissorTest(false); rendu.setViewport(0, 0, innerWidth, innerHeight); rendu.clear(); rendu.render(monde.scene, cam);
-  const pip = vue === 'dessin' && !!e.poste; $('pip').style.display = pip ? 'block' : 'none'; if (pip) { const r = $('pip').getBoundingClientRect(), y = innerHeight - r.bottom, m = 7 * K; rendu.setScissorTest(true); rendu.setScissor(r.left + m, y + m, r.width - 2 * m, r.height - 2 * m); rendu.setViewport(r.left + m, y + m, r.width - 2 * m, r.height - 2 * m); rendu.clear(); rendu.render(monde.scene, cam2); }
+  const pip = vue === 'dessin' && !!e.poste; $('pip').style.display = pip ? 'block' : 'none'; if (pip) { const r = $('pip').getBoundingClientRect(), y = innerHeight - r.bottom, m = 7 * K; rendu.setScissorTest(true); rendu.setScissor(r.left + m, y + m, r.width - 2 * m, r.height - 2 * m); rendu.setViewport(r.left + m, y + m, r.width - 2 * m, r.height - 2 * m); rendu.clear(); rendu.shadowMap.autoUpdate = false; rendu.render(monde.scene, cam2); rendu.shadowMap.autoUpdate = true; }
 }
 let avant = performance.now(); const PAS = 1000 / (Number(P.get('ips')) || 30);
 function boucle(n) { requestAnimationFrame(boucle); if (n - avant < PAS - 3) return; const dt = Math.min(0.1, (n - avant) / 1000); avant = n; image(dt); }
