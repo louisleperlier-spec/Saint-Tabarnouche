@@ -4,7 +4,7 @@ const msg = t => { document.getElementById('msg').textContent = t; }, bouton = d
 const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 rendu.setSize(innerWidth, innerHeight); rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local-floor'); rendu.xr.setFramebufferScaleFactor(0.9); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.shadowMap.enabled = true; rendu.shadowMap.autoUpdate = false; rendu.shadowMap.needsUpdate = true; document.body.append(rendu.domElement);
 const cam = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 120); cam.position.set(0, 1.6, 0.1);
-const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine, route = new MondeMoto({ vue: 'casque', chandails: () => monde.murT.liste }); const stade = new MondeSport({ vue: 'casque' }); let mission = null, sport = null, departX = 0, departZ = 0, manche = 0;
+const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine, route = new MondeMoto({ vue: 'casque', chandails: () => monde.murT.liste }); const stade = new MondeSport({ vue: 'casque' }), poste = new MondeDouane({ vue: 'casque' }); let mission = null, sport = null, douane = null, departX = 0, departZ = 0, manche = 0;
 
 let ws;
 function connecte() {
@@ -60,13 +60,22 @@ function dessineChat(e) {
 }
 // ---------------------------------------------------------------- mission en moto : l'enseigne pour partir, puis la route
 const enseigne = (() => { const c = document.createElement('canvas'); c.width = 768; c.height = 230; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 230 / 768), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true, fog: false })); m.position.set(0.93, 2.03, -0.6); m.rotation.y = -0.8; m.updateMatrix(); R.add(m); return m; })();
-const enseigneS = enseigne.clone(); enseigneS.material = enseigne.material.clone(); { const c = document.createElement('canvas'); c.width = 768; c.height = 230; enseigneS.material.map = new THREE.CanvasTexture(c); enseigneS.material.map.colorSpace = THREE.SRGBColorSpace; enseigneS.material.map.generateMipmaps = false; enseigneS.material.map.minFilter = THREE.LinearFilter; } enseigneS.position.y += 0.205; enseigneS.updateMatrix(); R.add(enseigneS); const ensCles = new Map();
+const enseigneS = enseigne.clone(); enseigneS.material = enseigne.material.clone(); { const c = document.createElement('canvas'); c.width = 768; c.height = 230; enseigneS.material.map = new THREE.CanvasTexture(c); enseigneS.material.map.colorSpace = THREE.SRGBColorSpace; enseigneS.material.map.generateMipmaps = false; enseigneS.material.map.minFilter = THREE.LinearFilter; } enseigneS.position.y += 0.205; enseigneS.updateMatrix(); R.add(enseigneS); const enseigneD = enseigneS.clone(); enseigneD.material = enseigneS.material.clone(); { const c = document.createElement('canvas'); c.width = 768; c.height = 230; const t = enseigneD.material.map = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } enseigneD.position.y += 0.205; enseigneD.updateMatrix(); R.add(enseigneD); const ensCles = new Map();
 function peintEnseigne(m, titre, texte, fond, encre, vise) { const cle = [titre, texte, fond, vise].join(); if (ensCles.get(m) === cle) return; ensCles.set(m, cle); const t = m.material.map, g = t.image.getContext('2d'); g.clearRect(0, 0, 768, 230); g.fillStyle = fond; g.beginPath(); g.roundRect(8, 8, 752, 214, 50); g.fill(); g.lineWidth = 12; g.strokeStyle = vise ? '#2f7de1' : '#fff6e3'; g.stroke(); g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 82px Nunito, system-ui'; g.fillText(titre, 384, 92, 690); g.font = '900 38px Nunito, system-ui'; g.fillText(texte, 384, 168, 690); t.needsUpdate = true; }
-function majEnseigne(e, sur) { const pret = e.partages >= 5; peintEnseigne(enseigne, 'MISSION MOTO', pret ? 'Débloquée par le chat ! Vise et appuie' : `Vise et appuie · ${e.partages} partage${e.partages > 1 ? 's' : ''} sur 5`, pret ? '#ffd23f' : '#d42a35', pret ? '#1b2347' : '#ffffff', sur === 'moto'); peintEnseigne(enseigneS, 'SAINT-T SPORTS', 'Quilles, boxe, baseball · Vise et appuie', '#1f5fd0', '#ffffff', sur === 'sport'); }
+function majEnseigne(e, sur) { const pret = e.partages >= 5; peintEnseigne(enseigne, 'MISSION MOTO', pret ? 'Débloquée par le chat ! Vise et appuie' : `Vise et appuie · ${e.partages} partage${e.partages > 1 ? 's' : ''} sur 5`, pret ? '#ffd23f' : '#d42a35', pret ? '#1b2347' : '#ffffff', sur === 'moto'); peintEnseigne(enseigneS, 'SAINT-T SPORTS', 'Quilles, boxe, baseball · Vise et appuie', '#1f5fd0', '#ffffff', sur === 'sport'); peintEnseigne(enseigneD, 'LA DOUANE', 'Autorisé ou refusé · Vise et appuie', '#1d8a4b', '#ffffff', sur === 'douane'); }
 function suitMission(e) {
+  const D = e.douane; if (D && !douane) { vide(); trait = null; mains.forEach(m => { m.colis = false; m.neuf = m.attrape = false; }); poste.debut(); } if (!D && douane) { rendu.shadowMap.needsUpdate = true; mains.forEach(m => { m.neuf = m.attrape = m.colis = false; }); } douane = D; if (D) { for (const v of e.evts) { poste.effet(v); sonDouane(v); } poste.recoit(D); }
   const S = e.sport; if (S && !sport) { vide(); trait = null; mains.forEach(m => { m.colis = false; m.neuf = m.attrape = false; }); stade.debut(); } if (!S && sport) { rendu.shadowMap.needsUpdate = true; mains.forEach(m => { m.neuf = m.attrape = m.colis = false; }); } sport = S; if (S) { for (const v of e.evts) { stade.effet(v); sonSport(v); } stade.recoit(S); }
   const M = e.mission; if (M && !mission) { vide(); trait = null; mains.forEach(m => { m.colis = false; m.neuf = m.attrape = false; }); route.debut(); } if (!M && mission) { rendu.shadowMap.needsUpdate = true; mains.forEach((m, i) => { route.lache(i); m.neuf = m.attrape = m.colis = false; }); } mission = M; if (!M) return;
   for (const v of e.evts) { route.effet(v); sonMoto(v); } route.recoit(M);
+}
+function sonDouane(v) {
+  if (v.k === 'd-compte') note(440, 0, 0.15, 0.14); if (v.k === 'd-go') note(880, 0, 0.5, 0.16); if (v.k === 'd-entre') [659, 523].forEach((f, i) => note(f, i * 0.16, 0.2, 0.08)); if (v.k === 'd-verdict') { note(95, 0, 0.16, 0.35, 45); if (v.par === 'louis') vibre(v.main, 1, 110); (v.oui ? [784, 988, 1319] : [330, 262, 196]).forEach((f, i) => note(f, 0.12 + i * 0.1, 0.24, 0.13)); } if (v.k === 'd-cadeau' || v.k === 'd-partage' || v.k === 'd-rush' || v.k === 'd-fin') [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.09, 0.3, 0.12));
+}
+// la douane : Louis reste sur place ; le Mac juge le coup de tampon
+function tamponne(l, dt) {
+  if (douane.phase === 'compte') { departX = l.tete[0]; departZ = l.tete[2]; } const dec = a => a && [a[0] - departX, a[1], a[2] - departZ, ...a.slice(3)], loc = { tete: dec(l.tete), mains: l.mains.map(dec) }; mains.forEach(m => { m.avant = m.serre || m.poigne; m.neuf = m.attrape = m.lache = false; });
+  poste.racine.rotation.y = R.rotation.y; poste.racine.position.copy(R.localToWorld(new V(departX, 0, departZ))); envoiT += dt; if (envoiT > 0.015) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(loc.tete), mains: loc.mains.map(r) }); } poste.maj(dt, douane, { local: loc });
 }
 function sonSport(v) {
   const deux = (f, ms) => { vibre(0, f, ms); vibre(1, f, ms); }; if (v.k === 's-compte') note(440, 0, 0.15, 0.14); if (v.k === 's-go') { note(880, 0, 0.5, 0.16); deux(0.6, 150); } if (v.k === 's-lance') note(90, 0, 1.1, 0.2, 60); if (v.k === 's-quille') note(450 + Math.random() * 300, 0, 0.08, 0.14, 300); if (v.k === 's-coup') { note(150, 0, 0.13, 0.3, 55); vibre(v.main, 0.5 + v.f * 0.12, 70); } if (v.k === 's-bloque') { note(240, 0, 0.09, 0.14, 170); vibre(v.main, 0.25, 40); } if (v.k === 's-attention') [990, 990].forEach((f, i) => note(f, i * 0.14, 0.1, 0.12));
@@ -131,7 +140,7 @@ const rayon = new THREE.Raycaster(), plan = new THREE.Mesh(new THREE.PlaneGeomet
 function vise(o, d) {                                                          // tout est calculé dans le repère de l'atelier
   rayon.ray.origin.copy(o); rayon.ray.direction.copy(d); const mw = palette.matrixWorld.clone(); palette.updateMatrix(); palette.matrixWorld.copy(palette.matrix); let h = rayon.intersectObject(palette, false)[0]; palette.matrixWorld.copy(mw);
   if (h) { const x = h.uv.x * L, y = (1 - h.uv.y) * H; return { sur: 'palette', d: h.distance, p: h.point, z: zones.findIndex(z => x >= z.x && x <= z.x + z.l && y >= z.y && y <= z.y + z.h) }; }
-  const en = enseigne.matrixWorld.clone(); enseigne.matrixWorld.copy(enseigne.matrix); h = rayon.intersectObject(enseigne, false)[0]; enseigne.matrixWorld.copy(en); if (h) return { sur: 'moto', d: h.distance, p: h.point }; const es = enseigneS.matrixWorld.clone(); enseigneS.matrixWorld.copy(enseigneS.matrix); h = rayon.intersectObject(enseigneS, false)[0]; enseigneS.matrixWorld.copy(es); if (h) return { sur: 'sport', d: h.distance, p: h.point };
+  const en = enseigne.matrixWorld.clone(); enseigne.matrixWorld.copy(enseigne.matrix); h = rayon.intersectObject(enseigne, false)[0]; enseigne.matrixWorld.copy(en); if (h) return { sur: 'moto', d: h.distance, p: h.point }; const es = enseigneS.matrixWorld.clone(); enseigneS.matrixWorld.copy(enseigneS.matrix); h = rayon.intersectObject(enseigneS, false)[0]; enseigneS.matrixWorld.copy(es); if (h) return { sur: 'sport', d: h.distance, p: h.point }; const ed = enseigneD.matrixWorld.clone(); enseigneD.matrixWorld.copy(enseigneD.matrix); h = rayon.intersectObject(enseigneD, false)[0]; enseigneD.matrixWorld.copy(ed); if (h) return { sur: 'douane', d: h.distance, p: h.point };
   h = rayon.intersectObject(plan, false)[0]; return h ? { sur: 'toile', d: h.distance, p: h.point, x: h.uv.x, y: 1 - h.uv.y } : null;
 }
 let trait = null, file = [], fileT = 0;
@@ -140,7 +149,7 @@ function vide() { if (!file.length || !trait) return; envoie({ type: 'op', op: {
 function agit(i, m, e, dt) {
   const b = m.but;
   if (m.neuf) {
-    m.neuf = false; if (b?.sur === 'moto') { vibre(i, 0.8, 80); envoie({ type: 'mission', on: true }); return; } if (b?.sur === 'sport') { vibre(i, 0.8, 80); envoie({ type: 'sport', on: true, sport: 'quilles' }); return; }
+    m.neuf = false; if (b?.sur === 'douane') { vibre(i, 0.8, 80); envoie({ type: 'douane', on: true }); return; } if (b?.sur === 'moto') { vibre(i, 0.8, 80); envoie({ type: 'mission', on: true }); return; } if (b?.sur === 'sport') { vibre(i, 0.8, 80); envoie({ type: 'sport', on: true, sport: 'quilles' }); return; }
     if (b?.sur === 'palette') { const z = zones[b.z]; if (z) { z.f(i); note(700, 0, 0.05, 0.08); vibre(i, 0.4, 25); } }
     else if (b?.sur === 'toile' && !e.enMain) {
       const { outil: t, couleur: c } = etat, e0 = O.TAILLES[etat.taille], gros = [0.16, 0.3, 0.52][etat.taille];
@@ -190,8 +199,8 @@ function lis(frame) {
     if (ray) { const r = local(ray.transform), o = new V(r[0], r[1], r[2]), d = new V(0, 0, -1).applyQuaternion(rot); m.but = vise(o, d); if (!m.but && Math.abs(o.z - CHEVALET.z) < 0.14) { const x = (o.x - CHEVALET.x) / CHEVALET.t + 0.5, y = 0.5 - (o.y - CHEVALET.y) / CHEVALET.t; if (x > 0 && x < 1 && y > 0 && y < 1) m.but = { sur: 'toile', d: 0.02, p: new V(o.x, o.y, CHEVALET.z), x, y }; }   // main collée au t-shirt : on dessine sous elle
       lasers[i].position.copy(o); lasers[i].quaternion.copy(rot); lasers[i].scale.z = m.but ? m.but.d : 0.4; }
     lasers[i].visible = !!ray && !(monde.e?.enMain?.main === i);
-    const b = s.gamepad?.buttons; if ((mission || sport) && s.gamepad) { const a = s.gamepad.axes, v = a[2] ?? 0; if (i === 0) manche = 0; if (Math.abs(v) > 0.2) manche = v; if (b?.[4]?.pressed) { m.quitte = (m.quitte || 0) + 1; if (m.quitte === 70) { envoie({ type: sport ? 'sport' : 'mission', on: false }); vibre(i, 1, 200); } } else m.quitte = 0; }
-    for (const [k, f] of [[4, () => { if (!mission && !sport) envoie({ type: 'annule' }); }], [5, () => { recentre = 1; }]]) { const n = i + '-' + k, on = !!b?.[k]?.pressed; if (on && !appuis[n]) f(); appuis[n] = on; }
+    const b = s.gamepad?.buttons; if ((mission || sport || douane) && s.gamepad) { const a = s.gamepad.axes, v = a[2] ?? 0; if (i === 0) manche = 0; if (Math.abs(v) > 0.2) manche = v; if (b?.[4]?.pressed) { m.quitte = (m.quitte || 0) + 1; if (m.quitte === 70) { envoie({ type: douane ? 'douane' : sport ? 'sport' : 'mission', on: false }); vibre(i, 1, 200); } } else m.quitte = 0; }
+    for (const [k, f] of [[4, () => { if (!mission && !sport && !douane) envoie({ type: 'annule' }); }], [5, () => { recentre = 1; }]]) { const n = i + '-' + k, on = !!b?.[k]?.pressed; if (on && !appuis[n]) f(); appuis[n] = on; }
   }
   return l;
 }
@@ -199,6 +208,7 @@ let avant = 0, envoiT = 0;
 rendu.setAnimationLoop((n, frame) => {
   const dt = Math.min(0.1, (n - avant) / 1000 || 0.016); avant = n; const l = frame && rendu.xr.isPresenting ? lis(frame) : null, e = monde.e;
   sonMoteur(route.v);
+  if (douane) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) tamponne(l, dt); else poste.maj(dt, douane); placeMot(poste.racine, 1.75, 1.6, -2, -0.6); majMot(n); rendu.render(poste.scene, cam); return; }
   if (sport) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) pratique(l, dt, n); else stade.maj(dt, sport); placeMot(stade.racine, 0, 1.9, -2.6, 0); majMot(n); rendu.render(stade.scene, cam); return; }
   if (mission) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) conduit(l, dt, n); else route.maj(dt, mission); placeMot(route.racine, 0, 2.05, -2.2, 0); majMot(n); rendu.render(route.scene, cam); return; } placeMot(R, 0.9, 1.5, -0.55, -0.8);
   if (l && e) {
@@ -206,6 +216,6 @@ rendu.setAnimationLoop((n, frame) => {
     bouts.forEach((b, i) => { const t = mains[i].but; b.visible = !!t && !e.enMain; if (t) { const k = t.sur === 'toile'; b.position.copy(t.p); b.quaternion.copy(k ? plan.quaternion : palette.quaternion); b.translateZ(0.004); const u = etat.outil; b.scale.setScalar(k ? Math.max(0.012, ['remplir', 'etampe', 'texte'].includes(u) ? 0.02 : O.TAILLES[etat.taille] * CHEVALET.t * (u === 'aero' ? 2.4 : 1)) : 0.018); b.material.color.set(k && u !== 'gomme' ? etat.couleur : '#ffffff'); } });
     envoiT += dt; if (envoiT > 0.03) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(l.tete), mains: l.mains.map(r), vue: { rayons: lasers.map(m => (m.visible ? r([...m.position.toArray(), ...m.quaternion.toArray(), m.scale.z]) : null)), palette: palVue && { etat: palVue.etat, survol: palVue.survol } } }); }
   } else [...lasers, ...bouts].forEach(m => { m.visible = false; });
-  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); majEnseigne(e, mains.find(m => m.but?.sur === 'moto' || m.but?.sur === 'sport')?.but.sur); } majMot(n); monde.maj(dt, l); rendu.render(monde.scene, cam);
+  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); majEnseigne(e, mains.find(m => ['moto', 'sport', 'douane'].includes(m.but?.sur))?.but.sur); } majMot(n); monde.maj(dt, l); rendu.render(monde.scene, cam);
 });
 addEventListener('resize', () => { if (!rendu.xr.isPresenting) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rendu.setSize(innerWidth, innerHeight); } });

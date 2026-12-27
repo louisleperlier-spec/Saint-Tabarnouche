@@ -73,6 +73,21 @@ La partie est gardée dans `etat.json` (commandes, dessin, jauge, cadeaux branch
 
 Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts` et affiché sur le grand mur, à droite de l'atelier, même d'un live à l'autre. La caméra y va après chaque envoi. Le collègue peut retirer un t-shirt du mur sans effacer l'image.
 
+## La douane : « Dans cette ville… »
+
+Dans le casque, vise la pancarte verte **LA DOUANE** (au-dessus de Saint-T Sports) et appuie. Ton ami peut aussi l'ouvrir depuis sa page.
+
+- **Le chat** écrit sa demande : « Dans cette ville, il pleut de la poutine ». Tout message de deux mots ou plus fonctionne. La personne arrive dans la file avec son nom.
+- **Toi**, tu tapes la carte sur le comptoir : main droite = **AUTORISÉ**, main gauche = **REFUSÉ**. Il faut un vrai coup vers le bas ; bouger doucement ne tamponne rien.
+- **Autorisé** : la barrière se lève, la personne entre et reste vivre dans la ville, et sa demande arrive pour vrai (pluie de poutine, maisons géantes, danse, gravité coupée…).
+- **Refusé** : catapulte, trappe ou grosse boule de neige. La personne peut réessayer après 45 secondes.
+- **OUI** ou **NON** dans le chat donne un avis. Si tu ne tamponnes pas en 25 secondes, l'avis du chat décide.
+- Quand personne n'attend, **le maire** propose ses propres lois.
+- 100 J'aime = heure de pointe, points ×2 pendant 30 secondes.
+- **Cadeaux** : 1 pièce = une maison à ton nom, 10 = pluie d'étoiles, 100 = party disco, 500 = feux d'artifice, 1000 = ta statue en or. Un cadeau ne fait jamais passer devant et ne change jamais la décision.
+- **Arrêter** : garde A ou X enfoncé une seconde, ou « Fermer » sur la page de ton ami. Les habitants et les compteurs restent pour la prochaine ouverture.
+- Ton ami voit toute la file en texte et peut enlever une demande avant qu'elle arrive au guichet. « Bloquer » enlève aussi la personne de la file.
+
 ## Saint-T Sports
 
 - **Partir** : dans le casque, vise l'enseigne bleue « SAINT-T SPORTS » et appuie sur la gâchette. Ou les boutons Quilles, Boxe et Baseball sur la page du collègue.

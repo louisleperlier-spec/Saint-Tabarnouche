@@ -15,6 +15,7 @@ import { WebSocketServer } from 'ws';
 import { Usine, lisCommande } from './usine.mjs';
 import { lisDecor, lisCamp } from './moto.mjs';
 import { lisSport } from './sports.mjs';
+import { lisDemande, lisAvis } from './douane.mjs';
 import { CompteurCadeaux, DejaVus, pseudo, cleUser, texteChat } from './tiktok.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -95,6 +96,7 @@ function recuChat(d) {
   const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d); if (bloques.has(u)) return;
   if (jeu.mission && !INSULTES.test(t)) { jeu.mission.nom(nom); const v = lisDecor(t); if (v) jeu.mission.vote(u, v); const camp = lisCamp(t); if (camp) jeu.mission.choisit(u, camp); }   // pendant la mission : une maison à son nom, et le vote du décor
   if (jeu.sport && !INSULTES.test(t)) { jeu.sport.nom(nom); const v = lisSport(t); if (v) jeu.sport.vote(u, v); }   // pendant les sports : une place dans les estrades, et le vote du prochain sport
+  if (jeu.douane && !INSULTES.test(t)) { const a = lisAvis(t), dem = a || lisCommande(t) || /^\s*\d/.test(t) ? null : lisDemande(t); if (a) jeu.douane.avis(u, a); if (dem && jeu.douane.entre({ nom, cle: u, ...dem, avatar: gardeAvatar(u, d) })) infos(); }   // à la douane : OUI, NON, ou une loi à faire tamponner
   const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); ajouteChat(d, u, nom, t, false); return; }
   const c = lisCommande(t); ajouteChat(d, u, nom, t, !!c); if (!c || INSULTES.test(t)) return;
   const h = Date.now(); if (h - (vuChat.get(u) || 0) < 20000) return; vuChat.set(u, h); if (vuChat.size > 3000) vuChat.clear();
@@ -106,6 +108,7 @@ function recuPartage(d) { const u = cleUser(d), h = Date.now(); if (bloques.has(
 // la mission : les personnes qui viennent d'écrire ou de donner ont déjà leur maison
 const nomsRecents = () => [...new Set([...mercis.map(m => m.nom), ...chat.filter(m => !m.gros).slice(-40).reverse().map(m => m.nom)])].slice(0, 40);
 function sport(m) { if (!m.on) return jeu.sport?.fini(); if (jeu.joue({ premier: String(m.sport || 'quilles'), seul: !!m.seul, noms: nomsRecents().slice(0, 24) })) note('🎳 Saint-T Sports : départ !'); }
+function douane(on) { if (!on) return jeu.douane?.fini(); if (jeu.ouvreDouane()) note('🛂 La douane : ouverte !'); }
 function mission(on) { if (!on) return jeu.finMission(); if (jeu.partEnMission(nomsRecents())) note('🏍️ Mission moto : départ !'); }
 // Photos de profil : téléchargées ici (seulement depuis TikTok) pour pouvoir les imprimer sur le t-shirt.
 const avatars = new Map(); let noAvatar = 0; const parUser = new Map();
@@ -143,7 +146,7 @@ async function brancheTikTok(force = false) {
   c.on(WebcastEvent.GIFT, si(d => { if (!dejaVus.neuf(d)) return; const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
   c.on(WebcastEvent.MEMBER, si(d => { if (!bloques.has(cleUser(d))) arrive = pseudo(d); }));
   c.on(WebcastEvent.SHARE, si(d => { if (dejaVus.neuf(d)) recuPartage(d); }));
-  c.on(WebcastEvent.LIKE, si(d => { const n = Math.min(50, Math.max(1, Number(d.likeCount ?? d.count) || 1)); jeu.mission?.bonus('like', '', n); jeu.sport?.like(n); }));
+  c.on(WebcastEvent.LIKE, si(d => { const n = Math.min(50, Math.max(1, Number(d.likeCount ?? d.count) || 1)); jeu.mission?.bonus('like', '', n); jeu.sport?.like(n); jeu.douane?.like(n); }));
   c.on(WebcastEvent.ROOM_USER, si(d => { spectateurs = Number(d.viewerCount ?? d.total ?? 0) || 0; }));
   c.on(WebcastEvent.STREAM_END, si(() => { accroche = false; etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
   c.on('disconnected', si(() => { if (accroche) { accroche = false; etatTikTok(false, 'Déconnecté de TikTok. Nouvel essai dans 10 s…'); plusTard(10000); } }));
@@ -158,7 +161,7 @@ async function brancheTikTok(force = false) {
 
 // ------------------------------------------------------------------ pages
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/monde-moto.js', '/monde-sport.js', '/nunito-900.woff2']);
+const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/monde-moto.js', '/monde-sport.js', '/monde-douane.js', '/nunito-900.woff2']);
 const PC = { '/ecran.html': 'index.html', '/ecran.js': 'ecran.js', '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
 const PAGES_MAC = { ...PC, '/': 'index.html', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_CASQUE = { '/': 'casque.html', '/casque.js': 'casque.js' };
@@ -210,6 +213,9 @@ function recu(c, m) {
     case 'suivante': jeu.suivante(); break;
     case 'mission': mission(!!m.on); infos(); return;
     case 'sport': sport(m); infos(); return;
+    case 'douane': douane(m.on); infos(); return;
+    case 'verdict': jeu.douane?.verdict(!!m.oui, 'collegue'); infos(); return;
+    case 'sortFile': jeu.douane?.enleve(Number(m.id)); infos(); return;
     case 'guide': jeu.mission?.dirige(m.x); return;
     case 'lance': if (c.role === 'casque' && Array.isArray(m.p) && Array.isArray(m.v) && m.p.length === 3 && m.v.length === 3) (jeu.sport || jeu.mission)?.lance(m.p.map(v => nb(v, 3)), m.v.map(v => nb(v, 25))); return;
     default: if (c.role === 'collegue') collegue(m); infos(); return;
@@ -231,13 +237,14 @@ function collegue(m) {
     case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
     case 'testSurprise': jeu.mission?.bonus('cadeau', 'Un spectateur', Math.max(1, Math.min(5000, Math.floor(Number(m.pieces)) || 200)), 'essai-' + Math.random()); break;   // la moto seulement : aucun point ajouté à l'usine
+    case 'testDouane': jeu.douane?.cadeau('Un spectateur', Math.max(1, Math.min(5000, Math.floor(Number(m.pieces)) || 1))); break;   // la douane seulement : aucune pièce ajoutée à l'usine
     case 'testSport': jeu.sport?.cadeau('Un spectateur', Math.max(1, Math.min(5000, Math.floor(Number(m.pieces)) || 1))); break;   // le sport seulement : aucune pièce ajoutée à l'usine
     case 'testPartage': recuPartage({ user: { uniqueId: 'test-' + Math.random(), nickname: String(m.nom || 'Un spectateur') } }); break;
     case 'chatCasque': chatVisible = !chatVisible; break;
     case 'dire': aLouis(m.texte); break;
     case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }
     case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris && !x.don) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d || {}) }); auxCollegues(chatMessage()); } break; }
-    case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); if (jeu.actuelle?.cle === x.cle) { jeu.actuelle = null; jeu.suivante(); } for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
+    case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); jeu.douane?.retire(x.cle); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); if (jeu.actuelle?.cle === x.cle) { jeu.actuelle = null; jeu.suivante(); } for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
     case 'debloque': for (const [k, b] of bloques) if (b.i === m.i) bloques.delete(k); auxCollegues(bloquesMessage()); break;
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
     case 'robot': jeu.robot2 = !!m.on; break;
@@ -252,7 +259,7 @@ function diffuse(o, sauf) { const s = JSON.stringify(o); for (const c of clients
 function diffuseRole(role, o) { const s = JSON.stringify(o); for (const c of clients) if (c.role === role) dit(c, s); }
 function infos() {
   const ips = adresses();
-  const s = JSON.stringify({ type: 'infos', chatVisible, tiktok, branches, spectateurs, casques, compte, noms: jeu.noms, robot: jeu.robot2, commandes: jeu.commandes.map(({ cle, ...c }) => c), casque: ips.map(i => `https://${i}:${PORT_CASQUE}`), pc: ips.map(i => `http://${i}:${PORT_PC}/?cle=${CLE}`), journal });
+  const s = JSON.stringify({ type: 'infos', chatVisible, tiktok, branches, spectateurs, casques, compte, noms: jeu.noms, robot: jeu.robot2, douane: jeu.douane?.liste() || null, commandes: jeu.commandes.map(({ cle, ...c }) => c), casque: ips.map(i => `https://${i}:${PORT_CASQUE}`), pc: ips.map(i => `http://${i}:${PORT_PC}/?cle=${CLE}`), journal });
   for (const c of clients) if (c.role === 'collegue') dit(c, s);
 }
 function sockets(serveur, local, avecCle) {

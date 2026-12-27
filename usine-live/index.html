@@ -49,6 +49,11 @@ body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #to
 #pip span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
 #annonce{position:absolute;left:30px;right:30px;top:1300px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #annonce.on{opacity:1;transform:none}#annonce h1{font-size:70px;line-height:1.02;color:#ffd23f}#annonce p{font-size:42px;margin-top:4px;line-height:1.12}
+/* la douane, « Dans cette ville… » */
+#ddem,#dtampon,#davis{display:none}body.douane #ddem,body.douane #davis{display:block}body.douane #mcarte,body.douane #mvote,body.douane #mcombo{display:none!important}
+#ddem{position:absolute;left:36px;top:150px;width:590px;padding:0 0 26px;overflow:hidden;transition:opacity .25s}#ddem h2{background:#ffd23f;color:#1b2347;font-size:38px;line-height:1;padding:16px 30px}#ddem.oui h2{background:#3ddc84}#ddem.non h2{background:#ff6b75}#ddem section{display:flex;align-items:center;gap:18px;padding:18px 30px 0;font-size:44px;line-height:1.05}#ddem section b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ddem img{width:84px;height:84px;border-radius:50%;object-fit:cover}#ddem p{padding:12px 30px 0;line-height:1.12;overflow-wrap:break-word}
+body.douane #dtampon.on{display:block;position:absolute;left:90px;right:90px;top:600px;text-align:center;font-size:158px;line-height:1;padding:34px 0;border:20px solid;border-radius:40px;background:#fffaf0f0;color:#1d8a4b;transform:rotate(-9deg);animation:tampon .28s cubic-bezier(.2,.9,.3,1.2)}body.douane #dtampon.non{color:#d42a35}@keyframes tampon{from{transform:rotate(-20deg) scale(2.6);opacity:0}}
+#davis{position:absolute;left:36px;right:36px;top:1232px}#davis h2{font-size:42px;text-align:center;margin-bottom:14px}#davis div{position:relative;height:108px;border-radius:54px;overflow:hidden;background:#d42a35;border:7px solid #fff6e3;display:flex;justify-content:space-between;align-items:center;padding:0 36px;font-size:54px;color:#fff}#davis i{position:absolute;left:0;top:0;bottom:0;background:#1d8a4b;transition:width .3s}#davis b{position:relative;z-index:1}
 /* mission en moto */
 #mission{display:none}body.moto #mission{display:block}body.moto #haut,body.moto #carte,body.moto #menu,body.moto #vote,body.moto #pip{display:none!important}
 #mcarte{position:absolute;left:36px;top:150px;width:590px;padding:28px 36px}#mtitre{font-size:50px;line-height:1;color:#d42a35}#mtemps{position:absolute;right:36px;top:26px;font-size:62px;line-height:1;font-variant-numeric:tabular-nums}#mtemps.vite{color:#d42a35}
@@ -76,13 +81,13 @@ body.moto #oeil{left:auto;right:36px;top:150px;width:330px;height:330px}
   <div id="menu"></div>
   <div id="peintures"></div>
   <div id="toasts"></div>
-  <div id="mission"><div id="mbord"></div><div id="mcarte" class="tissu"><div id="mtitre">Mission moto</div><div id="mtemps"></div><div class="mj"><i></i></div><div id="mligne"><span></span><span></span></div></div><div id="mcombo" class="o"></div>
-    <div id="mvote"><h2 class="o">Prochain décor ? Écris-le dans le chat</h2><div id="mchoix"></div></div><div id="msurp"><h2 class="o">Ton cadeau agit sur la moto</h2><section></section><p class="o">Écris BOOST ou PIÈGE avant de donner pour choisir</p></div><div id="mlikes"><span></span><div class="mj"><i></i></div></div></div>
+  <div id="mission"><div id="mbord"></div><div id="mcarte" class="tissu"><div id="mtitre">Mission moto</div><div id="mtemps"></div><div class="mj"><i></i></div><div id="mligne"><span></span><span></span></div></div><div id="mcombo" class="o"></div><div id="ddem" class="tissu"><h2></h2><section><img alt=""><b></b></section><p></p></div><div id="dtampon"></div>
+    <div id="mvote"><h2 class="o">Prochain décor ? Écris-le dans le chat</h2><div id="mchoix"></div></div><div id="msurp"><h2 class="o">Ton cadeau agit sur la moto</h2><section></section><p class="o">Écris BOOST ou PIÈGE avant de donner pour choisir</p></div><div id="davis"><h2 class="o">Écris OUI ou NON dans le chat</h2><div><b></b><b></b><i></i></div></div><div id="mlikes"><span></span><div class="mj"><i></i></div></div></div>
   <div id="compte" class="o"></div>
   <div id="annonce" class="o"><h1></h1><p></p></div>
   <div id="bande"><div></div></div>
 </div>
 <div id="son">Clique une fois pour le son</div>
-<script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="monde-moto.js"></script><script src="monde-sport.js"></script><script src="palette.js"></script><script src="ecran.js"></script>
+<script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="monde-moto.js"></script><script src="monde-sport.js"></script><script src="monde-douane.js"></script><script src="palette.js"></script><script src="ecran.js"></script>
 </body>
 </html>

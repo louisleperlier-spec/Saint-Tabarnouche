@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Usine, lisCommande } from './usine.mjs';
 import { lisDecor, Mission, effetsDe, lisCamp } from './moto.mjs';
+import { lisLoi, lisAvis, effetDe, lisDemande } from './douane.mjs';
 import { Sport, lisSport } from './sports.mjs';
 import { CompteurCadeaux, DejaVus } from './tiktok.mjs';
 import { nettoie } from './dessin-regles.mjs';
@@ -103,4 +104,14 @@ test('Saint-T Sports : les vrais gestes', () => {
   b.taille = 1.6; b.boxe.coup = { t: 0.05, c: 1 }; b.bouge([0.3, 1.6, 0, 0, 0, 0, 1], [null, null]); pas(b, 3); assert.equal(b.points, p + 3, 'esquive'); b.boxe.coup = { t: 0.05, c: 1 }; b.bouge(T, [null, null]); pas(b, 3); assert.equal(b.points, p + 1, 'touché');
   const q = new Sport({ premier: 'quilles' }); q.phase = 'jeu'; assert.ok(!q.lance([0, 0.6, 0], [0, 0, 2]), 'vers l’arrière'); assert.ok(q.lance([0.08, 0.6, -0.4], [0, 0, -4])); pas(q, 90); assert.ok(q.points >= 3 || q.quilles.some(k => k.bas));
   const k = new Sport({ premier: 'baseball', hasard: () => 0.5 }); k.phase = 'jeu'; pas(k, 32); let n = 0; for (let i = 0; i < 60 && !n; i++) { pas(k); const z = k.balle?.z ?? -9, a = z > -1.6 ? (z + 1.6) * 1.6 : 0; k.bouge(T, [null, m(0.75 - a * 0.7, 0.75, -0.15)]); n = k.points; } assert.ok(n > 0, 'le bâton touche la balle');
+});
+test('la douane : lois du chat, avis, tampons, cadeaux sans passe-droit', () => {
+  assert.equal(lisLoi('Dans cette ville, il pleut de la poutine !!'), 'il pleut de la poutine'); assert.equal(lisLoi('DANS CETTE VILLE les chats dansent'), 'les chats dansent'); assert.equal(lisLoi('Tout le monde a un castor'), 'tout le monde a un castor'); for (const x of ['allo la gang ça va', 'salut', 'dans cette ville', 'dans cette ville va sur www.x.com', 'dans cette ville appelle 514 555 1234', 'on dort']) assert.equal(lisLoi(x), null, x);
+  assert.deepEqual(lisDemande('je veux entrer'), { texte: 'je veux entrer', loi: 0 }); assert.equal(lisDemande('allo'), null); assert.equal(lisDemande('va sur www.x.com vite'), null);
+  assert.equal(lisAvis('OUI!!'), 'oui'); assert.equal(lisAvis('Refusé'), 'non'); assert.equal(lisAvis('nono le robot'), null); assert.deepEqual(effetDe('il pleut de la poutine'), { k: 'pluie', i: 12 }); assert.equal(effetDe('les chats dansent').k, 'danse');
+  const u = new Usine({ hasard: () => 0.5 }), T = [0, 1.6, 0, 0, 0, 0, 1], M = y => [0.05, y, -0.45, 0, 0, 0, 1, 0]; let b = [null, null]; const av = s => { for (let i = 0; i < s * 60 && u.douane; i++) { u.geant(T, b); u.pas(1 / 60); } }; av(0.1); assert.ok(u.ouvreDouane({ repos: 45 })); const d = u.douane; assert.ok(!u.joue()); assert.ok(!u.partEnMission());
+  assert.ok(d.entre({ nom: 'MIA', cle: 'm', texte: 'les chats dansent' })); assert.ok(!d.entre({ nom: 'MIA', cle: 'm', texte: 'encore moi ici' })); assert.ok(d.entre({ nom: 'LEO', cle: 'l', texte: 'il neige du café' })); u.cadeau('LEO', 1000, 'l'); assert.equal(d.file[0].nom, 'MIA', 'un cadeau ne fait pas passer devant'); assert.equal(d.reg.statue, 'LEO');
+  av(7.5); assert.equal(d.v.nom, 'MIA'); assert.equal(d.v.e, 'attend'); assert.ok(d.avis('x', 'non')); const coup = i => { for (const y of [1.4, 1.32, 1.24, 1.16, 1.08, 1.0]) { b = [null, null]; b[i] = M(y); u.geant(T, b); for (let k = 0; k < 2; k++) u.pas(1 / 60); } b = [null, null]; }; coup(1); assert.equal(d.v.e, 'oui'); assert.ok(d.reg.habitants.includes('MIA')); assert.equal(d.effet.k, 'danse');
+  av(6); assert.equal(d.v.nom, 'LEO'); coup(0); assert.equal(d.v.e, 'non'); assert.equal(d.reg.non, 1); assert.ok(!d.entre({ nom: 'MIA', cle: 'm', texte: 'encore moi ici' }), 'une pause entre deux demandes'); av(7.5); assert.ok(d.v.maire, 'le maire remplit les trous'); d.avis('a', 'non'); av(26); assert.equal(d.reg.non, 2, 'trop long : le chat décide');
+  d.fini(); av(7); assert.equal(u.douane, null); assert.ok(u.points > 1000); const w = new Usine(); w.restaure(JSON.parse(JSON.stringify(u.sauve()))); assert.equal(w.registre.non, 2, 'le registre reste après un redémarrage');
 });
