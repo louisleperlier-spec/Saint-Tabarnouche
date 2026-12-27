@@ -48,9 +48,10 @@ export class Douane {
     else { v.facon = ['catapulte', 'trappe', 'boule'][Math.floor(this.h() * 3)]; this.reg.non++; } this.evt('verdict', { oui: oui ? 1 : 0, nom: v.nom, texte: v.texte, facon: v.facon || '', par, main, o, n }); return true;
   }
   get comptoir() { return borne(this.taille * 0.62, 0.6, 1.02); }
+  // la vitesse se mesure sur un dixième de seconde : deux messages reçus d'un coup ne font pas un faux coup de tampon
   bouge(tete, mains) {
-    const dt = borne(this.t - (this.vus ?? -9), 0.012, 0.2); this.vus = this.t; if (this.phase === 'compte') this.taille = tete[1];
-    mains.forEach((m, i) => { const a = this.mains[i]; this.mains[i] = m && m.slice(0, 3); if (!m || !a || this.v?.e !== 'attend' || this.v.t < 0.4) return; const v = (m[1] - a[1]) / dt; if (v < -0.55 && m[1] < this.comptoir + 0.2 && a[1] >= this.comptoir + 0.08 && Math.abs(m[0]) < 0.36 && m[2] < -0.12 && m[2] > -0.85) this.verdict(i === 1, 'louis', i); });
+    if (this.phase === 'compte') this.taille = tete[1];
+    mains.forEach((m, i) => { if (!m) { this.mains[i] = null; return; } const T = this.mains[i] ||= []; T.push([this.t, m[1]]); while (T.length > 1 && this.t - T[1][0] >= 0.1) T.shift(); const a = T[0], dt = this.t - a[0]; if (dt < 0.05 || this.v?.e !== 'attend' || this.v.t < 0.4) return; const v = (m[1] - a[1]) / dt; if (v < -0.65 && m[1] < this.comptoir + 0.2 && a[1] >= this.comptoir + 0.08 && Math.abs(m[0]) < 0.36 && m[2] < -0.12 && m[2] > -0.85) this.verdict(i === 1, 'louis', i); });
   }
   fini() { if (this.phase === 'fin') { this.tFin = 0; return; } this.phase = 'fin'; this.tFin = 6; this.evt('fin', { oui: this.reg.oui, non: this.reg.non, n: this.serie }); }
   pas(dt, auto = false) {

@@ -181,7 +181,7 @@ export class Usine {
     this.t += dt; if (this.pause) return;
     if (this.mission) { const m = this.mission, avant = m.livres; if (!m.pas(dt, !this.j1La)) this.mission = null; if (m.livres > avant) this.gagne(10 * (m.livres - avant)); this.evts.push(...m.evts.splice(0)); }
     if (this.sport) { const s = this.sport, avant = s.total; if (!s.pas(dt, !this.j1La)) this.sport = null; if (s.total > avant) this.gagne(s.total - avant); this.evts.push(...s.evts.splice(0)); }
-    if (this.douane) { const d = this.douane, avant = d.total; if (!d.pas(dt, !this.j1La)) this.douane = null; if (d.total > avant) this.gagne(d.total - avant); this.evts.push(...d.evts.splice(0)); }
+    if (this.douane) { const d = this.douane; if (!d.pas(dt, !this.j1La)) this.douane = null; const plus = d.total - (d.verse ?? 0); d.verse = d.total; if (plus > 0) this.gagne(plus); this.evts.push(...d.evts.splice(0)); }
     if (this.actuelle && !this.enMain && !this.ailleurs) this.chrono = Math.max(0, this.chrono - dt);
     this.turbo = Math.max(0, this.turbo - dt);
     const v = (1 + (this.niveau >= 1 ? 0.35 : 0) + (this.turbo > 0 ? 1.6 : 0)) / this.r.dureeTapis;
