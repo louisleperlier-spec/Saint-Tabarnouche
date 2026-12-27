@@ -15,7 +15,7 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 - **Choisir** un outil, une couleur, une taille : vise la palette à gauche, gâchette.
 - **Attraper le t-shirt** : bouton de poignée. Amène-le sur le cercle jaune du tapis, à droite, puis lâche.
 - **Mains nues** : ferme le poing près du t-shirt pour l'attraper, ouvre la main pour le lâcher. Le gros bouton « C'est prêt ! » marche aussi.
-- **Pochoirs** : le bouton brun de la palette. Choisis une forme, vise le t-shirt, peins par-dessus, puis « Enlever le pochoir ».
+- **Pochoirs** : les deux boutons bruns de la palette, formes et nourriture (poutine, pizza, burger, hot-dog, beigne, cornet, frites, petit gâteau, café, banane, fraise, crêpes, sushi, pain d'épice). Choisis une forme, vise le t-shirt, peins par-dessus, puis « Enlever le pochoir ».
 - **Chat et spectateurs** : le panneau à droite du t-shirt montre les derniers messages, les dons et le nombre de spectateurs. Les messages grossiers n'y vont pas. Le collègue peut le cacher.
 - **A ou X** : annuler. **B ou Y** : se replacer devant le chevalet.
 
@@ -49,10 +49,10 @@ Toutes les pièces données pendant un t-shirt s'additionnent et l'embellissent 
 | Pièces | Niveau | Outils | Pochoirs | Emballage |
 | --- | --- | --- | --- | --- |
 | Gratuit | Dessin d'enfant | crayon de cire | aucun | carton simple |
-| 10 | Bande dessinée | feutre, pixels, remplissage, étampes, texte | 4 formes | rouge à pois |
-| 100 | Peinture | pinceau | 8 formes et le visage de la personne | carreaux |
-| 500 | Réaliste | aérographe, estompage | 12 formes et le visage | flocons |
-| 1000 | Chef-d'œuvre | feuille d'or | 12 formes et le visage | doré |
+| 10 | Bande dessinée | feutre, pixels, remplissage, étampes, texte | 4 formes, 5 aliments | rouge à pois |
+| 100 | Peinture | pinceau | 8 formes, 10 aliments et le visage de la personne | carreaux |
+| 500 | Réaliste | aérographe, estompage | tous, et le visage | flocons |
+| 1000 | Chef-d'œuvre | feuille d'or | tous, et le visage | doré |
 
 Le collègue peut changer le niveau à la main.
 

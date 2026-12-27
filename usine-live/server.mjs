@@ -179,7 +179,7 @@ const ent = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : a);
 function vueCasque(v) {
   const p = v.palette, t = p?.etat;
   return { type: 'vue', rayons: [0, 1].map(i => { const r = v.rayons?.[i]; return Array.isArray(r) && r.length === 8 ? r.map(x => nb(x)) : null; }),
-    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
+    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), onglet: ent(t.onglet, 0, 1), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
 }
 function recu(c, m) {
   if (m.type === 'retour') { if (c.role === 'ecran') { const { plan, vue, grand, casque, vr, pip, camera, camtexte, direct } = m, s = { type: 'retour', plan, vue, grand, casque, vr, pip, camera, camtexte, direct }; diffuseRole('apercu', s); auxCollegues(s); } return; }
@@ -215,7 +215,7 @@ function collegue(m) {
     case 'chatCasque': chatVisible = !chatVisible; break;
     case 'dire': aLouis(m.texte); break;
     case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }
-    case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris && !x.don) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d) }); auxCollegues(chatMessage()); } break; }
+    case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris && !x.don) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d || {}) }); auxCollegues(chatMessage()); } break; }
     case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); if (jeu.actuelle?.cle === x.cle) { jeu.actuelle = null; jeu.suivante(); } for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
     case 'debloque': for (const [k, b] of bloques) if (b.i === m.i) bloques.delete(k); auxCollegues(bloquesMessage()); break;
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
@@ -255,8 +255,8 @@ function sockets(serveur, local, avecCle) {
 
 // ------------------------------------------------------------------ la partie est gardée dans etat.json : un redémarrage reprend où on était (moins de 3 h)
 const F_ETAT = join(root, 'etat.json'); let dernierEtat = '';
-try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = e.branches !== false; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); noChat = Math.max(0, ...[...bloques.values()].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
-function garde() { const s = JSON.stringify({ jeu: jeu.sauve(), branches, compte, change: compte !== nomCompte(process.argv[2]), mercis, bloques: [...bloques] }); if (s === dernierEtat) return; dernierEtat = s; writeFileSync(F_ETAT + '.tmp', `{"quand":${Date.now()},${s.slice(1)}`); renameSync(F_ETAT + '.tmp', F_ETAT); }
+try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = e.branches !== false; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); chat.push(...(e.chat || [])); noChat = Math.max(0, ...[...bloques.values(), ...chat].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
+function garde() { const s = JSON.stringify({ jeu: jeu.sauve(), branches, compte, change: compte !== nomCompte(process.argv[2]), mercis, bloques: [...bloques], chat: chat.slice(-60).map(({ d, ...m }) => m) }); if (s === dernierEtat) return; dernierEtat = s; writeFileSync(F_ETAT + '.tmp', `{"quand":${Date.now()},${s.slice(1)}`); renameSync(F_ETAT + '.tmp', F_ETAT); }
 setInterval(() => { try { garde(); } catch (e) { console.error(e); } }, 3000); for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { try { garde(); } catch {} process.exit(0); });
 
 // ------------------------------------------------------------------ boucle du jeu : 60 pas/s, 20 images/s

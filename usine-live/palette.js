@@ -1,7 +1,7 @@
 /* La palette de dessin : le casque s'en sert pour choisir, l'écran du live la redessine dans « Dans mon casque ».
    s = { etat, pose, real, avatar, enMain, survol } ; A = ce que font les boutons. Rend la liste des boutons. */
 const PALETTE_L = 768, PALETTE_H = 1000;
-const PALETTE_ETAT = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0, pochoir: 0, avant: 'cire' };
+const PALETTE_ETAT = { outil: 'cire', couleur: '#111318', taille: 1, etampe: 0, pochoir: 0, onglet: 0, avant: 'cire' };
 function dessinePalette(g, { etat, pose, real, avatar, enMain, survol }, A) {
   const L = PALETTE_L, H = PALETTE_H, O = PEINTURE, niv = O.NIVEAUX[real];
   g.clearRect(0, 0, L, H); g.fillStyle = '#fff6e3'; g.beginPath(); g.roundRect(4, 4, L - 8, H - 8, 44); g.fill(); g.save(); g.setLineDash([16, 11]); g.lineWidth = 4; g.strokeStyle = 'rgba(212,42,53,.5)'; g.beginPath(); g.roundRect(13, 13, L - 26, H - 26, 36); g.stroke(); g.restore(); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -10,10 +10,11 @@ function dessinePalette(g, { etat, pose, real, avatar, enMain, survol }, A) {
   g.fillStyle = '#d42a35'; g.font = '900 36px Nunito, system-ui'; g.fillText(niv.nom, L / 2, 40);
   ['cire', 'trait', 'pixel', 'aqua', 'aero', 'doigt', 'or', 'remplir', 'etampe', 'texte', 'gomme'].forEach((o, i) => b(24 + (i % 4) * 183, 66 + Math.floor(i / 4) * 64, o === 'gomme' ? 354 : 171, 56, O.NOMS[o], { on: etat.outil === o, px: 26, non: !niv.outils.includes(o) }, () => { etat.outil = o; }));
   if (pose) b(24, 260, 720, 58, 'ENLEVER LE POCHOIR', { fond: '#d42a35', px: 34 }, () => { A.enleve(); });
-  else b(24, 260, 720, 58, real ? 'Pochoirs' : 'Pochoirs (dès 10 pièces)', { fond: '#8a5230', on: etat.outil === 'pochoir', px: 32, non: !real }, () => { if (etat.outil !== 'pochoir') etat.avant = etat.outil; etat.outil = 'pochoir'; });
+  else if (!real) b(24, 260, 720, 58, 'Pochoirs (dès 10 pièces)', { fond: '#8a5230', px: 32, non: true });
+  else ['Formes', 'Nourriture'].forEach((t, k) => b(24 + k * 366, 260, 354, 58, 'Pochoirs : ' + t.toLowerCase(), { fond: '#8a5230', on: etat.outil === 'pochoir' && etat.onglet === k, px: 28 }, () => { if (etat.outil !== 'pochoir') etat.avant = etat.outil; if (etat.onglet !== k || etat.outil !== 'pochoir') etat.pochoir = k * O.NB_FORMES; etat.onglet = k; etat.outil = 'pochoir'; }));
   if (etat.outil === 'pochoir') { const forme = (i, x, y, non, dessin) => { b(x, y, 94, 82, '', { fond: '#c99a5b', on: etat.pochoir === i, non }, () => { etat.pochoir = i; }); g.save(); g.globalAlpha = non ? 0.3 : 1; g.translate(x + 14, y + 8); g.scale(0.66, 0.66); g.fillStyle = '#1b2347'; dessin(); g.restore(); };
-    O.POCHOIRS.forEach((p, i) => forme(i, 24 + (i % 7) * 104, 332 + Math.floor(i / 7) * 92, i >= O.NB_POCHOIRS[real], () => g.fill(p.chemin, 'evenodd')));
-    forme('u', 24 + 5 * 104, 424, real < 2 || !avatar, () => { g.beginPath(); g.arc(50, 36, 24, 0, 7); g.fill(); g.beginPath(); g.ellipse(50, 92, 42, 28, 0, Math.PI, 0); g.fill(); }); }
+    O.POCHOIRS.forEach((p, i) => { const k = i - etat.onglet * O.NB_FORMES; if (k < 0 || (!etat.onglet && i >= O.NB_FORMES)) return; forme(i, 24 + (k % 7) * 104, 332 + Math.floor(k / 7) * 92, !O.pochoirPermis(i, real), () => g.fill(p.chemin, 'evenodd')); });
+    if (!etat.onglet) forme('u', 24 + 5 * 104, 424, real < 2 || !avatar, () => { g.beginPath(); g.arc(50, 36, 24, 0, 7); g.fill(); g.beginPath(); g.ellipse(50, 92, 42, 28, 0, Math.PI, 0); g.fill(); }); }
   else if (etat.outil === 'etampe') O.ETAMPES.forEach((s, i) => b(24 + (i % 8) * 91, 332 + Math.floor(i / 8) * 92, 82, 82, s, { on: etat.etampe === i, px: 52 }, () => { etat.etampe = i; }));
   else O.PALETTE.forEach((c, i) => b(24 + (i % 7) * 104, 332 + Math.floor(i / 7) * 92, 94, 82, '', { fond: c, on: etat.couleur === c }, () => { etat.couleur = c; }));
   ['Petit', 'Moyen', 'Gros'].forEach((s, i) => b(24 + i * 244, 530, 232, 66, s, { on: etat.taille === i }, () => { etat.taille = i; }));
