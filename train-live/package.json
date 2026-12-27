@@ -1,0 +1,13 @@
+{
+  "name": "train-en-tabarnouche",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs saint.tabarnouche",
+    "test": "node --test",
+    "build": "esbuild src/ecran.js --bundle --minify --format=iife --outfile=public/ecran.js"
+  },
+  "dependencies": { "tiktok-live-connector": "^2.6.0" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.170.0", "@fontsource/alfa-slab-one": "^5.0.0", "@fontsource/barlow-condensed": "^5.0.0" }
+}

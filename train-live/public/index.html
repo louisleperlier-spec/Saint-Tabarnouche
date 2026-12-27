@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le train en tabarnouche</title>
+<link rel="stylesheet" href="ecran.css">
+</head>
+<body>
+<main id="scene" aria-label="Le train en tabarnouche, jeu du live">
+  <canvas id="toile"></canvas><div id="bord"></div>
+  <section id="hud">
+    <div id="tete">
+      <h1><span>Le train en</span> tabarnouche</h1>
+      <div id="vote" hidden><p><b id="vote-t"></b><i id="vote-d"></i></p><div class="choix"><div class="v1"><em>1</em><span><b id="n1"></b><small id="q1"></small></span><u id="b1"></u></div><div class="v2"><span><b id="n2"></b><small id="q2"></small></span><em>2</em><u id="b2"></u></div></div></div>
+      <div id="alerte" hidden><p><b>Un raton vole les rails !</b><i id="raton-s"></i></p><div class="ouste"><span>Écris <strong>OUSTE</strong> dans le chat</span><b id="raton-n"></b><u id="raton-b"></u></div></div>
+      <div id="camps"><span class="bon">Sauveurs <b id="sauveurs">0</b></span><span id="annonce"></span><span class="mal">Saboteurs <b id="saboteurs">0</b></span></div>
+    </div>
+    <ol id="cartes"></ol>
+    <div id="tableau">
+      <div class="gauche"><div class="plaque" id="poseurs"><h2>Poseurs de rails</h2><ul id="top"></ul></div><div class="plaque" id="mots"><h2>Écris dans le chat</h2><p id="m-tchou">TCHOU TCHOU</p><p id="m-swing">SWING<span id="swing-s"></span></p></div><div class="plaque" id="but"><h2>Gros party</h2><p id="but-n"></p></div></div>
+      <div class="centre"><div id="chiffres" role="img"></div><p id="unite">mètres de rails</p><div id="jauge"><u></u></div><p id="tape">Tapote l'écran = des rails</p><div id="plus"></div></div>
+      <div class="droite"><p id="dist"></p><p id="vit"></p><p id="record"></p><div class="plaque" id="prochain"><h2>Prochain monde</h2><p id="p-nom"></p><small id="p-dans"></small><div class="barre"><u id="p-b"></u></div></div><div class="plaque" id="raton-dans"></div></div>
+    </div>
+    <div id="fil"></div>
+  </section>
+  <div id="gros"></div><div id="cris"></div>
+  <div id="roi" hidden><b></b><small></small></div><div id="bout" hidden>Fin des rails</div>
+  <section id="chute" hidden><h2>Dans l'banc de neige !</h2><p id="c-d"></p><p id="c-r"></p><ol id="c-top"></ol><p id="c-s"></p></section>
+  <div id="etat"></div>
+  <button id="son-btn" hidden>Clique pour le son</button>
+  <nav id="demo" hidden></nav>
+</main>
+<script src="ecran.js"></script>
+</body>
+</html>
