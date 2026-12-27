@@ -16,6 +16,7 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 - **Attraper le t-shirt** : bouton de poignée. Amène-le sur le cercle jaune du tapis, à droite, puis lâche.
 - **Mains nues** : ferme le poing près du t-shirt pour l'attraper, ouvre la main pour le lâcher. Le gros bouton « C'est prêt ! » marche aussi.
 - **Pochoirs** : le bouton brun de la palette. Choisis une forme, vise le t-shirt, peins par-dessus, puis « Enlever le pochoir ».
+- **Chat et spectateurs** : le panneau à droite du t-shirt montre les derniers messages, les dons et le nombre de spectateurs. Les messages grossiers n'y vont pas. Le collègue peut le cacher.
 - **A ou X** : annuler. **B ou Y** : se replacer devant le chevalet.
 
 ## Le collègue

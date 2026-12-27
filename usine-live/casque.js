@@ -9,7 +9,7 @@ const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine;
 let ws;
 function connecte() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/?role=casque`);
-  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'note') noteLouis(e.texte); else if (e.type !== 'ecran') monde.recoit(e); };
+  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'note') noteLouis(e.texte); else if (e.type === 'chat') dessineChat(e); else if (e.type !== 'ecran') monde.recoit(e); };
   ws.onclose = () => { if (!rendu.xr.isPresenting) msg('Le Mac ne répond pas. Vérifie que le jeu est lancé et que le casque est sur le même Wi-Fi.'); setTimeout(connecte, 1000); };
 }
 connecte();
@@ -40,7 +40,24 @@ function majPalette(e) {
 }
 // ---------------------------------------------------------------- messages du collègue : à droite du chevalet, visibles par Louis seulement
 const nc = document.createElement('canvas'); nc.width = 768; nc.height = 420; const ng = nc.getContext('2d'), ntex = new THREE.CanvasTexture(nc); ntex.colorSpace = THREE.SRGBColorSpace; ntex.generateMipmaps = false; ntex.minFilter = THREE.LinearFilter;
-const mot = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 420 / 768), new THREE.MeshBasicMaterial({ toneMapped: false, map: ntex, transparent: true, fog: false })); mot.position.set(0.88, 1.62, -0.6); mot.rotation.y = -0.72; mot.visible = false; R.add(mot);
+const mot = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 420 / 768), new THREE.MeshBasicMaterial({ toneMapped: false, map: ntex, transparent: true, fog: false })); mot.position.set(0.9, 1.5, -0.55); mot.rotation.y = -0.8; mot.renderOrder = 3; mot.visible = false; R.add(mot);
+// le chat du live et les spectateurs, au même endroit ; un message du collègue passe devant
+const cc = document.createElement('canvas'); cc.width = 704; cc.height = 880; const cg = cc.getContext('2d'), ctex = new THREE.CanvasTexture(cc); ctex.colorSpace = THREE.SRGBColorSpace; ctex.generateMipmaps = false; ctex.minFilter = THREE.LinearFilter;
+const panneau = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 880 / 704), new THREE.MeshBasicMaterial({ toneMapped: false, map: ctex, transparent: true, fog: false })); panneau.position.set(0.93, 1.52, -0.6); panneau.rotation.y = -0.8; panneau.visible = false; R.add(panneau);
+function dessineChat(e) {
+  panneau.visible = !!e.visible; if (!e.visible) return; const g = cg, W = 704, police = p => { g.font = `900 ${p}px Nunito, "Apple Color Emoji", "Noto Color Emoji", system-ui`; };
+  g.clearRect(0, 0, W, 880); g.fillStyle = '#fff6e3'; g.beginPath(); g.roundRect(4, 4, W - 8, 872, 40); g.fill(); g.fillStyle = e.ok ? '#d42a35' : '#6d7894'; g.beginPath(); g.roundRect(4, 4, W - 8, 100, [40, 40, 0, 0]); g.fill();
+  g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.textAlign = 'left'; police(42); g.fillText(e.ok ? 'EN DIRECT' : 'PAS EN DIRECT', 34, 56); g.textAlign = 'right'; if (e.ok) g.fillText(`${e.spectateurs} spectateur${e.spectateurs > 1 ? 's' : ''}`, W - 34, 56, 380); g.textAlign = 'left';
+  const coupe = t => { const l = ['']; for (const m of t.split(/\s+/)) { const q = l.at(-1) ? l.at(-1) + ' ' + m : m; if (g.measureText(q).width > 630 && l.at(-1)) l.push(m); else l[l.length - 1] = q; } if (l.length > 2) { l.length = 2; l[1] += '…'; } return l; };
+  let y = e.arrive && e.ok ? 812 : 862; if (e.arrive && e.ok) { g.fillStyle = '#56608a'; police(28); g.fillText(`${e.arrive} vient d’arriver`, 34, 842, 636); }
+  if (!e.liste.length) { g.fillStyle = '#56608a'; police(34); g.fillText('Les messages du chat arrivent ici.', 34, 160, 636); }
+  for (const m of [...e.liste].reverse()) {                                   // du plus récent, en bas, vers le haut
+    police(37); const l = coupe(m.don ? `${m.texte} · ${m.don} pièce${m.don > 1 ? 's' : ''}` : m.texte), h = 40 + l.length * 42 + 14; if (y - h < 112) break; y -= h;
+    if (m.don) { g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(18, y + 2, W - 36, h - 6, 16); g.fill(); }
+    g.fillStyle = m.don ? '#8a1f29' : '#1f5fd0'; police(30); g.fillText((m.don ? '🎁 ' : '') + m.nom, 34, y + 24, 636); g.fillStyle = '#1b2347'; police(37); l.forEach((t, i) => g.fillText(t, 34, y + 62 + i * 42, 640));
+  }
+  ctex.needsUpdate = true;
+}
 const motsRecus = []; let motFin = 0;
 function dessineMot(t) {
   ng.clearRect(0, 0, 768, 420); ng.fillStyle = '#ffd23f'; ng.beginPath(); ng.roundRect(4, 4, 760, 412, 40); ng.fill(); ng.fillStyle = '#1b2347'; ng.textAlign = 'center'; ng.textBaseline = 'middle'; let px = 78, l;

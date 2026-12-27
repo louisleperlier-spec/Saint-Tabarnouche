@@ -63,6 +63,10 @@ function etatTikTok(ok, message) { tiktok = { ok, message }; console.log('  ' + 
 const chat = [], mercis = [], bloques = new Map(); let noChat = 0, noMerci = 0, chatNeuf = [];
 const heure = () => new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
 const auxCollegues = o => diffuseRole('collegue', o);
+// le même chat dans le casque de Louis : les 9 derniers messages polis, les spectateurs, la dernière arrivée
+let chatVisible = true, arrive = '', casqueCle = '';
+const casqueMessage = () => JSON.stringify({ type: 'chat', visible: chatVisible, ok: tiktok.ok, spectateurs, arrive, liste: chat.filter(m => !m.gros).slice(-9).map(({ nom, texte, don }) => ({ nom, texte: texte.slice(0, 90), don })) });
+setInterval(() => { const s = casqueMessage(); if (s === casqueCle) return; casqueCle = s; for (const c of clients) if (c.role === 'casque') dit(c, s); }, 500);
 const lisible = ({ d, cle, ...m }) => m, chatMessage = () => ({ type: 'chat', tout: true, liste: chat.map(lisible) }), mercisMessage = () => ({ type: 'mercis', liste: mercis }), bloquesMessage = () => ({ type: 'bloques', liste: [...bloques.values()] });
 function ajouteChat(d, cle, nom, texte, idee, don = 0) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, don, gros: !don && INSULTES.test(texte), cle, d }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
 setInterval(() => { if (chatNeuf.length) { auxCollegues({ type: 'chat', liste: chatNeuf }); chatNeuf = []; } }, 250);
@@ -126,6 +130,7 @@ async function brancheTikTok(force = false) {
   const si = fn => d => { if (c === connexion) try { dernierSigne = Date.now(); silences = 0; if (!tiktok.ok) etatTikTok(true, `Connecté au live de @${compte}`); fn(d); } catch (e) { console.error(e); } };
   c.on(WebcastEvent.CHAT, si(recuChat));
   c.on(WebcastEvent.GIFT, si(d => { const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
+  c.on(WebcastEvent.MEMBER, si(d => { if (!bloques.has(cleUser(d))) arrive = pseudo(d); }));
   c.on(WebcastEvent.ROOM_USER, si(d => { spectateurs = Number(d.viewerCount ?? d.total ?? 0) || 0; }));
   c.on(WebcastEvent.STREAM_END, si(() => { accroche = false; etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
   c.on('disconnected', si(() => { if (accroche) { accroche = false; etatTikTok(false, 'Déconnecté de TikTok. Nouvel essai dans 10 s…'); plusTard(10000); } }));
@@ -207,6 +212,7 @@ function collegue(m) {
     case 'test': { const a = m.autre ? null : jeu.actuelle; recuCadeau(a ? a.nom : 'Un spectateur', a ? a.cle : 'test-autre', 'Essai', Math.max(1, Math.floor(Number(m.pieces)) || 1), 1); break; }   // même chemin qu'un vrai cadeau
     case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
+    case 'chatCasque': chatVisible = !chatVisible; break;
     case 'dire': aLouis(m.texte); break;
     case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }
     case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris && !x.don) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d) }); auxCollegues(chatMessage()); } break; }
@@ -225,7 +231,7 @@ function diffuse(o, sauf) { const s = JSON.stringify(o); for (const c of clients
 function diffuseRole(role, o) { const s = JSON.stringify(o); for (const c of clients) if (c.role === role) dit(c, s); }
 function infos() {
   const ips = adresses();
-  const s = JSON.stringify({ type: 'infos', tiktok, branches, spectateurs, casques, compte, noms: jeu.noms, robot: jeu.robot2, commandes: jeu.commandes.map(({ cle, ...c }) => c), casque: ips.map(i => `https://${i}:${PORT_CASQUE}`), pc: ips.map(i => `http://${i}:${PORT_PC}/?cle=${CLE}`), journal });
+  const s = JSON.stringify({ type: 'infos', chatVisible, tiktok, branches, spectateurs, casques, compte, noms: jeu.noms, robot: jeu.robot2, commandes: jeu.commandes.map(({ cle, ...c }) => c), casque: ips.map(i => `https://${i}:${PORT_CASQUE}`), pc: ips.map(i => `http://${i}:${PORT_PC}/?cle=${CLE}`), journal });
   for (const c of clients) if (c.role === 'collegue') dit(c, s);
 }
 function sockets(serveur, local, avecCle) {
@@ -238,7 +244,7 @@ function sockets(serveur, local, avecCle) {
     const c = { ws, local, role: avecCle ? (q.get('role') === 'apercu' ? 'apercu' : 'collegue') : q.get('role') || '' };
     if (!local && !avecCle) c.role = 'casque';
     clients.add(c);
-    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d)); dit(c, murMessage()); if (c.role === 'collegue') { dit(c, chatMessage()); dit(c, mercisMessage()); dit(c, bloquesMessage()); }
+    for (const d of jeu.dessins.values()) dit(c, dessinComplet(d)); dit(c, murMessage()); if (c.role === 'casque') dit(c, casqueMessage()); if (c.role === 'collegue') { dit(c, chatMessage()); dit(c, mercisMessage()); dit(c, bloquesMessage()); }
     const compte = d => { if (c.role === 'casque') casques += d; jeu.collegueBranche = [...clients].some(x => x.role === 'collegue'); infos(); if (c.role === 'ecran' || c.role === 'apercu') diffuseRole('ecran', { type: 'apercu', n: [...clients].filter(x => x.role === 'apercu').length }); };
     compte(1);
     ws.on('message', (b, image) => { if (image) { if (c.role === 'ecran') for (const a of clients) if (a.role === 'apercu' && a.ws.readyState === 1 && a.ws.bufferedAmount < 200000) a.ws.send(b, { binary: true }); return; } if (c.role === 'apercu') return; try { recu(c, JSON.parse(b)); } catch {} });
