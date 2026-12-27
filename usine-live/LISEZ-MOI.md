@@ -73,6 +73,17 @@ La partie est gardée dans `etat.json` (commandes, dessin, jauge, cadeaux branch
 
 Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts` et affiché sur le grand mur, à droite de l'atelier, même d'un live à l'autre. La caméra y va après chaque envoi. Le collègue peut retirer un t-shirt du mur sans effacer l'image.
 
+## Saint-T Sports
+
+- **Partir** : dans le casque, vise l'enseigne bleue « SAINT-T SPORTS » et appuie sur la gâchette. Ou les boutons Quilles, Boxe et Baseball sur la page du collègue.
+- **Avant de jouer** : fais de la place autour de toi, mets les dragonnes et garde la limite du Quest activée. Tu restes sur place.
+- **Quilles** : serre la gâchette, balance le bras vers les quilles et lâche. **Boxe** : frappe la tête ou le ventre, là où le raton ne se protège pas, et penche-toi quand « ESQUIVE ! » apparaît. **Baseball** : frappe la balle avec le bâton ; une balle en or vaut trois fois plus.
+- Une partie = trois sports de 75 secondes. Le chat vote pour le suivant en écrivant QUILLES, BOXE ou BASEBALL. Les records sont gardés. À la fin de chaque sport, les points s'ajoutent à l'usine.
+- **Arrêter tout de suite** : garde A ou X appuyé une seconde, ou « Arrêter » sur la page du collègue.
+- **Gratuit pour le chat** : écrire donne une place dans les estrades, un partage ajoute 5 secondes, 60 J'aime donnent le format géant.
+- **Cadeaux** : 1 pièce = place en or, 10 = format géant, 100 = points ×2, 500 = points ×3 et feux d'artifice, 1000 = points ×5 et feux d'artifice. Toutes les pièces remplissent le coffre : 50 pièces = 15 secondes de plus, jusqu'à 180 secondes par sport.
+- Sans casque branché, le bonhomme joue tout seul. Les réglages sont en haut de `sports.mjs`.
+
 ## Mission en moto
 
 - **Partir** : dans le casque, vise l'enseigne « MISSION MOTO » (au-dessus du chat, à droite) et appuie sur la gâchette. Ou le bouton « Départ ! » sur la page du collègue. Après 5 partages du live, l'enseigne devient jaune : le chat a débloqué la mission.

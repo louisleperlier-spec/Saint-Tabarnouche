@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Usine, lisCommande } from './usine.mjs';
 import { lisDecor, Mission, effetsDe, lisCamp } from './moto.mjs';
+import { Sport, lisSport } from './sports.mjs';
 import { CompteurCadeaux, DejaVus } from './tiktok.mjs';
 import { nettoie } from './dessin-regles.mjs';
 const avance = (u, s) => { const e = []; for (let i = 0; i < s * 30; i++) { u.pas(1 / 30); e.push(...u.image().evts); } return e; };
@@ -88,4 +89,18 @@ test('mission moto : les surprises à partir de 200 pièces', () => {
   let m = neuf(); m.bonus('cadeau', 'KIM', 199, 'k'); assert.equal(m.nitro, 0, 'pas de boost sous 200'); pas(m, 1); assert.equal(m.effet, null); m.bonus('cadeau', 'KIM', 1, 'k'); m.bonus('cadeau', 'LEO', 500, 'l'); pas(m, 1); assert.equal(m.effet.k, 'gel'); assert.ok(m.v > 5, 'la boîte arrive d’abord'); pas(m, 2); const r = m.reste; assert.ok(m.v < 0.2, 'gelé'); assert.equal(m.lance([0, 1.5, 0], [4, 1, -4]), null); pas(m, 1); assert.equal(m.reste, r, 'le chrono attend'); pas(m, 8); assert.ok(m.v > 12, 'le boost attendait son tour'); assert.ok(m.livres > 0, 'les colis partent seuls'); assert.equal(prend(m), 'surprise:gel effet:gel libre:gel surprise:boost effet:boost');
   m = neuf(); m.bonus('cadeau', 'KIM', 200, 'k'); pas(m, 2.9); for (let i = 0; i < 40; i++) m.secoue([[0, i % 2 * 0.15, 0], [0, i % 2 * 0.15, 0]]); pas(m, 0.1); assert.match(prend(m), /libre:gel/, 'secouer casse la glace');
   m = neuf(); m.reste = 0.5; m.bonus('cadeau', 'KIM', 300, 'k'); pas(m, 6); assert.equal(m.phase, 'route', 'la fin attend la surprise'); pas(m, 4); assert.equal(m.phase, 'arrivee');
+});
+
+test('Saint-T Sports : trois manches, votes, cadeaux, record', () => {
+  let g = 11; const h = () => (g = (g * 16807) % 2147483647) / 2147483647, u = new Usine({ hasard: h }); u.j1.vu = -99; assert.ok(u.joue({ noms: ['MIA'], reglages: { duree: 30, dureeMax: 60 } })); assert.ok(!u.partEnMission()); const s = u.sport, av = n => { for (let i = 0; i < n * 60 && u.sport; i++) { u.t += 5; u.pas(1 / 60); } };
+  av(6); assert.equal(s.phase, 'jeu'); assert.ok(s.vote('a', 'baseball')); assert.ok(!s.vote('a', 'quilles'), 'déjà fait'); assert.equal(lisSport('vas-y BASEBALL'), 'baseball'); assert.equal(lisSport('allo'), null);
+  const r = s.reste; u.cadeau('ZOÉ', 1); assert.ok(s.places.some(p => p.nom === 'ZOÉ' && p.vip)); assert.ok(!s.geant); u.cadeau('ZOÉ', 100); assert.ok(s.geant); assert.equal(s.multi, 2); assert.ok(s.reste > r, 'le coffre plein ajoute du temps');
+  av(56); assert.equal(s.sport, 'baseball', 'choix du chat'); assert.ok(s.records.quilles > 0); av(200); assert.equal(u.sport, null); assert.ok(s.records.boxe > 0 && s.records.baseball > 0); assert.equal(s.total, u.points - 101, 'les points vont à l’usine'); assert.ok(u.records.boxe);
+});
+test('Saint-T Sports : les vrais gestes', () => {
+  const m = (x, y, z) => [x, y, z, 0, 0, 0, 1, 0], pas = (s, n = 1) => { for (let i = 0; i < n; i++) s.pas(1 / 30); }, b = new Sport({ premier: 'boxe' }); b.phase = 'jeu'; b.boxe.garde = 'haut'; b.boxe.gardeT = b.boxe.coupT = 99; const T = [0, 1.6, 0, 0, 0, 0, 1];
+  for (let i = 0; i < 6; i++) { pas(b); b.bouge(T, [null, m(0.1, 1.12, -0.3 - i * 0.12)]); } assert.ok(b.points > 0, 'un crochet au ventre'); const p = b.points; pas(b, 12); for (let i = 0; i < 6; i++) { pas(b); b.bouge(T, [m(0, 1.6, -0.3 - i * 0.12), null]); } assert.equal(b.points, p, 'la garde bloque');
+  b.taille = 1.6; b.boxe.coup = { t: 0.05, c: 1 }; b.bouge([0.3, 1.6, 0, 0, 0, 0, 1], [null, null]); pas(b, 3); assert.equal(b.points, p + 3, 'esquive'); b.boxe.coup = { t: 0.05, c: 1 }; b.bouge(T, [null, null]); pas(b, 3); assert.equal(b.points, p + 1, 'touché');
+  const q = new Sport({ premier: 'quilles' }); q.phase = 'jeu'; assert.ok(!q.lance([0, 0.6, 0], [0, 0, 2]), 'vers l’arrière'); assert.ok(q.lance([0.08, 0.6, -0.4], [0, 0, -4])); pas(q, 90); assert.ok(q.points >= 3 || q.quilles.some(k => k.bas));
+  const k = new Sport({ premier: 'baseball', hasard: () => 0.5 }); k.phase = 'jeu'; pas(k, 32); let n = 0; for (let i = 0; i < 60 && !n; i++) { pas(k); const z = k.balle?.z ?? -9, a = z > -1.6 ? (z + 1.6) * 1.6 : 0; k.bouge(T, [null, m(0.75 - a * 0.7, 0.75, -0.15)]); n = k.points; } assert.ok(n > 0, 'le bâton touche la balle');
 });
