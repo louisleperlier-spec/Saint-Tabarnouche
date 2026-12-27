@@ -21,7 +21,7 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 ## Le collègue
 
 - **Chat du live** : tous les messages, à lire à voix haute. « T-shirt » en fait une commande, « À Louis » le montre dans le casque, « Bloquer » retire la personne du jeu (chat, commandes, notes). Pour la bloquer sur TikTok, il faut le faire dans TikTok, comme modérateur du live.
-- **Cadeaux à remercier** : chaque don apparaît, même quand les cadeaux sont débranchés du jeu. « Merci dit » le range.
+- **Cadeaux à remercier** : chaque don apparaît, même quand les cadeaux sont coupés. « Merci dit » le range, sinon il se range tout seul après 2 minutes.
 - **Parler à Louis** : un message jaune apparaît à droite du chevalet, avec un son. Il n'est pas montré dans le live.
 - **Commandes** : « Accepter » ou « Refuser ». Rien du chat n'apparaît à l'écran avant.
 - **Cartons** : 1, 2 ou 3 pour la taille, espace 3 fois pour le ruban, le papier cadeau (1 à 4, seulement si la personne a donné), les 3 lettres de l'étiquette, puis Entrée.
@@ -58,9 +58,9 @@ Tous les cadeaux remplissent aussi la jauge de l'usine (150, 500, 1200, 2500 et 
 
 ## Cadeaux TikTok
 
-Ils sont débranchés au départ. Le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Reste à la caméra et au micro, et attends environ 30 minutes avant de les brancher. Ça baisse le risque, sans l'enlever.
+Ils sont automatiques : chaque cadeau agit tout seul dès que le live est ouvert. Un bouton de la page du collègue les coupe. Le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Reste à la caméra et au micro, et montre le jeu après environ 30 minutes. Ça baisse le risque, sans l'enlever.
 
-Une fois branchés, l'écran montre le menu des cinq niveaux, combien de pièces manquent pour le prochain, et un merci pour chaque don. L'ordre des commandes ne change jamais.
+L'écran montre le menu des cinq niveaux, combien de pièces manquent pour le prochain, et un merci pour chaque don. L'ordre des commandes ne change jamais.
 
 ## Si le jeu redémarre
 

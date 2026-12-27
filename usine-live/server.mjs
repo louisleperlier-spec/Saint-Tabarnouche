@@ -52,7 +52,7 @@ function certificat() {
 }
 
 // ------------------------------------------------------------------ TikTok
-let tiktok = { ok: false, message: 'Pas encore connecté' }, connexion = null, essaiT = null, branches = false, spectateurs = 0;
+let tiktok = { ok: false, message: 'Pas encore connecté' }, connexion = null, essaiT = null, branches = true, spectateurs = 0;
 const journal = [];
 const compteur = new CompteurCadeaux();
 const vuChat = new Map();
@@ -69,8 +69,10 @@ setInterval(() => { if (chatNeuf.length) { auxCollegues({ type: 'chat', liste: c
 // une rafale de la même personne reste sur une seule ligne tant que le merci n'est pas dit
 function ajouteMerci(nom, cle, cadeau, pieces, fois) {
   let m = mercis.find(x => x.cle === cle && !x.fait); if (!m) { m = { i: ++noMerci, nom, cle, pieces: 0, cadeaux: {}, fait: false }; mercis.unshift(m); if (mercis.length > 80) mercis.pop(); }
-  m.h = heure(); m.pieces += pieces * fois; m.cadeaux[cadeau] = (m.cadeaux[cadeau] || 0) + fois; auxCollegues(mercisMessage());
+  m.h = heure(); m.t = Date.now(); m.pieces += pieces * fois; m.cadeaux[cadeau] = (m.cadeaux[cadeau] || 0) + fois; auxCollegues(mercisMessage());
 }
+// l'écran et le casque affichent déjà le merci : la ligne se range toute seule après 2 minutes
+setInterval(() => { let c = false; for (const m of mercis) if (!m.fait && Date.now() - (m.t || 0) > 120000) { m.fait = m.auto = true; c = true; } if (c) auxCollegues(mercisMessage()); }, 5000);
 const aLouis = texte => { const t = String(texte || '').trim().slice(0, 140); if (!t) return; const s = JSON.stringify({ type: 'note', texte: t }); for (const c of clients) if (c.role === 'casque') dit(c, s); };
 
 function recuCadeau(nom, cle, cadeau, pieces, fois) {
@@ -198,7 +200,7 @@ function collegue(m) {
     case 'ajoute': { const t = String(m.texte || '').trim().slice(0, 70); if (t) jeu.commande({ nom: pseudo({ nickname: m.nom || 'Saint-Tabarnouche' }), cle: '', type: 'idee', texte: t, accepte: true }); break; }
     case 'annuleCommande': jeu.actuelle = null; jeu.suivante(); break;
     case 'cadeaux': branches = !!m.on; note(branches ? '🟢 Cadeaux branchés au jeu' : '⏸ Cadeaux débranchés du jeu'); break;
-    case 'test': { const a = m.autre ? null : jeu.actuelle; jeu.cadeau(a ? a.nom : 'Un spectateur', Number(m.pieces) || 1, a ? a.cle : 'test-autre'); ajouteMerci(a ? a.nom : 'Un spectateur', a?.cle || 'test-autre', 'Essai', Number(m.pieces) || 1, 1); break; }          // comme si la personne en cours donnait
+    case 'test': { const a = m.autre ? null : jeu.actuelle; recuCadeau(a ? a.nom : 'Un spectateur', a ? a.cle : 'test-autre', 'Essai', Math.max(1, Math.floor(Number(m.pieces)) || 1), 1); break; }   // même chemin qu'un vrai cadeau
     case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
     case 'dire': aLouis(m.texte); break;
@@ -243,7 +245,7 @@ function sockets(serveur, local, avecCle) {
 
 // ------------------------------------------------------------------ la partie est gardée dans etat.json : un redémarrage reprend où on était (moins de 3 h)
 const F_ETAT = join(root, 'etat.json'); let dernierEtat = '';
-try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = !!e.branches; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); noChat = Math.max(0, ...[...bloques.values()].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
+try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = e.branches !== false; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); noChat = Math.max(0, ...[...bloques.values()].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
 function garde() { const s = JSON.stringify({ jeu: jeu.sauve(), branches, compte, change: compte !== nomCompte(process.argv[2]), mercis, bloques: [...bloques] }); if (s === dernierEtat) return; dernierEtat = s; writeFileSync(F_ETAT + '.tmp', `{"quand":${Date.now()},${s.slice(1)}`); renameSync(F_ETAT + '.tmp', F_ETAT); }
 setInterval(() => { try { garde(); } catch (e) { console.error(e); } }, 3000); for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { try { garde(); } catch {} process.exit(0); });
 
