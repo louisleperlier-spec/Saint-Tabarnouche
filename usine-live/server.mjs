@@ -13,7 +13,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Usine, lisCommande } from './usine.mjs';
-import { CompteurCadeaux, pseudo, cleUser, texteChat } from './tiktok.mjs';
+import { CompteurCadeaux, DejaVus, pseudo, cleUser, texteChat } from './tiktok.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT || 4200), PORT_CASQUE = PORT + 1, PORT_PC = PORT + 2;
@@ -111,7 +111,7 @@ function gardeAvatar(u, d) {
   if (avatars.size > 200) avatars.delete(avatars.keys().next().value); return chemin;
 }
 // Un nouveau live ouvre un nouveau salon : si TikTok ne dit plus rien (même pas le nombre de spectateurs), on se rebranche, de moins en moins souvent.
-let dernierSigne = 0, silences = 0, accroche = false;
+let dernierSigne = 0, silences = 0, accroche = false, branche = 0, dejaVus = new DejaVus();
 setInterval(() => { if (sansTikTok || !accroche || Date.now() - dernierSigne < Math.min(60000 * 2 ** silences, 300000)) return; silences++; etatTikTok(false, 'Aucun signe du live. Je me rebranche…'); brancheTikTok(); }, 5000);
 async function brancheTikTok(force = false) {
   accroche = false;
@@ -128,8 +128,8 @@ async function brancheTikTok(force = false) {
   const c = connexion = new TikTokLiveConnection(compte, options);
   const plusTard = (ms) => { clearTimeout(essaiT); essaiT = setTimeout(() => brancheTikTok(), ms); };
   const si = fn => d => { if (c === connexion) try { dernierSigne = Date.now(); silences = 0; if (!tiktok.ok) etatTikTok(true, `Connecté au live de @${compte}`); fn(d); } catch (e) { console.error(e); } };
-  c.on(WebcastEvent.CHAT, si(recuChat));
-  c.on(WebcastEvent.GIFT, si(d => { const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
+  c.on(WebcastEvent.CHAT, si(d => { if (dejaVus.neuf(d) && !(Date.now() - branche < 8000 && chat.some(m => m.cle === cleUser(d) && m.texte === texteChat(d).slice(0, 200)))) recuChat(d); }));
+  c.on(WebcastEvent.GIFT, si(d => { if (!dejaVus.neuf(d)) return; const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
   c.on(WebcastEvent.MEMBER, si(d => { if (!bloques.has(cleUser(d))) arrive = pseudo(d); }));
   c.on(WebcastEvent.ROOM_USER, si(d => { spectateurs = Number(d.viewerCount ?? d.total ?? 0) || 0; }));
   c.on(WebcastEvent.STREAM_END, si(() => { accroche = false; etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
@@ -138,7 +138,8 @@ async function brancheTikTok(force = false) {
   // TikTok garde l'ancien salon après un live : on demande d'abord si le live est ouvert. « Reconnecter TikTok » saute cette question.
   if (!force && await c.fetchIsLive().catch(() => true) === false) { if (c === connexion) { etatTikTok(false, `@${compte} n'est pas encore en direct. Je réessaie toutes les 20 secondes.`); plusTard(20000); } return; }
   if (c !== connexion) return;
-  try { await c.connect(); if (c === connexion) { accroche = true; dernierSigne = Date.now(); etatTikTok(false, `Branché à @${compte}, j'attends un signe du live…`); } }
+  branche = Date.now();
+  try { await c.connect(); if (c === connexion) { accroche = true; branche = dernierSigne = Date.now(); etatTikTok(false, `Branché à @${compte}, j'attends un signe du live…`); } }
   catch (e) { if (c === connexion) { etatTikTok(false, `En attente du live de @${compte}… (${String(e?.message || e).slice(0, 110)})`); plusTard(20000); } }
 }
 
@@ -255,8 +256,8 @@ function sockets(serveur, local, avecCle) {
 
 // ------------------------------------------------------------------ la partie est gardée dans etat.json : un redémarrage reprend où on était (moins de 3 h)
 const F_ETAT = join(root, 'etat.json'); let dernierEtat = '';
-try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = e.branches !== false; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); chat.push(...(e.chat || [])); noChat = Math.max(0, ...[...bloques.values(), ...chat].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
-function garde() { const s = JSON.stringify({ jeu: jeu.sauve(), branches, compte, change: compte !== nomCompte(process.argv[2]), mercis, bloques: [...bloques], chat: chat.slice(-60).map(({ d, ...m }) => m) }); if (s === dernierEtat) return; dernierEtat = s; writeFileSync(F_ETAT + '.tmp', `{"quand":${Date.now()},${s.slice(1)}`); renameSync(F_ETAT + '.tmp', F_ETAT); }
+try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = e.branches !== false; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); chat.push(...(e.chat || []).filter((m, i, l) => m.don || l.findIndex(x => x.cle === m.cle && x.texte === m.texte) === i)); dejaVus = new DejaVus(e.vus); noChat = Math.max(0, ...[...bloques.values(), ...chat].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
+function garde() { const s = JSON.stringify({ jeu: jeu.sauve(), branches, compte, change: compte !== nomCompte(process.argv[2]), mercis, bloques: [...bloques], chat: chat.slice(-60).map(({ d, ...m }) => m), vus: dejaVus.liste() }); if (s === dernierEtat) return; dernierEtat = s; writeFileSync(F_ETAT + '.tmp', `{"quand":${Date.now()},${s.slice(1)}`); renameSync(F_ETAT + '.tmp', F_ETAT); }
 setInterval(() => { try { garde(); } catch (e) { console.error(e); } }, 3000); for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { try { garde(); } catch {} process.exit(0); });
 
 // ------------------------------------------------------------------ boucle du jeu : 60 pas/s, 20 images/s

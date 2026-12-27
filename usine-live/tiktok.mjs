@@ -13,6 +13,19 @@ export function pseudo(data = {}) {
 export const cleUser = (data = {}) => { const u = data.user || data.sender || data; return String(premier(u.uniqueId, u.displayId, u.unique_id, u.userId, u.id, u.nickname, '?')); };
 export const texteChat = d => String(premier(d.comment, d.content, d.text, ''));
 
+// À chaque connexion, TikTok renvoie les derniers messages : on retient les numéros déjà vus. Un message sans numéro passe toujours.
+export class DejaVus {
+  constructor(liste = []) { this.vus = new Set(liste); }
+  neuf(d) {
+    const id = String(premier(d.common?.msgId, d.msgId, d.baseMessage?.msgId) ?? ''); if (!id || id === '0') return true;
+    const cle = `${id}|${premier(d.repeatCount, d.comboCount) ?? ''}|${Number(premier(d.repeatEnd, 0))}`;   // une rafale de cadeaux pourrait garder le même numéro
+    if (this.vus.has(cle)) return false;
+    this.vus.add(cle); if (this.vus.size > 1000) this.vus.delete(this.vus.values().next().value);
+    return true;
+  }
+  liste() { return [...this.vus].slice(-300); }
+}
+
 // TikTok répète un cadeau « en rafale » avec un compteur qui monte : on ne compte que ce qui est nouveau.
 export class CompteurCadeaux {
   constructor() { this.vus = new Map(); }

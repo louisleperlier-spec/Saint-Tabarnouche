@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Usine, lisCommande } from './usine.mjs';
-import { CompteurCadeaux } from './tiktok.mjs';
+import { CompteurCadeaux, DejaVus } from './tiktok.mjs';
 import { nettoie } from './dessin-regles.mjs';
 const avance = (u, s) => { const e = []; for (let i = 0; i < s * 30; i++) { u.pas(1 / 30); e.push(...u.image().evts); } return e; };
 
@@ -65,4 +65,10 @@ test('la magie : sans commande, le cadeau embellit le t-shirt en cours ; avec un
 test('un redémarrage reprend la partie où elle était', () => {
   const u = new Usine(); u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); u.commande({ nom: 'B', cle: 'b', type: 'idee', texte: 'y', accepte: true }); u.op({ t: 'cire', p: [0.5, 0.5] }); u.pose(); u.cadeau('B', 200, 'b'); u.note('q', 9); avance(u, 2);
   const v = new Usine(); assert.ok(v.restaure(JSON.parse(JSON.stringify(u.sauve())))); assert.equal(v.points, u.points); assert.equal(v.actuelle.nom, 'B'); assert.equal(v.dessin.fini, 2); assert.equal(v.dessin.id, u.dessin.id); assert.ok(v.id > v.dessin.id); avance(v, 30); assert.equal(v.livres, 1); assert.equal(v.restaure({ dessins: [], dessin: 1 }), false);
+});
+
+test('un message renvoyé par TikTok après une reconnexion ne compte qu’une fois', () => {
+  const v = new DejaVus(), m = (id, n, fin) => ({ common: { msgId: id }, repeatCount: n, repeatEnd: fin });
+  assert.ok(v.neuf(m('1'))); assert.ok(!v.neuf(m('1'))); assert.ok(v.neuf(m('2', 1, 0))); assert.ok(v.neuf(m('2', 5, 1)), 'rafale'); assert.ok(!v.neuf(m('2', 5, 1)));
+  const apres = new DejaVus(JSON.parse(JSON.stringify(v.liste()))); assert.ok(!apres.neuf(m('1')), 'gardé au redémarrage'); assert.ok(apres.neuf(m('3'))); assert.ok(apres.neuf({}) && apres.neuf({}), 'sans numéro');
 });
