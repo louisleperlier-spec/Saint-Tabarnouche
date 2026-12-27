@@ -32,7 +32,7 @@ test('plusieurs t-shirts font la file sans se dépasser', () => { const u = new 
 test('réalisme : gratuit = crayon de cire, les pièces de la personne débloquent ses outils', () => {
   const u = new Usine(), cire = { t: 'cire', p: [0.5, 0.5] }, aero = { t: 'aero', p: [0.5, 0.5] };
   u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); assert.ok(u.op(cire)); assert.equal(u.op(aero), null);
-  u.cadeau('B', 5000, 'b'); assert.equal(u.op(aero), null, 'le don d’un autre ne compte pas'); u.cadeau('A', 499, 'a'); assert.equal(u.real, 2); u.cadeau('A', 1, 'a'); assert.equal(u.real, 3); assert.ok(u.op(aero));
+  u.cadeau('A', 499, 'a'); assert.equal(u.real, 2); assert.equal(u.op(aero), null); u.cadeau('C', 1, 'c'); assert.equal(u.real, 3, 'les pièces de tout le monde s’additionnent'); assert.ok(u.op(aero)); u.cadeau('B', 1000, 'b');
   u.commande({ nom: 'B', cle: 'b', type: 'idee', texte: 'y', accepte: true }); assert.equal(u.commandes[0].real, 4, 'don reçu avant la commande'); u.pose(); assert.equal(u.actuelle.nom, 'B');
   u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'z' }); assert.equal(u.commandes[0].real, 0, 'un nouveau t-shirt repart gratuit');
 });
@@ -49,11 +49,20 @@ test('emballage cadeau : une étape de plus pour ceux qui donnent, aucune pour l
   for (const [pieces, reste] of [[0, null], [100, 2]]) { const u = new Usine(); u.robot2 = false; u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); if (pieces) u.cadeau('A', pieces, 'a'); u.pose(); avance(u, 20); const p = u.poste; u.touche(String('SML'.indexOf(p.taille) + 1)); for (let i = 0; i < 3; i++) u.touche('espace'); assert.equal(p.etape, pieces ? 1.5 : 2); if (pieces) { assert.equal(u.touche('3'), false, 'papier pas débloqué'); assert.ok(u.touche(String(reste))); } for (const l of p.code) u.touche(l); u.touche('entree'); assert.equal(u.livres, 1); }
   const r = new Usine(); r.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); r.cadeau('A', 1000, 'a'); r.pose(); avance(r, 30); assert.equal(r.livres, 1, 'le robot sait emballer');
 });
-test('cadeaux : commande écrite à la main reconnue par le nom, photo déjà posée améliorée', () => {
+test('cadeaux : commande écrite à la main reconnue par le nom', () => {
   const u = new Usine(); u.commande({ nom: 'DY28', cle: '', type: 'idee', texte: 'x', accepte: true }); u.cadeau('dy28', 6, 'compte'); u.cadeau('dy28', 4, 'compte'); assert.equal(u.real, 1); assert.equal(u.actuelle.pieces, 10);
-  assert.equal(u.op({ t: 'photo', u: '/avatar/a1', x: 0.5, y: 0.5, e: 0.3 }).f, 1); u.cadeau('dy28', 490, 'compte'); assert.equal(u.dessin.ops[0].f, 3); assert.ok(u.redessine);
+  assert.deepEqual(u.dessin.mains, ['dy28']); assert.equal(u.dessin.fini, 1); assert.equal(u.op({ t: 'photo', u: '/avatar/a1', x: 0.5, y: 0.5, e: 0.3 }), null, 'outil photo enlevé');
 });
 test('cadeaux TikTok : rafale, gros cadeau, et combo sans doublon', () => {
   const c = new CompteurCadeaux(), g = (n, fin, id = 'g1') => ({ user: { uniqueId: 'u', nickname: 'U' }, giftDetails: { giftName: 'Rose', diamondCount: 1, giftType: 1 }, giftId: 5655, repeatCount: n, repeatEnd: fin, groupId: id }); let t = 0; for (const [n, f] of [[1, 0], [4, 0], [10, 0], [10, 1]]) t += c.lire(g(n, f)).nouveaux; assert.equal(t, 10); t = 0; for (const [n, f] of [[1, 0], [2, 1]]) t += c.lire(g(n, f, 'g2')).nouveaux; assert.equal(t, 2);
   const gros = c.lire({ user: { uniqueId: 'u' }, giftDetails: { giftName: 'Galaxy', diamondCount: 1000, giftType: 2 }, giftId: 1, repeatCount: 1, repeatEnd: 1 }); assert.equal(gros.nouveaux * gros.pieces, 1000);
+});
+test('la magie : sans commande, le cadeau embellit le t-shirt en cours ; avec une commande en attente, il va au sien', () => {
+  const u = new Usine(); u.cadeau('X', 1, 'x'); assert.deepEqual([u.dessin.fini, u.dessin.mains], [0, ['X']]); u.cadeau('Y', 99, 'y'); assert.equal(u.dessin.fini, 2); assert.deepEqual(u.dessin.mains, ['X', 'Y']);
+  u.commande({ nom: 'Z', cle: 'z', type: 'idee', texte: 'z', accepte: true }); assert.equal(u.actuelle.nom, 'Z'); assert.equal(u.real, 2, 'la magie déjà là compte pour les outils');
+  u.commande({ nom: 'W', cle: 'w', type: 'idee', texte: 'w', accepte: true }); u.cadeau('W', 500, 'w'); assert.equal(u.dessin.fini, 2); u.pose(); assert.equal(u.actuelle.nom, 'W'); assert.deepEqual([u.dessin.fini, u.dessin.pieces, u.dessin.mains], [3, 500, ['W']]);
+});
+test('un redémarrage reprend la partie où elle était', () => {
+  const u = new Usine(); u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true }); u.commande({ nom: 'B', cle: 'b', type: 'idee', texte: 'y', accepte: true }); u.op({ t: 'cire', p: [0.5, 0.5] }); u.pose(); u.cadeau('B', 200, 'b'); u.note('q', 9); avance(u, 2);
+  const v = new Usine(); assert.ok(v.restaure(JSON.parse(JSON.stringify(u.sauve())))); assert.equal(v.points, u.points); assert.equal(v.actuelle.nom, 'B'); assert.equal(v.dessin.fini, 2); assert.equal(v.dessin.id, u.dessin.id); assert.ok(v.id > v.dessin.id); avance(v, 30); assert.equal(v.livres, 1); assert.equal(v.restaure({ dessins: [], dessin: 1 }), false);
 });

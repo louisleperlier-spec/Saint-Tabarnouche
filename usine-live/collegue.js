@@ -6,10 +6,16 @@ function connecte() {
   ws = new WebSocket(`ws://${location.host}/${location.search ? location.search + '&' : '?'}role=collegue`);
   ws.onclose = e => { $('tk').textContent = e.code === 4001 ? 'Adresse incomplète : recopie-la au complet, avec la clé.' : 'Le jeu est arrêté : relance DEMARRER-MAC.command'; $('tk').className = 'non'; setTimeout(connecte, 1500); };
   ws.onmessage = m => { const e = JSON.parse(m.data);
-    if (e.type === 'infos') infos(e); else if (e.type === 'mur') mur(e); else if (e.type === 'chat') chat(e); else if (e.type === 'mercis') mercis(e.liste); else if (e.type === 'bloques') bloques(e.liste); else if (e.type === 'dessin') { if (e.id >= dessin) { dessin = e.id; peint.tout(e.ops, e.couleur); } } else if (e.type === 'op') { if (e.id === dessin) peint.ajoute(e.op); } else if (e.type === 'etat') { E = e; if (e.evts.some(v => v.k === 'rate')) { $('poste').className = ''; void $('poste').offsetWidth; $('poste').className = 'rate'; } poste(e); outils(); } };
+    if (e.type === 'infos') infos(e); else if (e.type === 'mur') mur(e); else if (e.type === 'chat') chat(e); else if (e.type === 'mercis') mercis(e.liste); else if (e.type === 'bloques') bloques(e.liste); else if (e.type === 'dessin') { if (e.id >= dessin) { dessin = e.id; peint.tout(e.ops, e.couleur); peint.finition(e.fini, e.mains); } } else if (e.type === 'fini') { if (e.id === dessin) peint.finition(e.fini, e.mains); } else if (e.type === 'retour') retour(e); else if (e.type === 'op') { if (e.id === dessin) peint.ajoute(e.op); } else if (e.type === 'etat') { E = e; if (e.evts.some(v => v.k === 'rate')) { $('poste').className = ''; void $('poste').offsetWidth; $('poste').className = 'rate'; } poste(e); outils(); } };
 }
 connecte();
 document.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => envoie(JSON.parse(b.dataset.m)); }); document.querySelectorAll('[data-e]').forEach(b => { b.onclick = () => envoie({ type: 'ecran', action: b.dataset.e }); });
+
+// ---------------------------------------------------------------- l'écran du live en petit
+let retourT = 0; const cle = new URLSearchParams(location.search).get('cle'); $('direct').src = '/ecran.html?apercu&muet' + (cle ? '&cle=' + encodeURIComponent(cle) : '');
+function retour(e) { retourT = Date.now(); $('etatcam').textContent = e.camera !== 'image' ? 'Caméra éteinte' : e.direct ? 'Caméra allumée' : e.camtexte; $('etatcam').className = e.direct ? 'oui' : e.camera === 'image' ? 'non' : ''; }
+setInterval(() => { if (Date.now() - retourT > 4000) { $('etatcam').textContent = 'La fenêtre de l’écran du live est fermée ou cachée derrière une autre.'; $('etatcam').className = 'non'; } }, 2000);
+new ResizeObserver(() => { const c = $('cadre'); $('direct').style.transform = `scale(${c.clientWidth / 540})`; }).observe($('cadre'));
 
 // ---------------------------------------------------------------- chat à lire, cadeaux à remercier, messages à Louis
 const dire = t => { envoie({ type: 'dire', texte: t }); $('recu').textContent = I?.casques ? 'Affiché dans le casque : ' + t : 'Le casque n’est pas branché : Louis n’a pas reçu le message.'; $('recu').className = I?.casques ? 'oui' : 'non'; };
@@ -59,10 +65,11 @@ function commandes() {
 }
 function infos(e) {
   I = e; if (!document.activeElement?.matches('select')) commandes(); $('tk').textContent = e.tiktok.message + (e.tiktok.ok && e.spectateurs ? ` · ${e.spectateurs} spectateurs` : ''); $('tk').className = e.tiktok.ok ? 'oui' : 'non'; $('tk2').textContent = e.tiktok.ok ? (e.spectateurs ? `· ${e.spectateurs} spectateurs` : '') : '· pas connecté';
-  $('cad').textContent = e.branches ? 'Cadeaux BRANCHÉS (clique pour couper)' : 'Brancher les cadeaux'; $('cad').className = e.branches ? 'v' : 'r'; $('cq').textContent = e.casques ? 'Casque branché' : 'Casque pas branché'; $('cq').className = e.casques ? 'oui' : 'non';
+  if (document.activeElement !== $('ncompte')) $('ncompte').value = e.compte; $('cad').textContent = e.branches ? 'Cadeaux BRANCHÉS (clique pour couper)' : 'Brancher les cadeaux'; $('cad').className = e.branches ? 'v' : 'r'; $('cq').textContent = e.casques ? 'Casque branché' : 'Casque pas branché'; $('cq').className = e.casques ? 'oui' : 'non';
   $('aq').textContent = e.casque[0] || 'Pas de Wi-Fi trouvé'; $('ap').textContent = e.pc[0] || ''; $('autre').hidden = !!location.search; $('rob').checked = e.robot; $('log').replaceChildren(...e.journal.map(j => el('div', { textContent: j.h + '  ' + j.texte })));
 }
 $('cad').onclick = () => envoie({ type: 'cadeaux', on: !I?.branches }); $('rob').onchange = () => envoie({ type: 'robot', on: $('rob').checked }); $('zero').onclick = () => { if (confirm('Effacer les commandes, les t-shirts à l’écran et la jauge ? Les images déjà gardées restent.')) envoie({ type: 'zero' }); };
+$('fcompte').onsubmit = e => { e.preventDefault(); envoie({ type: 'compte', nom: $('ncompte').value }); $('ncompte').blur(); };
 $('ajout').onsubmit = e => { e.preventDefault(); envoie({ type: 'ajoute', nom: $('an').value, texte: $('at').value }); $('at').value = ''; $('at').blur(); };
 
 function mur(m) { $('mur').replaceChildren(...m.liste.map(x => el('div', {}, el('img', { src: '/mur/' + x.f, alt: '', loading: 'lazy' }), x.nom + (x.note !== null ? ` · ${x.note}/10` : ''), el('br'), el('button', { textContent: 'Retirer', onclick: () => envoie({ type: 'murCache', f: x.f, on: true }) })))); }
@@ -78,10 +85,10 @@ function outils() {
   $('etampes').replaceChildren(...(etat.outil === 'etampe' ? O.ETAMPES.map((s, i) => b(s, etat.etampe === i, () => { etat.etampe = i; })) : [])); $('tail').replaceChildren(...['Petit', 'Moyen', 'Gros'].map((s, i) => b(s, etat.taille === i, () => { etat.taille = i; }))); $('tissu').replaceChildren(el('span', { textContent: 'T-shirt :' }), ...O.TISSUS.map(c => coul(c, false, () => envoie({ type: 'couleur', c }))));
 }
 const C = $('toile'), g = C.getContext('2d'); let trait = false, file = [];
-const pt = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(v => Math.round(v * 1e4) / 1e4); }, op = o => { if (o.t !== 'photo') peint.ajoute(o); envoie({ type: 'op', op: o }); };
+const pt = e => { const r = C.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(v => Math.round(v * 1e4) / 1e4); }, op = o => { peint.ajoute(o); envoie({ type: 'op', op: o }); };
 C.onpointerdown = e => {
   if (!E || E.enMain) return; C.setPointerCapture(e.pointerId); const [x, y] = pt(e), { outil: t, couleur: c } = etat, gros = [0.16, 0.3, 0.52][etat.taille];
-  if (t === 'remplir') op({ t, c, x, y }); else if (t === 'etampe') op({ t, i: etat.etampe, x, y, e: gros }); else if (t === 'texte') op({ t, c, x, y, e: gros * 0.7, s: $('mot').value.trim() || E.actuelle?.nom || 'SAINT-T' }); else if (t === 'photo') { if (E.actuelle?.avatar) op({ t, u: E.actuelle.avatar, x, y, e: gros }); } else if (t === 'pochoir') { op(etat.pochoir === 'u' ? { t, u: E.actuelle?.avatar, x, y, e: [0.3, 0.42, 0.56][etat.taille] } : { t, i: etat.pochoir, x, y, e: [0.3, 0.42, 0.56][etat.taille] }); etat.outil = ['gomme', 'pochoir'].includes(etat.avant) ? 'trait' : etat.avant; outils(); } else { trait = true; op({ t, c, e: O.TAILLES[etat.taille], p: [x, y] }); }
+  if (t === 'remplir') op({ t, c, x, y }); else if (t === 'etampe') op({ t, i: etat.etampe, x, y, e: gros }); else if (t === 'texte') op({ t, c, x, y, e: gros * 0.7, s: $('mot').value.trim() || E.actuelle?.nom || 'SAINT-T' }); else if (t === 'pochoir') { op(etat.pochoir === 'u' ? { t, u: E.actuelle?.avatar, x, y, e: [0.3, 0.42, 0.56][etat.taille] } : { t, i: etat.pochoir, x, y, e: [0.3, 0.42, 0.56][etat.taille] }); etat.outil = ['gomme', 'pochoir'].includes(etat.avant) ? 'trait' : etat.avant; outils(); } else { trait = true; op({ t, c, e: O.TAILLES[etat.taille], p: [x, y] }); }
 };
 C.onpointermove = e => { if (!trait) return; for (const q of e.getCoalescedEvents?.() || [e]) { const p = pt(q); peint.ajoute({ t: 'suite', p }); file.push(...p); } };
 const vide = () => { while (file.length) envoie({ type: 'op', op: { t: 'suite', p: file.splice(0, 200) } }); }; setInterval(vide, 40); C.onpointerup = C.onpointercancel = () => { vide(); trait = false; };

@@ -25,7 +25,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:
 #camera{position:absolute;right:36px;top:150px;width:390px;height:390px;border:8px dashed #ffffffaa;border-radius:36px;display:none;align-items:center;justify-content:center;font-size:44px;line-height:1.05;text-align:center;overflow:hidden}
 #camera.direct{border:9px solid #fff6e3}#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.direct #video{display:block}
 #oeil{position:absolute;left:36px;top:500px;width:390px;height:390px;border:9px solid #fff6e3;border-radius:34px;display:none}#oeil span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
-#carte{--fil:#9aa3b5;position:absolute;left:36px;right:36px;top:1085px;padding:28px 38px;display:flex;gap:28px;align-items:center;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+#carte{--fil:#9aa3b5;position:absolute;left:36px;right:36px;top:1040px;padding:28px 38px;display:flex;gap:28px;align-items:center;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
 #carte.non{transform:translateY(40px) scale(.5);visibility:hidden}
 #carte img,#carte span{width:158px;height:158px;border-radius:50%;object-fit:cover;flex:none;background:#1f5fd0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:84px;border:8px solid var(--fil)}
 #carte div{min-width:0;flex:1}#carte b{display:block;color:#d42a35;font-size:42px;line-height:1}
@@ -33,24 +33,27 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1440;font-family:
 #carte em{display:inline-block;font-style:normal;font-size:29px;line-height:1;color:#fff;background:var(--fil);padding:9px 20px 10px;border-radius:30px}
 #carte p{margin-bottom:10px}#carte i{font-style:normal;font-size:23px;color:#56608a;margin-left:12px;white-space:nowrap}
 #carte u{text-decoration:none;font-size:56px;font-variant-numeric:tabular-nums;align-self:flex-start}
-#vote{position:absolute;left:50%;transform:translateX(-50%);top:975px;white-space:nowrap;font-size:44px;display:none;background:#1b2347;padding:16px 38px 18px;border-radius:50px}#vote b{color:#ffd23f}
+#vote{position:absolute;left:50%;transform:translateX(-50%);top:930px;white-space:nowrap;font-size:44px;display:none;background:#1b2347;padding:16px 38px 18px;border-radius:50px}#vote b{color:#ffd23f}
 /* menu des cadeaux : le même chat aux cinq niveaux. Visible seulement quand les cadeaux sont branchés. */
-#menu{position:absolute;left:36px;right:36px;top:1318px;display:none;grid-template-columns:repeat(5,1fr);gap:10px;transition:opacity .25s}
-#menu h2{grid-column:1/-1;font-size:31px;text-align:center}#menu div{background:#fff6e3;color:#1b2347;border-radius:20px;padding:6px 6px 8px;text-align:center;border:6px solid #fff6e3;position:relative;font-size:22px;line-height:1.05;white-space:nowrap}
+#menu{position:absolute;left:36px;right:36px;top:1250px;display:none;grid-template-columns:repeat(5,1fr);gap:10px;transition:opacity .25s}
+#menu h2{grid-column:1/-1;font-size:33px;text-align:center}#menu i{grid-column:1/-1;height:16px;border-radius:9px;background:#fff6e355;overflow:hidden;margin-bottom:2px}#menu u{display:block;height:100%;width:0;background:#ffd23f;border-radius:9px;transition:width .5s}#menu div{background:#fff6e3;color:#1b2347;border-radius:20px;padding:6px 6px 8px;text-align:center;border:6px solid #fff6e3;position:relative;font-size:22px;line-height:1.05;white-space:nowrap}
 #menu canvas{width:104px;height:92px;display:block;margin:0 auto}#menu b{display:block;font-size:27px;color:var(--c)}#menu .la{border-color:var(--c)}
 #toasts{position:absolute;left:36px;top:478px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}#toasts div{background:#ffd23f;color:#1b2347;border-radius:40px;padding:10px 26px 12px;font-size:32px;animation:entre .3s cubic-bezier(.2,1.6,.4,1)}@keyframes entre{from{transform:translateX(-60px) scale(.6);opacity:0}}
-body.mur #haut,body.mur #carte,body.mur #vote,body.mur #menu,body.mur #aide,body.mur #pip,body.mur #fond{visibility:hidden}
-#aide{position:absolute;left:0;right:0;bottom:352px;text-align:center;font-size:38px}
+body.large #carte,body.large #menu,body.large #vote,body.mur #haut,body.mur #carte,body.mur #vote,body.mur #menu,body.mur #pip,body.mur #fond{visibility:hidden}
+/* bande d'annonce, juste au-dessus du chat */
+#bande{position:absolute;left:0;right:0;top:1512px;height:62px;background:#d42a35;border:solid #fff6e3;border-width:5px 0;overflow:hidden;white-space:nowrap}#bande div{display:inline-block;animation:defile 40s linear infinite}#bande b{font-size:32px;line-height:50px;margin-right:34px}#bande b::after{content:"★";color:#ffd23f;margin-left:34px}@keyframes defile{to{transform:translateX(-50%)}}
+#peintures div{position:absolute;display:flex;align-items:center;justify-content:center;animation:splash 3.6s both}#peintures svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#peintures b{position:relative;text-align:center;max-width:64%;overflow-wrap:anywhere;line-height:1}@keyframes splash{0%{transform:scale(2.4) rotate(25deg);opacity:0}7%{transform:scale(.88);opacity:1}11%,70%{transform:none;opacity:1}100%{transform:translateY(90px) scaleY(1.15);opacity:0}}
+#retour{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}.apercu #retour{display:block}.apercu #scene,.apercu #video{display:none!important}.apercu #retour:not([src]){visibility:hidden}
 #pip{position:absolute;left:36px;top:640px;width:320px;height:320px;border:9px solid #fff6e3;border-radius:34px;display:none}
 body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #toasts{left:450px;top:560px}body.mur #camera{width:290px;height:290px;font-size:34px}
 #pip span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
-#annonce{position:absolute;left:30px;right:30px;top:1352px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+#annonce{position:absolute;left:30px;right:30px;top:1300px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #annonce.on{opacity:1;transform:none}#annonce h1{font-size:70px;line-height:1.02;color:#ffd23f}#annonce p{font-size:42px;margin-top:4px;line-height:1.12}
 #son{position:fixed;right:10px;bottom:10px;font:700 14px system-ui;background:#000a;padding:6px 10px;border-radius:10px}
 </style>
 </head>
 <body>
-<canvas id="scene"></canvas>
+<canvas id="scene"></canvas><img id="retour" alt="">
 <div id="stage">
   <div id="fond"></div>
   <div id="haut" class="tissu"><div id="titre">L’usine à t-shirts<small>de Saint-Tabarnouche</small></div><div id="jauge"><i></i></div><div id="niv"><span></span><span></span></div><div id="suite"></div></div>
@@ -60,9 +63,10 @@ body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #to
   <div id="vote"></div>
   <div id="carte" class="tissu non"><span></span><div><b></b><p></p><em></em><i></i></div><u></u></div>
   <div id="menu"></div>
+  <div id="peintures"></div>
   <div id="toasts"></div>
   <div id="annonce" class="o"><h1></h1><p></p></div>
-  <div id="aide" class="o"></div>
+  <div id="bande"><div></div></div>
 </div>
 <div id="son">Clique une fois pour le son</div>
 <script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="palette.js"></script><script src="ecran.js"></script>

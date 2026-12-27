@@ -6,7 +6,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { renameSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import { extname, join } from 'node:path';
@@ -17,7 +17,7 @@ import { CompteurCadeaux, pseudo, cleUser, texteChat } from './tiktok.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT || 4200), PORT_CASQUE = PORT + 1, PORT_PC = PORT + 2;
-const compte = (process.argv[2] || process.env.TIKTOK_USERNAME || 'saint.tabarnouche').replace(/^@/, '');
+const nomCompte = t => String(t || '').trim().replace(/^@/, '').toLowerCase().replace(/[^\w.]/g, '').slice(0, 30); let compte = nomCompte(process.argv[2] || process.env.TIKTOK_USERNAME) || 'saint.tabarnouche';
 const sansTikTok = process.argv.includes('--sans-tiktok');
 
 const jeu = new Usine();
@@ -62,7 +62,7 @@ function etatTikTok(ok, message) { tiktok = { ok, message }; console.log('  ' + 
 // ------------------------------------------------------------------ poste du collègue : lire le chat, remercier, bloquer, parler à Louis
 const chat = [], mercis = [], bloques = new Map(); let noChat = 0, noMerci = 0, chatNeuf = [];
 const heure = () => new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
-const auxCollegues = o => { const s = JSON.stringify(o); for (const c of clients) if (c.role === 'collegue') dit(c, s); };
+const auxCollegues = o => diffuseRole('collegue', o);
 const lisible = ({ d, cle, ...m }) => m, chatMessage = () => ({ type: 'chat', tout: true, liste: chat.map(lisible) }), mercisMessage = () => ({ type: 'mercis', liste: mercis }), bloquesMessage = () => ({ type: 'bloques', liste: [...bloques.values()] });
 function ajouteChat(d, cle, nom, texte, idee) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, gros: INSULTES.test(texte), cle, d }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
 setInterval(() => { if (chatNeuf.length) { auxCollegues({ type: 'chat', liste: chatNeuf }); chatNeuf = []; } }, 250);
@@ -100,7 +100,11 @@ function gardeAvatar(u, d) {
   avatars.set(id, fetch(lien, { redirect: 'error', signal: AbortSignal.timeout(10000) }).then(async r => { const type = r.headers.get('content-type') || ''; if (!r.ok || !/^image\/(jpeg|png|webp)/.test(type)) throw 0; const b = Buffer.from(await r.arrayBuffer()); if (b.length > 3e6) throw 0; return { type, b }; }).catch(() => null));
   if (avatars.size > 200) avatars.delete(avatars.keys().next().value); return chemin;
 }
-async function brancheTikTok() {
+// Un nouveau live ouvre un nouveau salon : si TikTok ne dit plus rien (même pas le nombre de spectateurs), on se rebranche, de moins en moins souvent.
+let dernierSigne = 0, silences = 0, accroche = false;
+setInterval(() => { if (sansTikTok || !accroche || Date.now() - dernierSigne < Math.min(60000 * 2 ** silences, 300000)) return; silences++; etatTikTok(false, 'Aucun signe du live. Je me rebranche…'); brancheTikTok(); }, 5000);
+async function brancheTikTok(force = false) {
+  accroche = false;
   let lib;
   try { lib = await import('tiktok-live-connector'); } catch { return etatTikTok(false, 'Connecteur TikTok absent : relance DEMARRER-MAC.command'); }
   const { TikTokLiveConnection, WebcastEvent } = lib;
@@ -112,15 +116,18 @@ async function brancheTikTok() {
   const vieille = connexion; connexion = null;
   try { await vieille?.disconnect?.(); } catch {}
   const c = connexion = new TikTokLiveConnection(compte, options);
-  const plusTard = (ms) => { clearTimeout(essaiT); essaiT = setTimeout(brancheTikTok, ms); };
-  const si = fn => d => { if (c === connexion) try { fn(d); } catch (e) { console.error(e); } };
+  const plusTard = (ms) => { clearTimeout(essaiT); essaiT = setTimeout(() => brancheTikTok(), ms); };
+  const si = fn => d => { if (c === connexion) try { dernierSigne = Date.now(); silences = 0; if (!tiktok.ok) etatTikTok(true, `Connecté au live de @${compte}`); fn(d); } catch (e) { console.error(e); } };
   c.on(WebcastEvent.CHAT, si(recuChat));
   c.on(WebcastEvent.GIFT, si(d => { const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
   c.on(WebcastEvent.ROOM_USER, si(d => { spectateurs = Number(d.viewerCount ?? d.total ?? 0) || 0; }));
-  c.on(WebcastEvent.STREAM_END, si(() => { etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
-  c.on('disconnected', si(() => { if (tiktok.ok) { etatTikTok(false, 'Déconnecté de TikTok. Nouvel essai dans 10 s…'); plusTard(10000); } }));
+  c.on(WebcastEvent.STREAM_END, si(() => { accroche = false; etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
+  c.on('disconnected', si(() => { if (accroche) { accroche = false; etatTikTok(false, 'Déconnecté de TikTok. Nouvel essai dans 10 s…'); plusTard(10000); } }));
   c.on('error', () => {});
-  try { await c.connect(); if (c === connexion) etatTikTok(true, `Connecté au live de @${compte}`); }
+  // TikTok garde l'ancien salon après un live : on demande d'abord si le live est ouvert. « Reconnecter TikTok » saute cette question.
+  if (!force && await c.fetchIsLive().catch(() => true) === false) { if (c === connexion) { etatTikTok(false, `@${compte} n'est pas encore en direct. Je réessaie toutes les 20 secondes.`); plusTard(20000); } return; }
+  if (c !== connexion) return;
+  try { await c.connect(); if (c === connexion) { accroche = true; dernierSigne = Date.now(); etatTikTok(false, `Branché à @${compte}, j'attends un signe du live…`); } }
   catch (e) { if (c === connexion) { etatTikTok(false, `En attente du live de @${compte}… (${String(e?.message || e).slice(0, 110)})`); plusTard(20000); } }
 }
 
@@ -128,7 +135,7 @@ async function brancheTikTok() {
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/nunito-900.woff2']);
 const PC = { '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
-const PAGES_MAC = { ...PC, '/': 'index.html', '/ecran.js': 'ecran.js', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
+const PAGES_MAC = { ...PC, '/': 'index.html', '/ecran.html': 'index.html', '/ecran.js': 'ecran.js', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_CASQUE = { '/': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_PC = { ...PC, '/': 'collegue.html' };
 const page = (pages, local) => async (req, res) => {
@@ -155,7 +162,7 @@ const nb = (v, m = 6) => (Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0)
 const quat = q => (Array.isArray(q) && q.length === 4 ? q.map(v => nb(v, 1)) : [0, 0, 0, 1]);
 const pt = a => ({ x: nb(a[0]), y: nb(a[1]), z: nb(a[2]), q: quat(a.slice(3, 7)) });
 
-const dessinComplet = d => ({ type: 'dessin', id: d.id, couleur: d.couleur, ops: d.ops });
+const dessinComplet = d => ({ type: 'dessin', id: d.id, couleur: d.couleur, ops: d.ops, fini: d.fini, mains: d.mains });
 // ce que le casque montre (rayons et palette), pour la fenêtre « Dans mon casque » de l'écran du live
 const ent = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : a);
 function vueCasque(v) {
@@ -164,10 +171,11 @@ function vueCasque(v) {
     palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
 }
 function recu(c, m) {
+  if (m.type === 'retour') { if (c.role === 'ecran') { const { plan, vue, grand, casque, vr, pip, camera, camtexte, direct } = m, s = { type: 'retour', plan, vue, grand, casque, vr, pip, camera, camtexte, direct }; diffuseRole('apercu', s); auxCollegues(s); } return; }
   if (m.type === 'geant') { if (Array.isArray(m.tete) && Array.isArray(m.mains)) jeu.geant(Object.values(pt(m.tete)).flat(), [0, 1].map(i => (Array.isArray(m.mains[i]) ? [...Object.values(pt(m.mains[i])).flat(), m.mains[i][7] ? 1 : 0] : null))); const vue = m.vue && vueCasque(m.vue); if (vue) for (const e of clients) if (e.role === 'ecran' && e.ws.bufferedAmount < 100000) dit(e, vue); return; }
   const avant = jeu.dessin;
   switch (m.type) {
-    case 'op': { const id = jeu.dessin.id, o = jeu.op(m.op); if (o) diffuse({ type: 'op', id, op: o }, o.t === 'photo' ? null : c); else dit(c, dessinComplet(jeu.dessin)); return; }
+    case 'op': { const id = jeu.dessin.id, o = jeu.op(m.op); if (o) diffuse({ type: 'op', id, op: o }, c); else dit(c, dessinComplet(jeu.dessin)); return; }
     case 'annule': jeu.annule(); break;
     case 'vide': jeu.vide(); break;
     case 'couleur': jeu.couleur(String(m.c)); break;
@@ -201,42 +209,50 @@ function collegue(m) {
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;
     case 'robot': jeu.robot2 = !!m.on; break;
     case 'zero': jeu.zero(); diffuse(dessinComplet(jeu.dessin)); break;
-    case 'reconnecter': etatTikTok(false, 'Reconnexion…'); if (!sansTikTok) brancheTikTok(); break;
+    case 'reconnecter': etatTikTok(false, 'Reconnexion…'); if (!sansTikTok) brancheTikTok(true); break;
+    case 'compte': { const n = nomCompte(m.nom); if (n && n !== compte) { compte = n; silences = 0; etatTikTok(false, 'Je cherche le live de @' + n + '…'); if (!sansTikTok) brancheTikTok(); } break; }
     case 'ecran': diffuse({ type: 'ecran', action: String(m.action) }); break;
   }
 }
 const dit = (c, o) => { if (c.ws.readyState === 1) c.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 function diffuse(o, sauf) { const s = JSON.stringify(o); for (const c of clients) if (c !== sauf) dit(c, s); }
+function diffuseRole(role, o) { const s = JSON.stringify(o); for (const c of clients) if (c.role === role) dit(c, s); }
 function infos() {
   const ips = adresses();
   const s = JSON.stringify({ type: 'infos', tiktok, branches, spectateurs, casques, compte, noms: jeu.noms, robot: jeu.robot2, commandes: jeu.commandes.map(({ cle, ...c }) => c), casque: ips.map(i => `https://${i}:${PORT_CASQUE}`), pc: ips.map(i => `http://${i}:${PORT_PC}/?cle=${CLE}`), journal });
   for (const c of clients) if (c.role === 'collegue') dit(c, s);
 }
 function sockets(serveur, local, avecCle) {
-  const wss = new WebSocketServer({ server: serveur, maxPayload: 16384 });
+  const wss = new WebSocketServer({ server: serveur, maxPayload: local ? 262144 : 16384 });
   wss.on('connection', (ws, req) => {
     // refuse les pages d'autres sites qui essaieraient de parler au jeu
     let ok = false; try { const o = new URL(req.headers.origin); ok = o.host === req.headers.host && (!local || ['localhost', '127.0.0.1'].includes(o.hostname)); } catch {}
     const q = new URL(req.url, 'http://x').searchParams; if (avecCle && q.get('cle') !== CLE) ok = false;
     if (!ok) return ws.close(4001, 'refus');
-    const c = { ws, local, role: avecCle ? 'collegue' : q.get('role') || '' };
+    const c = { ws, local, role: avecCle ? (q.get('role') === 'apercu' ? 'apercu' : 'collegue') : q.get('role') || '' };
     if (!local && !avecCle) c.role = 'casque';
     clients.add(c);
     for (const d of jeu.dessins.values()) dit(c, dessinComplet(d)); dit(c, murMessage()); if (c.role === 'collegue') { dit(c, chatMessage()); dit(c, mercisMessage()); dit(c, bloquesMessage()); }
-    const compte = d => { if (c.role === 'casque') casques += d; jeu.collegueBranche = [...clients].some(x => x.role === 'collegue'); infos(); };
+    const compte = d => { if (c.role === 'casque') casques += d; jeu.collegueBranche = [...clients].some(x => x.role === 'collegue'); infos(); if (c.role === 'ecran' || c.role === 'apercu') diffuseRole('ecran', { type: 'apercu', n: [...clients].filter(x => x.role === 'apercu').length }); };
     compte(1);
-    ws.on('message', b => { try { recu(c, JSON.parse(b)); } catch {} });
+    ws.on('message', (b, image) => { if (image) { if (c.role === 'ecran') for (const a of clients) if (a.role === 'apercu' && a.ws.readyState === 1 && a.ws.bufferedAmount < 200000) a.ws.send(b, { binary: true }); return; } if (c.role === 'apercu') return; try { recu(c, JSON.parse(b)); } catch {} });
     ws.on('close', () => { clients.delete(c); if (c.role === 'casque') jeu.raccroche(); compte(-1); });
     ws.on('error', () => {});
   });
 }
+
+// ------------------------------------------------------------------ la partie est gardée dans etat.json : un redémarrage reprend où on était (moins de 3 h)
+const F_ETAT = join(root, 'etat.json'); let dernierEtat = '';
+try { const e = JSON.parse(readFileSync(F_ETAT, 'utf8')); if (Date.now() - e.quand < 3 * 3600e3 && jeu.restaure(e.jeu)) { branches = !!e.branches; if (!process.argv[2] || e.change) compte = nomCompte(e.compte) || compte; mercis.push(...(e.mercis || [])); noMerci = Math.max(0, ...mercis.map(m => m.i)); for (const [k, b] of e.bloques || []) bloques.set(k, b); noChat = Math.max(0, ...[...bloques.values()].map(b => b.i)); console.log('   Partie reprise où elle était.'); } } catch {}
+function garde() { const s = JSON.stringify({ jeu: jeu.sauve(), branches, compte, change: compte !== nomCompte(process.argv[2]), mercis, bloques: [...bloques] }); if (s === dernierEtat) return; dernierEtat = s; writeFileSync(F_ETAT + '.tmp', `{"quand":${Date.now()},${s.slice(1)}`); renameSync(F_ETAT + '.tmp', F_ETAT); }
+setInterval(() => { try { garde(); } catch (e) { console.error(e); } }, 3000); for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { try { garde(); } catch {} process.exit(0); });
 
 // ------------------------------------------------------------------ boucle du jeu : 60 pas/s, 20 images/s
 let avant = performance.now(), reste = 0, tour = 0;
 setInterval(() => {
   const n = performance.now(); reste = Math.min(0.2, reste + (n - avant) / 1000); avant = n;
   while (reste >= 1 / 60) { jeu.pas(1 / 60); reste -= 1 / 60; tour++; }
-  if (tour >= 3) { tour = 0; if (jeu.redessine) { jeu.redessine = false; diffuse(dessinComplet(jeu.dessin)); } const s = JSON.stringify({ ...jeu.image(), branches }); for (const c of clients) if (c.ws.bufferedAmount < 100000) dit(c, s); }
+  if (tour >= 3) { tour = 0; if (jeu.redessine) { jeu.redessine = false; diffuse(dessinComplet(jeu.dessin)); } if (jeu.finiNeuf) { jeu.finiNeuf = false; const { id, fini, mains } = jeu.dessin; diffuse({ type: 'fini', id, fini, mains }); } const s = JSON.stringify({ ...jeu.image(), branches }); for (const c of clients) if (c.ws.bufferedAmount < 100000) dit(c, s); }
 }, 8);
 setInterval(infos, 3000);
 

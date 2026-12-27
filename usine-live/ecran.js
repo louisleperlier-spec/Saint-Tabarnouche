@@ -1,5 +1,5 @@
 /* Écran du live (à capturer dans TikTok LIVE Studio). */
-const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), basse = P.get('qualite') === 'basse';
+const $ = id => document.getElementById(id), P = new URLSearchParams(location.search), basse = P.get('qualite') === 'basse', apercu = P.has('apercu');   // aperçu : la page du collègue, qui reçoit l'image déjà faite
 const rendu = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !basse, powerPreference: 'high-performance' }); rendu.autoClear = false; rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.shadowMap.enabled = !basse; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const monde = new MondeUsine({ vue: 'ecran' }), cam = new THREE.PerspectiveCamera(50, 9 / 16, 0.1, 120), cam2 = new THREE.PerspectiveCamera(42, 1, 0.1, 120); cam2.position.set(-1.9, 2, -0.3); cam2.lookAt(-2.85, 1.05, -2.3);
 let K = 1;
@@ -8,7 +8,7 @@ addEventListener('resize', taille); taille();
 
 // ---------------------------------------------------------------- connexion
 let ws; const envoie = o => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
-function connecte() { ws = new WebSocket(`ws://${location.host}/?role=ecran`); ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'ecran') action(e.action); else if (e.type === 'vue') oeil.recoit(e); else { monde.recoit(e); if (e.type === 'op') sons({ k: 'op' }); } }; ws.onclose = () => setTimeout(connecte, 1000); }
+function connecte() { ws = new WebSocket(`ws://${location.host}/?role=${apercu ? 'apercu' : 'ecran'}${P.has('cle') ? '&cle=' + encodeURIComponent(P.get('cle')) : ''}`); ws.binaryType = 'arraybuffer'; ws.onmessage = m => { if (m.data instanceof ArrayBuffer) return retour.image(m.data); const e = JSON.parse(m.data); if (e.type === 'apercu') { retour.n = e.n; return; } if (e.type === 'retour') { retour.etat = e; return; } if (apercu && e.type === 'ecran') return; if (e.type === 'ecran') action(e.action); else if (e.type === 'vue') oeil.recoit(e); else { monde.recoit(e); if (e.type === 'op') sons({ k: 'op' }); } }; ws.onclose = () => setTimeout(connecte, 1000); }
 connecte();
 let plan = 'auto';
 function action(a) {
@@ -56,32 +56,47 @@ const oeil = {                                                                //
   }
 };
 
+// l'image du live, envoyée en petit à la page du collègue (5 fois par seconde, seulement si elle est ouverte)
+const retour = {
+  n: 0, t: 0, etatT: 0, etat: null, occupe: false, c: Object.assign(document.createElement('canvas'), { width: 360, height: 640 }),
+  envoie(dt) {
+    if ((this.etatT += dt) > 0.5) { this.etatT = 0; envoie({ type: 'retour', plan, vue, grand, casque: oeil.on, vr: document.body.classList.contains('vr'), pip: $('pip').style.display === 'block', camera: maCam.mode, camtexte: $('camtexte').textContent, direct: !!maCam.flux }); }
+    if (!this.n || (this.t += dt) < 0.2 || this.occupe) return; this.t = 0; const g = this.c.getContext('2d'), L = innerWidth, H = innerHeight, k = Math.max(360 / L, 640 / H); g.drawImage(rendu.domElement, (360 - L * k) / 2, (640 - H * k) / 2, L * k, H * k);
+    const v = $('video'); if (maCam.flux && v.videoWidth) { const r = $('camera').getBoundingClientRect(), s = Math.min(v.videoWidth, v.videoHeight); g.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, (360 - L * k) / 2 + r.left * k, (640 - H * k) / 2 + r.top * k, r.width * k, r.height * k); }
+    this.occupe = true; this.c.toBlob(async b => { this.occupe = false; if (b && ws?.readyState === 1 && ws.bufferedAmount < 200000) ws.send(await b.arrayBuffer()); }, 'image/jpeg', 0.6);
+  },
+  image(b) { const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })), i = $('retour'), v = i.src; i.src = u; if (v) setTimeout(() => URL.revokeObjectURL(v), 500); },
+  suit() { const s = this.etat; if (!s) return; vue = s.vue; const B = document.body.classList; B.toggle('mur', s.vue === 'mur'); B.toggle('large', s.vue === 'ville'); B.toggle('grand', !!s.grand); B.toggle('vr', !!s.vr); $('camera').style.display = s.camera ? 'flex' : 'none'; $('camera').classList.toggle('direct', !!s.direct); ecrit($('camtexte'), s.camtexte || ''); $('pip').style.display = s.pip ? 'block' : 'none'; $('oeil').style.display = s.vr ? 'block' : 'none'; ecrit($('oeil').firstElementChild, s.grand ? 'Mon atelier' : 'Dans mon casque'); }
+};
+
 // ---------------------------------------------------------------- textes
 let annT; function annonce(h, p, ms = 2600) { const a = $('annonce'); a.children[0].textContent = h; a.children[1].textContent = p || ''; a.classList.add('on'); clearTimeout(annT); annT = setTimeout(() => a.classList.remove('on'), ms); }
 const ecrit = (el, t) => { if (el.textContent !== t) el.textContent = t; }, COUL = ['#6d7894', '#1d8a4b', '#2468c8', '#7a3fd0', '#b57a0a'];
-const AIDES = ['Écris « t-shirt » + ton idée dans le chat', 'Écris « photo de profil » pour ton visage', 'Un t-shirt sur le tapis ? Note-le de 0 à 10', 'Gratuit : dessin d’enfant, au crayon de cire'];
+const GRATUIT = ['Écris « t-shirt » + ton idée : Louis le dessine en direct', 'Donne une note de 0 à 10 au t-shirt sur le tapis', 'Ton t-shirt reste sur le mur'];
+const DONS = ['1 pièce : ton nom cousu sur l’étiquette', '10 pièces : le contour', '100 pièces : le relief', '500 pièces : l’arc-en-ciel', '1000 pièces : l’or', 'Toutes les pièces s’additionnent'];
+// bande d'annonce : elle défile en boucle, deux fois le même texte pour ne jamais voir de trou
+let bandeCle = ''; function bande(dons) { const l = dons ? [GRATUIT[0], ...DONS, GRATUIT[1]] : GRATUIT, cle = l.join(); if (cle === bandeCle) return; bandeCle = cle; const d = () => { const s = document.createElement('span'); s.append(...l.map(t => { const b = document.createElement('b'); b.textContent = t; return b; })); return s; }, B = $('bande').firstElementChild; B.replaceChildren(d(), d()); B.style.animationDuration = cle.length / 9 + 's'; }
 let carteCle = '';
 function hud(e) {
   const n = e.niveau, bas = n ? e.seuils[n - 1] : 0, haut = e.seuils[n]; $('jauge').firstChild.style.width = (haut ? Math.min(100, (e.points - bas) / (haut - bas) * 100) : 100) + '%';
   ecrit($('niv').children[0], `Usine niveau ${n + 1}`); ecrit($('niv').children[1], e.turbo ? `Turbo ${e.turbo} s` : `${e.livres} expédié${e.livres > 1 ? 's' : ''}`); ecrit($('suite'), e.suite.length && Math.floor(monde.t / 6) % 2 ? 'Ensuite : ' + e.suite.join(', ') : haut ? `Encore ${haut - e.points} points : ${e.prochaine}` : e.suite.length ? 'Ensuite : ' + e.suite.join(', ') : '');
   const a = e.actuelle, C = $('carte'), cle = JSON.stringify(a); if (cle !== carteCle) { carteCle = cle; C.classList.toggle('non', !a); if (a) { const i = document.createElement(a.avatar ? 'img' : 'span'); if (a.avatar) { i.src = a.avatar; i.onerror = () => { const s = document.createElement('span'); s.textContent = [...a.nom][0]; i.replaceWith(s); }; } else i.textContent = [...a.nom][0]; C.firstElementChild.replaceWith(i); C.querySelector('b').textContent = a.nom; C.querySelector('p').textContent = a.texte; const m = C.querySelector('em'); m.textContent = PEINTURE.NIVEAUX[a.real].nom; C.style.setProperty('--fil', COUL[a.real]); } }
   if (a) ecrit(C.querySelector('u'), e.chrono ? `${Math.floor(e.chrono / 60)}:${String(e.chrono % 60).padStart(2, '0')}` : 'Vite !');
-  if (a) { const q = PEINTURE.NIVEAUX[a.real + 1]; ecrit(C.querySelector('i'), e.branches && q ? `+${Math.max(1, q.min - a.pieces)} pièce${q.min - a.pieces > 1 ? 's' : ''} : ${q.nom}` : ''); }
-  const M = $('menu'); M.style.display = e.branches ? 'grid' : 'none'; $('aide').style.display = e.branches ? 'none' : 'block'; M.style.opacity = $('annonce').classList.contains('on') ? 0 : 1; if (e.branches) { if (!M.firstChild) menu(M); [...M.querySelectorAll('div')].forEach((d, i) => d.classList.toggle('la', !!a && a.real === i)); }
+  const M = $('menu'); M.style.display = e.branches ? 'grid' : 'none'; bande(e.branches); M.style.opacity = $('annonce').classList.contains('on') ? 0 : 1; if (e.branches) { if (!M.firstChild) menu(M); [...M.querySelectorAll('div')].forEach((d, i) => d.classList.toggle('la', e.magie.n === i)); const q = PEINTURE.NIVEAUX[e.magie.n + 1], bas = PEINTURE.NIVEAUX[e.magie.n].min, reste = q && q.min - e.magie.pieces; ecrit(M.querySelector('h2'), q ? `Encore ${reste} pièce${reste > 1 ? 's' : ''} à nous tous : ${PEINTURE.MAGIE[e.magie.n + 1]} !` : 'Ce t-shirt est en or !'); M.querySelector('u').style.width = (q ? (e.magie.pieces - bas) / (q.min - bas) * 100 : 100) + '%'; }
   const V = $('vote'); V.style.display = e.vote && vue !== 'dessin' ? 'block' : 'none'; if (e.vote) { const t = `Le t-shirt de ${e.vote.nom} : ` + (e.vote.n ? `${String(e.vote.moy).replace('.', ',')}/10` : 'une note sur 10 ?'); ecrit(V, t); }
-  ecrit($('aide'), AIDES[Math.floor(monde.t / 9) % AIDES.length]);
 }
-// menu : un vrai dessin fait avec les outils de chaque niveau
+// menu : le même chat avec la vraie magie de chaque palier
 function menu(M) {
-  const cer = (x, y, a, b = a, n = 26) => { const p = []; for (let i = 0; i <= n; i++) p.push(x + Math.cos(i / n * 6.283) * a, y + Math.sin(i / n * 6.283) * b); return p; }, plein = (x, y, R) => { const p = []; for (let r = R; r > 0.01; r -= 0.035) p.push(...cer(x, y, r)); return p; };
-  const chat = (t, c, e) => [{ t, c, e, p: cer(0.5, 0.47, 0.17, 0.15) }, { t, c, e, p: [0.35, 0.4, 0.35, 0.23, 0.45, 0.32] }, { t, c, e, p: [0.65, 0.4, 0.65, 0.23, 0.55, 0.32] }], face = (t, e) => [{ t, c: '#111318', e: e * 1.7, p: [0.43, 0.45, 0.431, 0.45] }, { t, c: '#111318', e: e * 1.7, p: [0.57, 0.45, 0.571, 0.45] }, { t, c: '#e8384f', e, p: [0.45, 0.54, 0.5, 0.57, 0.55, 0.54] }], mou = t => [-1, 1].flatMap(s => [0, 1].map(k => ({ t, c: '#111318', e: 0.008, p: [0.5 + s * 0.09, 0.51 + k * 0.03, 0.5 + s * 0.25, 0.49 + k * 0.06] })));
-  const D = [[...chat('cire', '#111318', 0.026), ...face('cire', 0.026), { t: 'cire', c: '#111318', e: 0.026, p: [0.5, 0.63, 0.5, 0.82] }, { t: 'cire', c: '#111318', e: 0.026, p: [0.36, 0.72, 0.64, 0.72] }],
-    [...chat('trait', '#111318', 0.022), { t: 'remplir', c: '#f08a24', x: 0.5, y: 0.47 }, ...face('trait', 0.024), ...mou('trait')],
-    [{ t: 'aqua', c: '#f08a24', e: 0.09, p: plein(0.5, 0.47, 0.15) }, ...chat('aqua', '#8a5230', 0.045), { t: 'aqua', c: '#ffd23f', e: 0.06, p: [0.44, 0.38, 0.56, 0.38] }, ...face('aqua', 0.045), ...mou('trait')],
-    null, null];
-  const vrai = or => [...(or ? [{ t: 'or', c: '#e0a526', e: 0.07, p: cer(0.5, 0.46, 0.25, 0.25, 60) }] : []), ...[-1, 1].flatMap(s => [{ t: 'aero', c: '#c46a20', e: 0.06, p: [0.5 + s * 0.14, 0.4, 0.5 + s * 0.14, 0.25, 0.5 + s * 0.06, 0.33, 0.5 + s * 0.14, 0.4, 0.5 + s * 0.13, 0.28] }, { t: 'aero', c: '#ff6fb5', e: 0.02, p: [0.5 + s * 0.125, 0.29, 0.5 + s * 0.11, 0.35, 0.5 + s * 0.125, 0.29] }]), ...[0, 1, 2].map(() => ({ t: 'aero', c: '#f08a24', e: 0.08, p: plein(0.5, 0.47, 0.13) })), { t: 'aero', c: '#8a5230', e: 0.05, p: cer(0.5, 0.48, 0.16, 0.14) }, { t: 'aero', c: '#ffffff', e: 0.05, p: plein(0.5, 0.55, 0.06) }, ...[-0.05, 0, 0.05].map(x => ({ t: 'aero', c: '#8a5230', e: 0.012, p: [0.5 + x, 0.34, 0.5 + x * 0.8, 0.4, 0.5 + x, 0.34, 0.5 + x * 0.8, 0.4] })), ...[-1, 1].flatMap(s => [{ t: 'trait', c: '#25a55f', e: 0.05, p: [0.5 + s * 0.07, 0.45] }, { t: 'trait', c: '#111318', e: 0.028, p: [0.5 + s * 0.07, 0.445, 0.5 + s * 0.07, 0.456] }, { t: 'trait', c: '#ffffff', e: 0.012, p: [0.5 + s * 0.07 + 0.01, 0.438] }]), { t: 'trait', c: '#e8384f', e: 0.024, p: [0.49, 0.52, 0.51, 0.52] }, ...mou('trait')];
-  D[3] = vrai(false); D[4] = vrai(true); const h = document.createElement('h2'); h.className = 'o'; h.textContent = 'Ton cadeau améliore TON t-shirt'; M.append(h);
-  PEINTURE.NIVEAUX.forEach((n, i) => { const d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), p = new Peinture(); d.style.setProperty('--c', COUL[i]); c.width = 208; c.height = 184; p.tout(D[i], '#ffffff'); p.compose(); c.getContext('2d').drawImage(p.rendu, 0.15 * 768, 0.13 * 768, 0.7 * 768, 0.62 * 768, 0, 0, 208, 184); b.textContent = n.min ? n.min + ' pièces' : 'Gratuit'; d.append(c, b, n.nom); M.append(d); });
+  const cer = (x, y, a, b = a, n = 26) => { const p = []; for (let i = 0; i <= n; i++) p.push(x + Math.cos(i / n * 6.283) * a, y + Math.sin(i / n * 6.283) * b); return p; }, t = 'trait', c = '#f08a24', n = '#111318', oeil = x => ({ t, c: n, e: 0.045, p: [x, 0.45, x + 0.001, 0.45] });
+  const chat = [{ t, c, e: 0.03, p: cer(0.5, 0.47, 0.17, 0.15) }, { t, c, e: 0.03, p: [0.35, 0.4, 0.35, 0.23, 0.46, 0.33] }, { t, c, e: 0.03, p: [0.65, 0.4, 0.65, 0.23, 0.54, 0.33] }, { t: 'remplir', c, x: 0.5, y: 0.47 }, { t: 'remplir', c, x: 0.38, y: 0.31 }, { t: 'remplir', c, x: 0.62, y: 0.31 }, oeil(0.43), oeil(0.57), { t, c: '#ffffff', e: 0.026, p: [0.44, 0.53, 0.5, 0.57, 0.56, 0.53] }];
+  const h = document.createElement('h2'), j = document.createElement('i'); h.className = 'o'; j.append(document.createElement('u')); M.append(h, j);
+  PEINTURE.NIVEAUX.forEach((v, i) => { const d = document.createElement('div'), z = document.createElement('canvas'), b = document.createElement('b'), p = new Peinture(); d.style.setProperty('--c', COUL[i]); z.width = 208; z.height = 184; p.tout(chat, '#ffffff'); p.finition(i, []); p.compose(); z.getContext('2d').drawImage(p.rendu, 0.245 * 768, 0.185 * 768, 0.51 * 768, 0.451 * 768, 0, 0, 208, 184); b.textContent = v.min ? v.min + ' pièces' : 'Gratuit'; d.append(z, b, PEINTURE.MAGIE[i]); M.append(d); });
+}
+// chaque cadeau lance de la peinture sur l'écran, avec le nom de la personne dedans
+function eclabousse(nom, n) {
+  const E = $('peintures'); while (E.children.length > 3) E.firstChild.remove(); const S = 'http://www.w3.org/2000/svg', s = document.createElementNS(S, 'svg'), c = PEINTURE.PALETTE[[2, 3, 5, 7, 9, 10][Math.floor(Math.random() * 6)]], p = document.createElementNS(S, 'path'), t = document.createElement('b'), d = document.createElement('div'), T = Math.min(620, 250 + Math.sqrt(n) * 22);
+  let q = ''; const bras = 13; for (let i = 0; i < bras * 2; i++) { const a = i * Math.PI / bras, k = i % 2 ? 44 + Math.random() * 6 : 58 + Math.random() * 38, w = 0.11, x = (a, k) => `${(100 + Math.cos(a) * k).toFixed(1)} ${(100 + Math.sin(a) * k).toFixed(1)}`; q += (i ? 'Q' + x(a - Math.PI / bras / 2, 42) + ' ' : 'M') + x(a - w, k) + (i % 2 ? '' : `Q${x(a, k + 13)} ${x(a + w, k)}`); } p.setAttribute('d', q + 'Z'); p.setAttribute('fill', c); s.setAttribute('viewBox', '0 0 200 200'); s.append(p);
+  t.className = 'o'; t.textContent = nom; t.style.fontSize = Math.min(54, T * 0.62 / Math.max(4, [...nom].length) * 1.5) + 'px'; d.style.cssText = `width:${T}px;height:${T}px;left:${Math.random() < 0.5 ? -20 + Math.random() * 60 : 1100 - T - Math.random() * 60}px;top:${830 - T / 2 + (Math.random() - 0.5) * 240}px`; d.append(s, t); E.append(d); setTimeout(() => d.remove(), 3600);
 }
 // merci à chaque personne, même pour une rose ; une rafale garde la même étiquette
 const mercis = new Map();
@@ -91,16 +106,17 @@ monde.surEvt = (v, e) => {
   if (v.k === 'commande') annonce('NOUVELLE COMMANDE', 'Un t-shirt pour ' + v.nom, 2000);
   if (v.k === 'pose') suivi = v.id;
   if (v.k === 'niveau') annonce('L’USINE GRANDIT !', v.quoi, 3400);
-  if (v.k === 'realisme') annonce(PEINTURE.NIVEAUX[v.n].nom.toUpperCase() + ' !', `Merci ${v.nom} ! ` + (v.n === 1 ? 'Pochoirs et emballage cadeau !' : v.n === 2 ? 'Pinceau, ton visage en pochoir !' : v.n === 3 ? 'Aérographe et 12 pochoirs !' : 'Feuille d’or et papier doré !'), 3200);
-  if (v.k === 'cadeau') { merci(v.nom, v.pieces); if (!v.commande && v.n) annonce(`MERCI ${v.nom.toUpperCase()} !`, 'Écris « t-shirt » + ton idée dans le chat', 4000); }
+  if (v.k === 'realisme') annonce(['', 'LE CONTOUR !', 'LE RELIEF !', 'L’ARC-EN-CIEL !', 'T-SHIRT EN OR !'][v.n], `Merci ${v.nom} ! Ton nom est sur l’étiquette`, 3200);
+  if (v.k === 'cadeau') { merci(v.nom, v.pieces); if (vue !== 'mur') eclabousse(v.nom, v.pieces); if (v.attente) annonce(`MERCI ${v.nom.toUpperCase()} !`, 'Tes pièces t’attendent sur ton t-shirt', 3000); }
   if (v.k === 'expedie') { annonce('EXPÉDIÉ !', `${v.nom}` + (v.note !== null ? ` · note du chat : ${String(v.note).replace('.', ',')}/10` : ''), 3000); garde(v); }
 };
 // garde l'image du t-shirt dans le dossier t-shirts/
-function garde(v) { const p = monde.peintures.get(v.id); if (!p) return; p.compose(); p.rendu.toBlob(b => { if (b) fetch('/garde?id=' + v.id + '&nom=' + encodeURIComponent(v.nom), { method: 'POST', body: b }).catch(() => {}); }, 'image/png'); }
+function garde(v) { if (apercu) return; const p = monde.peintures.get(v.id); if (!p) return; p.compose(); p.rendu.toBlob(b => { if (b) fetch('/garde?id=' + v.id + '&nom=' + encodeURIComponent(v.nom), { method: 'POST', body: b }).catch(() => {}); }, 'image/png'); }
 
 // ---------------------------------------------------------------- son (fabriqué ici, aucun fichier)
 let ac, maitre, muet = P.has('muet'), musique = !P.has('sansmusique'), bruitB, prochaineNote = 0, pasM = 0;
 function audio() {
+  if (apercu) { $('son').style.display = 'none'; return; }
   if (!ac) { ac = new AudioContext(); maitre = ac.createGain(); maitre.gain.value = muet ? 0 : 0.8; const c = ac.createDynamicsCompressor(); maitre.connect(c).connect(ac.destination); bruitB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = bruitB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   if (ac.state === 'suspended') ac.resume(); setTimeout(() => { if (ac.state === 'running') $('son').style.display = 'none'; }, 200);
 }
@@ -139,9 +155,11 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyM') 
 
 // ---------------------------------------------------------------- caméra : suit l'action toute seule
 let vue = 'dessin', suivi = 0, grand = false; const pos = new THREE.Vector3(0.98, 1.78, 1.45), cible = new THREE.Vector3(-0.02, 1.3, -0.85), V3 = THREE.Vector3;
-const FIXES = { dessin: [[1.12, 1.72, 1.12], [-0.03, 1.14, -0.85], 52], cartons: [[-2.05, 1.95, 0.45], [-2.72, 0.8, -2.3], 54], ville: [[0.6, 2.6, 5.6], [-0.9, 1.5, -2], 58], mur: [[-1.35, 2.1, 0.5], [4.1, 1.85, 0.5], 60] };
+const FIXES = { dessin: [[1.3, 1.95, 1.75], [-0.05, 0.98, -0.95], 54], cartons: [[-2.05, 1.95, 0.45], [-2.72, 0.8, -2.3], 54], ville: [[-0.4, 4.6, 8.6], [-0.4, 1.7, -2], 62], mur: [[-1.35, 2.1, 0.5], [4.1, 1.85, 0.5], 60] };
 function choisit(e) {
   if (plan === 'casque') return 'dessin'; if (plan !== 'auto') return plan; const dessine = monde.t - (monde.opT ?? -99) < 2.5;
+  // vue d'ensemble : 6 secondes de temps en temps, plus souvent quand personne ne dessine
+  if (choisit.large === undefined) choisit.large = monde.t + 20; if (monde.t > choisit.large && !e.enMain && !suivi) { choisit.finLarge = monde.t + 6; choisit.large = monde.t + (dessine ? 50 : 28); } if (monde.t < (choisit.finLarge || 0) && !e.enMain) return 'ville';
   if (dessine && monde.opT > (choisit.t || 0) + 0.2) { suivi = 0; return 'dessin'; }
   const c = suivi && e.chemises.find(x => x[0] === suivi); if (c) { choisit.t = monde.t; return c[1] < 0.97 ? 'usine' : 'cartons'; }
   if (monde.departT > 1.5 && !dessine) { choisit.mur = monde.t + 7.5; return 'cartons'; } if (suivi) suivi = 0;
@@ -150,10 +168,10 @@ function choisit(e) {
   return 'dessin';
 }
 function filme(e, dt) {
-  const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f; monde.client.visible = !!e.actuelle && v !== 'usine'; if (monde.nomC) monde.nomC.visible = v !== 'usine'; monde.geant.g.visible = v !== 'mur'; document.body.classList.toggle('mur', v === 'mur');   // le client ne cache pas les machines
+  const v = choisit(e), coupe = v !== vue; vue = v; let p, c, f; monde.client.visible = !!e.actuelle && v !== 'usine'; if (monde.nomC) monde.nomC.visible = v !== 'usine'; monde.geant.g.visible = v !== 'mur'; document.body.classList.toggle('mur', v === 'mur'); document.body.classList.toggle('large', v === 'ville');   // le client ne cache pas les machines
   if (v === 'usine') { const m = e.chemises.find(x => x[0] === suivi) || e.chemises[0], q = USINE.chemin(m ? m[1] : 0.5), coin = m && m[1] < 0.42; p = coin ? [2.15, 2.05, Math.max(-0.9, q[2] + 1.5)] : [q[0] - 1.25, 2.35, -0.98]; c = [q[0] - (coin ? 0 : 0.15), 0.95, q[2]]; f = coin ? 52 : 66; } else [p, c, f] = v === 'mur' && maCam.mode ? [FIXES.mur[0], [4.1, 2.32, 0.5], 76] : FIXES[v];   // avec la caméra : le mur recule et descend, son titre reste lisible
  
-  const a = coupe ? 1 : 1 - Math.exp(-dt * 2.5); pos.lerp(new V3(...p), a); cible.lerp(new V3(...c), a); cam.position.copy(pos).add(new V3(Math.sin(monde.t * 0.3) * 0.03, Math.sin(monde.t * 0.23) * 0.02, 0)); const as = innerWidth / innerHeight; cam.fov = as < 0.5625 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 0.5625 / as) * 180 / Math.PI : f; cam.updateProjectionMatrix(); cam.lookAt(cible);
+  const a = coupe ? 1 : 1 - Math.exp(-dt * 2.5); pos.lerp(new V3(...p), a); cible.lerp(new V3(...c), a); const large = v === 'ville' ? 1 : 0; cam.position.copy(pos).add(new V3(Math.sin(monde.t * 0.3) * (large ? 1.6 : 0.03), Math.sin(monde.t * 0.23) * (large ? 0.25 : 0.02), 0)); const as = innerWidth / innerHeight; cam.fov = as < 0.5625 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * 0.5625 / as) * 180 / Math.PI : f; cam.updateProjectionMatrix(); cam.lookAt(cible);
 }
 function fenetre(id, on, dessin) {
   const d = $(id); d.style.display = on ? 'block' : 'none'; if (!on) return;
@@ -161,14 +179,15 @@ function fenetre(id, on, dessin) {
   rendu.setScissorTest(true); rendu.setScissor(x, y, l, h); rendu.setViewport(x, y, l, h); rendu.clear(); rendu.shadowMap.autoUpdate = false; dessin(l / h); rendu.shadowMap.autoUpdate = true;
 }
 function image(dt) {
-  const e = monde.maj(dt); if (!e) return; const casque = oeil.suit(e, dt); grand = plan === 'casque' && casque; filme(e, dt); hud(e); const petite = casque && (grand || (oeil.on && vue !== 'mur')); document.body.classList.toggle('vr', petite);
+  const e = monde.maj(dt); if (!e) return; if (apercu) { retour.suit(); hud(e); return; } const casque = oeil.suit(e, dt); grand = plan === 'casque' && casque; filme(e, dt); hud(e); const petite = casque && (grand || (oeil.on && vue !== 'mur')); document.body.classList.toggle('vr', petite);
   rendu.setScissorTest(false); rendu.setViewport(0, 0, innerWidth, innerHeight); rendu.clear(); if (grand) oeil.rend(innerWidth / innerHeight); else rendu.render(monde.scene, cam);
   fenetre('pip', vue === 'dessin' && !grand && !!e.poste, () => rendu.render(monde.scene, cam2));
   // en grande vue du casque, la petite fenêtre montre Louis dans son atelier
   ecrit($('oeil').firstElementChild, grand ? 'Mon atelier' : 'Dans mon casque');
   fenetre('oeil', petite, a => { if (!grand) return oeil.rend(a); const v = cam.aspect; cam.aspect = a; cam.updateProjectionMatrix(); rendu.render(monde.scene, cam); cam.aspect = v; });
+  retour.envoie(dt);
 }
-if (souvenir('camera')) maCam.bascule(souvenir('camera'));
-let avant = performance.now(); const PAS = 1000 / (Number(P.get('ips')) || 30);
+if (apercu) document.body.classList.add('apercu'); else if (souvenir('camera')) maCam.bascule(souvenir('camera'));
+let avant = performance.now(); const PAS = 1000 / (Number(P.get('ips')) || (apercu ? 8 : 30));
 function boucle(n) { requestAnimationFrame(boucle); if (n - avant < PAS - 3) return; const dt = Math.min(0.1, (n - avant) / 1000); avant = n; image(dt); }
 if (P.has('pause')) window.unPas = image; else requestAnimationFrame(boucle);

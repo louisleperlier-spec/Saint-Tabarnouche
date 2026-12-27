@@ -38,17 +38,21 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 
 « je veux un t-shirt de mon chat », « t-shirt avec un castor », « ma photo de profil ». Pendant qu'un t-shirt roule, ils donnent une note de 0 à 10.
 
-## Réalisme selon les pièces de la personne
+## La magie des cadeaux
+
+Toutes les pièces données pendant un t-shirt s'additionnent et l'embellissent tout de suite : 10 = contour, 100 = relief, 500 = arc-en-ciel, 1000 = or. Dès 1 pièce, le nom de la personne est cousu sur l'étiquette et de la peinture éclabousse l'écran. Si la personne a déjà une commande en attente, ses pièces vont à son t-shirt.
+
+## Outils débloqués aux mêmes paliers
 
 | Pièces | Niveau | Outils | Pochoirs | Emballage |
 | --- | --- | --- | --- | --- |
 | Gratuit | Dessin d'enfant | crayon de cire | aucun | carton simple |
-| 10 | Bande dessinée | feutre, pixels, remplissage, étampes, texte, photo | 4 formes | rouge à pois |
+| 10 | Bande dessinée | feutre, pixels, remplissage, étampes, texte | 4 formes | rouge à pois |
 | 100 | Peinture | pinceau | 8 formes et le visage de la personne | carreaux |
 | 500 | Réaliste | aérographe, estompage | 12 formes et le visage | flocons |
 | 1000 | Chef-d'œuvre | feuille d'or | 12 formes et le visage | doré |
 
-Le jeu donne de meilleurs outils et rend la photo de profil plus vraie. Le reste du dessin, c'est toi qui le fais. Le collègue peut changer le niveau à la main.
+Le collègue peut changer le niveau à la main.
 
 Tous les cadeaux remplissent aussi la jauge de l'usine (150, 500, 1200, 2500 et 5000 pièces), qui débloque cinq améliorations.
 
@@ -57,6 +61,10 @@ Tous les cadeaux remplissent aussi la jauge de l'usine (150, 500, 1200, 2500 et 
 Ils sont débranchés au départ. Le 16 décembre, TikTok a limité deux lives 10 à 15 minutes après l'arrivée du jeu à l'écran. Reste à la caméra et au micro, et attends environ 30 minutes avant de les brancher. Ça baisse le risque, sans l'enlever.
 
 Une fois branchés, l'écran montre le menu des cinq niveaux, combien de pièces manquent pour le prochain, et un merci pour chaque don. L'ordre des commandes ne change jamais.
+
+## Si le jeu redémarre
+
+La partie est gardée dans `etat.json` (commandes, dessin, jauge, cadeaux branchés) et reprend où elle était, si l'arrêt dure moins de 3 heures. Le compte TikTok suivi se change sur la page du collègue.
 
 ## Le mur des t-shirts
 

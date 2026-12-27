@@ -6,11 +6,11 @@
   const TAILLES = [0.01, 0.024, 0.055];
   const NIVEAUX = [
     { nom: 'Dessin d’enfant', min: 0, outils: ['cire', 'gomme'] },
-    { nom: 'Bande dessinée', min: 10, outils: ['trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'cire', 'gomme'] },
-    { nom: 'Peinture', min: 100, outils: ['aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'cire', 'gomme'] },
-    { nom: 'Réaliste', min: 500, outils: ['aero', 'doigt', 'aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'cire', 'gomme'] },
-    { nom: 'Chef-d’œuvre', min: 1000, outils: ['or', 'aero', 'doigt', 'aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'cire', 'gomme'] }];
-  const NOMS = { cire: 'Crayon de cire', trait: 'Feutre', pixel: 'Pixels', aqua: 'Pinceau', aero: 'Aérographe', doigt: 'Estomper', or: 'Feuille d’or', remplir: 'Remplir', etampe: 'Étampe', texte: 'Écrire', photo: 'Photo', pochoir: 'Pochoir', gomme: 'Effacer' };
+    { nom: 'Bande dessinée', min: 10, outils: ['trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] },
+    { nom: 'Peinture', min: 100, outils: ['aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] },
+    { nom: 'Réaliste', min: 500, outils: ['aero', 'doigt', 'aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] },
+    { nom: 'Chef-d’œuvre', min: 1000, outils: ['or', 'aero', 'doigt', 'aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] }];
+  const NOMS = { cire: 'Crayon de cire', trait: 'Feutre', pixel: 'Pixels', aqua: 'Pinceau', aero: 'Aérographe', doigt: 'Estomper', or: 'Feuille d’or', remplir: 'Remplir', etampe: 'Étampe', texte: 'Écrire', pochoir: 'Pochoir', gomme: 'Effacer' };
   // pochoirs : formes découpées dans un carton, dessinées ici dans un carré de 100 (les trous en trop restent du carton)
   const POCHOIRS = [
     { nom: 'Cœur', d: 'M50 90C20 66 6 50 6 32C6 16 18 8 29 8C39 8 46 13 50 22C54 13 61 8 71 8C82 8 94 16 94 32C94 50 80 66 50 90Z' },
@@ -37,15 +37,6 @@
   // hasard stable : le même dessin donne les mêmes grains sur tous les écrans
   const grain = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   const rgba = (c, a) => `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})`;
-  // la photo suit le niveau : bande dessinée, peinture, vraie photo
-  const filtrees = new Map();
-  function filtre(i, f) {
-    if (f >= 3) return i; const cle = i.src + f; if (filtrees.has(cle)) return filtrees.get(cle);
-    const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }), m = Math.min(i.naturalWidth, i.naturalHeight), a = [(i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m];
-    if (f === 2) { const p = document.createElement('canvas'); p.width = p.height = 64; p.getContext('2d').drawImage(i, ...a, 0, 0, 64, 64); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; for (let k = 0; k < 2600; k++) { const x = Math.floor(grain(k, 1) * n), y = Math.floor(grain(k, 2) * n), j = (y * n + x) * 4; g.fillStyle = `rgba(${d[j]},${d[j + 1]},${d[j + 2]},.75)`; g.save(); g.translate(x, y); g.rotate(grain(x >> 5, y >> 5) * 3); g.beginPath(); g.ellipse(0, 0, 9, 3, 0, 0, 7); g.fill(); g.restore(); } }
-    else { g.drawImage(i, ...a, 0, 0, n, n); const d = g.getImageData(0, 0, n, n), s = d.data, l = k => s[k] * 0.3 + s[k + 1] * 0.59 + s[k + 2] * 0.11, L = new Float32Array(n * n); for (let k = 0; k < n * n; k++) L[k] = l(k * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = y * n + x, b = k * 4, bord = x > 1 && y > 1 && x < n - 2 && y < n - 2 ? Math.abs(L[k + 2] - L[k - 2]) + Math.abs(L[k + 2 * n] - L[k - 2 * n]) : 0; for (let q = 0; q < 3; q++) s[b + q] = bord > 70 ? 15 : Math.min(255, Math.round(s[b + q] / 64) * 64 + 10); } g.putImageData(d, 0, 0); }
-    filtrees.set(cle, c); return c;
-  }
   const images = new Map();
   function image(u, pret) { let i = images.get(u); if (!i) { i = new Image(); i.attente = []; i.onload = () => { i.ok = true; i.attente.splice(0).forEach(f => f()); }; i.src = u; images.set(u, i); } if (!i.ok && pret && !i.attente.includes(pret)) i.attente.push(pret); return i.ok ? i : null; }
   const toile = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
@@ -54,7 +45,9 @@
     const p = (x, y) => [x * N, y * N]; g.beginPath(); g.moveTo(...p(0.36, 0.06)); g.quadraticCurveTo(...p(0.5, 0.17), ...p(0.64, 0.06)); g.lineTo(...p(0.76, 0.1)); g.quadraticCurveTo(...p(0.8, 0.115), ...p(0.825, 0.15)); g.lineTo(...p(0.975, 0.38)); g.lineTo(...p(0.85, 0.465)); g.lineTo(...p(0.775, 0.37)); g.lineTo(...p(0.78, 0.94)); g.quadraticCurveTo(...p(0.5, 0.965), ...p(0.22, 0.94)); g.lineTo(...p(0.225, 0.37)); g.lineTo(...p(0.15, 0.465)); g.lineTo(...p(0.025, 0.38)); g.lineTo(...p(0.175, 0.15)); g.quadraticCurveTo(...p(0.2, 0.115), ...p(0.24, 0.1)); g.closePath();
   }
   class Peinture {
-    constructor() { this.encre = toile(); this.ge = this.g = this.encre.getContext('2d', { willReadFrequently: true }); this.poch = null; this.rendu = toile(); this.r = this.rendu.getContext('2d'); this.couleur = '#ffffff'; this.ops = []; this.sale = true; this.version = 0; this.refait = () => this.tout(this.ops, this.couleur); }
+    constructor() { this.encre = toile(); this.ge = this.g = this.encre.getContext('2d', { willReadFrequently: true }); this.poch = null; this.rendu = toile(); this.r = this.rendu.getContext('2d'); this.couleur = '#ffffff'; this.ops = []; this.sale = true; this.version = 0; this.fini = 0; this.mains = []; this.refait = () => this.tout(this.ops, this.couleur); }
+    // la magie des cadeaux : 1 contour, 2 relief, 3 arc-en-ciel, 4 or ; mains = noms cousus sur l'étiquette
+    finition(n = 0, mains = []) { if (n === this.fini && mains.length === this.mains.length) return; this.fini = n; this.mains = mains; this.magieT = 0; this.sale = true; }
     tout(ops, couleur) { this.ops = ops.map(o => ({ ...o, p: o.p && o.p.slice() })); this.couleur = couleur; this.poch = null; this.g = this.ge; this.g.clearRect(0, 0, N, N); for (const o of this.ops) this.dessine(o, 0); this.sale = true; }
     ajoute(o) {
       if (o.t === 'suite') { const d = this.ops[this.ops.length - 1]; if (!d?.p) return; const i = d.p.length; d.p.push(...o.p); this.dessine(d, i); }
@@ -81,7 +74,6 @@
       else if (o.t === 'remplir') this.remplir(o);
       else if (o.t === 'etampe') { g.font = `${o.e * N * 0.85}px "Apple Color Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ETAMPES[o.i], o.x * N, o.y * N); }
       else if (o.t === 'texte') { let h = o.e * N * 0.55; g.textAlign = 'center'; g.textBaseline = 'middle'; do g.font = `900 ${h}px Nunito, system-ui, sans-serif`; while (g.measureText(o.s).width > N * 0.54 && (h *= 0.92) > 10); g.lineJoin = 'round'; g.lineWidth = h * 0.16; g.strokeStyle = /^#(f|e|d)/i.test(o.c) ? '#111318' : '#ffffff'; g.strokeText(o.s, o.x * N, o.y * N); g.fillStyle = o.c; g.fillText(o.s, o.x * N, o.y * N); }
-      else if (o.t === 'photo') { const i = image(o.u, this.refait), r = o.e * N / 2; if (i) { g.beginPath(); g.arc(o.x * N, o.y * N, r, 0, 7); g.save(); g.clip(); const q = filtre(i, o.f ?? 4), l = q.naturalWidth || q.width, h = q.naturalHeight || q.height, c = Math.min(l, h); g.drawImage(q, (l - c) / 2, (h - c) / 2, c, c, o.x * N - r, o.y * N - r, r * 2, r * 2); g.restore(); g.lineWidth = r * 0.07; g.strokeStyle = o.f >= 4 ? '#e0a526' : '#111318'; g.stroke(); } }
       g.restore();
     }
     // outils à matière : on pose de petites touches le long du geste
@@ -104,10 +96,29 @@
       while (pile.length) { let i = pile.pop(); if (!pareil(i)) continue; const y = Math.floor(i / N) * N; while (i > y && pareil(i - 1)) i--; let h = false, b = false; for (; i < y + N && pareil(i); i++) { a[i] = neuf; if (y > 0) { const p = pareil(i - N); if (p && !h) pile.push(i - N); h = p; } if (y < N * (N - 1)) { const p = pareil(i + N); if (p && !b) pile.push(i + N); b = p; } } }
       this.g.putImageData(d, 0, 0);
     }
+    // Dessous (contour, lueur) et dessus (brillant, étoiles), à demi-taille et refaits au plus 3 fois par seconde : le trait reste fluide dans le casque.
+    couches() {
+      const n = N / 2, f = this.fini, neuve = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; }, [sil, sous, sur] = this.mag ||= [neuve(), neuve(), neuve()], q = sil.getContext('2d', { willReadFrequently: true }), a = sous.getContext('2d'), b = sur.getContext('2d');
+      const teinte = c => { q.globalCompositeOperation = 'copy'; q.drawImage(this.encre, 0, 0, n, n); q.globalCompositeOperation = 'source-in'; q.fillStyle = c; q.fillRect(0, 0, n, n); }, anneau = r => { for (let i = 0; i < 16; i++) a.drawImage(sil, Math.cos(i * Math.PI / 8) * r, Math.sin(i * Math.PI / 8) * r); };
+      a.clearRect(0, 0, n, n); b.clearRect(0, 0, n, n); const v = q.createLinearGradient(n * 0.25, n * 0.2, n * 0.75, n * 0.8);
+      if (f === 3) ['#e8384f', '#f08a24', '#ffd23f', '#25a55f', '#2f7de1', '#8a4be0', '#ff6fb5'].forEach((c, i) => v.addColorStop(i / 6, c)); else if (f >= 4) ['#9a6a12', '#ffd968', '#c98a16', '#fff3b8', '#e0a526', '#9a6a12'].forEach((c, i) => v.addColorStop(i / 5, c));
+      if (f >= 2) { teinte('rgba(20,15,50,.9)'); a.save(); a.shadowColor = 'rgba(20,15,50,.55)'; a.shadowBlur = 12; a.shadowOffsetX = 5; a.shadowOffsetY = 9; a.drawImage(sil, 0, 0); a.restore(); }
+      teinte(f >= 3 ? v : '#1b2347'); anneau(f >= 3 ? 9 : 5.5); teinte('#ffffff'); anneau(f >= 3 ? 4.5 : 3);
+      if (f >= 2) { const l = b.createLinearGradient(0, n * 0.2, 0, n * 0.75); l.addColorStop(0, 'rgba(255,255,255,.42)'); l.addColorStop(0.45, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(15,10,45,.3)'); b.drawImage(sil, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = l; b.fillRect(0, 0, n, n); b.globalCompositeOperation = 'source-over'; }
+      if (f >= 3) {                                                           // étoiles posées sur le bord du dessin
+        const d = q.getImageData(0, 0, n, n).data, plein = (x, y) => d[(y * n + x) * 4 + 3] > 90, l = []; for (let y = 8; y < n - 8; y += 6) for (let x = 8; x < n - 8; x += 6) if (plein(x, y) && (!plein(x - 6, y) || !plein(x + 6, y) || !plein(x, y - 6) || !plein(x, y + 6))) l.push([x, y]);
+        const pose = []; l.sort((p, w) => grain(p[0], p[1]) - grain(w[0], w[1])); for (const p of l) { if (pose.length >= (f >= 4 ? 16 : 9)) break; if (pose.every(w => Math.hypot(w[0] - p[0], w[1] - p[1]) > 34)) pose.push(p); }
+        b.fillStyle = '#fff'; b.strokeStyle = f >= 4 ? '#c98a16' : '#8a4be0'; b.lineWidth = 1.6; for (const [x, y] of pose) { const t = 7 + grain(y, x) * 8; b.beginPath(); for (let i = 0; i < 8; i++) { const k = i % 2 ? t * 0.28 : t, w = i * Math.PI / 4; b.lineTo(x + Math.cos(w) * k, y + Math.sin(w) * k); } b.closePath(); b.fill(); b.stroke(); }
+      }
+    }
+    etiquette(r) {
+      if (!this.mains.length) return; const x = 0.5 * N, y = 0.862 * N, l = 330, h = 46, m = this.mains, reste = m.length - 3, t = m.slice(0, 3).join(', ') + (reste > 0 ? ` +${reste}` : '');
+      r.fillStyle = '#fff6e3'; r.strokeStyle = this.fini >= 4 ? '#c98a16' : '#d42a35'; r.lineWidth = 3; r.beginPath(); r.roundRect(x - l / 2, y - h / 2, l, h, 7); r.fill(); r.setLineDash([7, 5]); r.stroke(); r.setLineDash([]); r.fillStyle = '#1b2347'; r.textAlign = 'center'; r.textBaseline = 'middle'; r.font = '900 27px Nunito, system-ui, sans-serif'; r.fillText('Merci ' + t, x, y + 1, l - 20);
+    }
     static masque() { if (!this.m) { const c = toile(), g = c.getContext('2d'); forme(g); g.fill(); const d = g.getImageData(0, 0, N, N).data; this.m = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) this.m[i] = d[i * 4 + 3] > 100 ? 1 : 0; } return this.m; }
     // image finale : tissu + encre + plis. Rend true si elle a changé.
     compose() {
-      if (!this.sale) return false; this.sale = false; this.version++; this.fond(); const r = this.r; r.clearRect(0, 0, N, N); r.save(); forme(r); r.fillStyle = this.couleur; r.fill(); r.clip(); r.drawImage(this.encre, 0, 0);
+      const h = performance.now(), magie = this.fini && this.ops.length; if (!this.sale && !(magie && this.magieV !== this.version && h - this.magieT > 330)) return false; if (this.sale) this.version++; this.sale = false; this.fond(); if (magie && (!this.mag || h - this.magieT > 330)) { this.couches(); this.magieT = h; this.magieV = this.version; } const r = this.r; r.clearRect(0, 0, N, N); r.save(); forme(r); r.fillStyle = this.couleur; r.fill(); r.clip(); if (magie) r.drawImage(this.mag[1], 0, 0, N, N); r.drawImage(this.encre, 0, 0); if (magie) r.drawImage(this.mag[2], 0, 0, N, N); this.etiquette(r);
       const fonce = parseInt(this.couleur.slice(1, 3), 16) < 70, om = fonce ? 'rgba(255,255,255,' : 'rgba(20,25,60,';
       let d = r.createLinearGradient(0.2 * N, 0, 0.8 * N, 0); d.addColorStop(0, om + '.16)'); d.addColorStop(0.16, om + '0)'); d.addColorStop(0.84, om + '0)'); d.addColorStop(1, om + '.16)'); r.fillStyle = d; r.fillRect(0, 0, N, N);
       r.strokeStyle = om + '.22)'; r.lineWidth = 3; for (const s of [-1, 1]) { r.beginPath(); r.moveTo((0.5 + s * 0.285) * N, 0.12 * N); r.quadraticCurveTo((0.5 + s * 0.255) * N, 0.24 * N, (0.5 + s * 0.275) * N, 0.4 * N); r.stroke(); }
@@ -115,5 +126,5 @@
       r.lineWidth = 15; r.beginPath(); r.moveTo(0.36 * N, 0.06 * N); r.quadraticCurveTo(0.5 * N, 0.17 * N, 0.64 * N, 0.06 * N); r.stroke(); r.restore(); forme(r); r.lineWidth = 4; r.strokeStyle = fonce ? '#4a5070' : '#56608a'; r.stroke(); if (this.poch) r.drawImage(this.poch.carton, 0, 0); return true;
     }
   }
-  Object.assign(window, { Peinture, PEINTURE: { N, ETAMPES, PALETTE, TISSUS, TAILLES, NIVEAUX, NOMS, POCHOIRS, NB_POCHOIRS, image } });
+  Object.assign(window, { Peinture, PEINTURE: { N, ETAMPES, PALETTE, TISSUS, TAILLES, MAGIE: ['Dessin', 'Contour', 'Relief', 'Arc-en-ciel', 'Or'], NIVEAUX, NOMS, POCHOIRS, NB_POCHOIRS, image } });
 })();

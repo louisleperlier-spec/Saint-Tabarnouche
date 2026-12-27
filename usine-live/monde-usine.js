@@ -162,7 +162,8 @@
     // ---------------------------------------------------------- messages du serveur
     peinture(id) { let p = this.peintures.get(id); if (!p) { p = new Peinture(); p.tex = new T.CanvasTexture(p.rendu); p.tex.colorSpace = T.SRGBColorSpace; p.tex.generateMipmaps = false; p.tex.minFilter = T.LinearFilter; this.peintures.set(id, p); } return p; }
     recoit(m) {
-      if (m.type === 'dessin') { this.peinture(m.id).tout(m.ops, m.couleur); this.cour = Math.max(this.cour, m.id); }
+      if (m.type === 'dessin') { const p = this.peinture(m.id); p.tout(m.ops, m.couleur); p.finition(m.fini, m.mains); this.cour = Math.max(this.cour, m.id); }
+      else if (m.type === 'fini') this.peinture(m.id).finition(m.fini, m.mains);
       else if (m.type === 'op') { this.peinture(m.id).ajoute(m.op); this.vuOp(m.op); }
       else if (m.type === 'mur') { const n = m.total > this.murT.total && this.e; this.murT.recoit(m); if (n) this.et.jet(MUR.x - 0.3, 3.4, MUR.z, 60, FETE, 1.8); }
       else if (m.type === 'etat') { this.e = m; this.cour = m.dessin; for (const v of m.evts) { this.effet(v); this.surEvt(v, m); } this.menage(); }

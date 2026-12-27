@@ -85,7 +85,6 @@ function agit(i, m, e, dt) {
       if (t === 'remplir') { const op = { t, c, x: b.x, y: b.y }; ajoute(op); envoie({ type: 'op', op }); }
       else if (t === 'etampe') { const op = { t, i: etat.etampe, x: b.x, y: b.y, e: gros }; ajoute(op); envoie({ type: 'op', op }); }
       else if (t === 'texte') { const op = { t, c, x: b.x, y: b.y, e: gros * 0.7, s: e.actuelle?.nom || 'SAINT-T' }; ajoute(op); envoie({ type: 'op', op }); }
-      else if (t === 'photo') { if (e.actuelle?.avatar) envoie({ type: 'op', op: { t, u: e.actuelle.avatar, x: b.x, y: b.y, e: gros } }); else note(150, 0, 0.2, 0.15, 90); }
       else if (t === 'pochoir') { const v = etat.pochoir === 'u', op = v ? { t, u: e.actuelle?.avatar, x: b.x, y: b.y, e: [0.3, 0.42, 0.56][etat.taille] } : { t, i: etat.pochoir, x: b.x, y: b.y, e: [0.3, 0.42, 0.56][etat.taille] }; if (!v || op.u) { ajoute(op); envoie({ type: 'op', op }); etat.outil = etat.avant === 'gomme' || etat.avant === 'pochoir' ? 'trait' : etat.avant; } }
       else { vide(); trait = { main: i, x: b.x, y: b.y }; const op = { t, c, e: e0, p: [b.x, b.y] }; ajoute(op); envoie({ type: 'op', op }); }
       vibre(i, 0.3, 20);
@@ -137,7 +136,7 @@ rendu.setAnimationLoop((n, frame) => {
   const dt = Math.min(0.1, (n - avant) / 1000 || 0.016); avant = n; const l = frame && rendu.xr.isPresenting ? lis(frame) : null, e = monde.e;
   if (l && e) {
     mains.forEach((m, i) => agit(i, m, e, dt));
-    bouts.forEach((b, i) => { const t = mains[i].but; b.visible = !!t && !e.enMain; if (t) { const k = t.sur === 'toile'; b.position.copy(t.p); b.quaternion.copy(k ? plan.quaternion : palette.quaternion); b.translateZ(0.004); const u = etat.outil; b.scale.setScalar(k ? Math.max(0.012, ['remplir', 'etampe', 'texte', 'photo'].includes(u) ? 0.02 : O.TAILLES[etat.taille] * CHEVALET.t * (u === 'aero' ? 2.4 : 1)) : 0.018); b.material.color.set(k && u !== 'gomme' ? etat.couleur : '#ffffff'); } });
+    bouts.forEach((b, i) => { const t = mains[i].but; b.visible = !!t && !e.enMain; if (t) { const k = t.sur === 'toile'; b.position.copy(t.p); b.quaternion.copy(k ? plan.quaternion : palette.quaternion); b.translateZ(0.004); const u = etat.outil; b.scale.setScalar(k ? Math.max(0.012, ['remplir', 'etampe', 'texte'].includes(u) ? 0.02 : O.TAILLES[etat.taille] * CHEVALET.t * (u === 'aero' ? 2.4 : 1)) : 0.018); b.material.color.set(k && u !== 'gomme' ? etat.couleur : '#ffffff'); } });
     envoiT += dt; if (envoiT > 0.03) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(l.tete), mains: l.mains.map(r), vue: { rayons: lasers.map(m => (m.visible ? r([...m.position.toArray(), ...m.quaternion.toArray(), m.scale.z]) : null)), palette: palVue && { etat: palVue.etat, survol: palVue.survol } } }); }
   } else [...lasers, ...bouts].forEach(m => { m.visible = false; });
   if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); } majMot(n); monde.maj(dt, l); rendu.render(monde.scene, cam);

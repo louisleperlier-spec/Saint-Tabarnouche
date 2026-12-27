@@ -3,10 +3,10 @@ export const NB_ETAMPES = 16;
 // Niveaux de réalisme : pièces données par la personne → outils permis sur SON t-shirt.
 export const NIVEAUX = [
   { pieces: 0, nom: 'Dessin d’enfant', outils: ['cire', 'gomme'] },
-  { pieces: 10, nom: 'Bande dessinée', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir'] },
-  { pieces: 100, nom: 'Peinture', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'aqua'] },
-  { pieces: 500, nom: 'Réaliste', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'aqua', 'aero', 'doigt'] },
-  { pieces: 1000, nom: 'Chef-d’œuvre', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'photo', 'pochoir', 'aqua', 'aero', 'doigt', 'or'] }
+  { pieces: 10, nom: 'Bande dessinée', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir'] },
+  { pieces: 100, nom: 'Peinture', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'aqua'] },
+  { pieces: 500, nom: 'Réaliste', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'aqua', 'aero', 'doigt'] },
+  { pieces: 1000, nom: 'Chef-d’œuvre', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'aqua', 'aero', 'doigt', 'or'] }
 ];
 // Pochoirs : réservés aux t-shirts des personnes qui donnent. Nombre permis par niveau ; le visage (photo de profil) à partir du niveau 2.
 export const POCHOIRS = [0, 4, 8, 12, 12];
@@ -26,7 +26,6 @@ export function nettoie(o, niveau = 4) {
   const e = n(o.e, 0.05, 0.8) ?? 0.25;
   if (o.t === 'etampe') { const i = Math.floor(o.i); return i >= 0 && i < NB_ETAMPES ? { t: o.t, i, x, y, e } : null; }
   if (o.t === 'texte') return { t: o.t, c: couleur(o.c), x, y, e, s: String(o.s || '').replace(/[\u0000-\u001f]/g, '').slice(0, 24) };
-  if (o.t === 'photo') return /^\/avatar\/[a-z0-9]{1,24}$/.test(o.u) ? { t: o.t, u: o.u, x, y, e, f: niveau } : null;
   if (o.t === 'pochoir') {
     if (o.u) return niveau >= 2 && /^\/avatar\/[a-z0-9]{1,24}$/.test(o.u) ? { t: o.t, u: o.u, x, y, e } : null;
     const i = Math.floor(o.i); return i >= 0 && i < POCHOIRS[niveau] ? { t: o.t, i, x, y, e } : null;

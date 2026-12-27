@@ -53,19 +53,17 @@ export class Usine {
   prend(id) {
     const i = this.commandes.findIndex(x => x.id === id && x.ok); if (i < 0) return;
     if (this.enMain) return;
-    this.actuelle = this.commandes.splice(i, 1)[0]; this.chrono = this.r.chrono; this.evt('commande', { nom: this.actuelle.nom });
+    this.actuelle = this.commandes.splice(i, 1)[0]; this.chrono = this.r.chrono; this.evt('commande', { nom: this.actuelle.nom }); if (this.actuelle.pieces) this.magie(this.actuelle.nom, Math.max(0, this.actuelle.pieces - this.dessin.pieces)); else this.outils();
   }
   // Réalisme : monte avec les pièces de la personne, ou à la main par le collègue.
   get real() { return this.actuelle ? this.actuelle.real : 4; }
-  realisme(id, n) { const c = this.actuelle?.id === id ? this.actuelle : this.commandes.find(x => x.id === id); if (c && n >= 0 && n <= 4) { c.real = Math.floor(n); if (c === this.actuelle) this.photos(); } }
-  // les photos déjà posées suivent le nouveau niveau
-  photos() { for (const o of this.dessin.ops) if (o.t === 'photo' && o.f !== this.real) { o.f = this.real; this.redessine = true; } }
+  realisme(id, n) { const c = this.actuelle?.id === id ? this.actuelle : this.commandes.find(x => x.id === id); if (c && n >= 0 && n <= 4) c.real = Math.floor(n); }
   // le carton du pochoir s'enlève toujours avant de partir
   sansPochoir() { const p = this.dessin.ops.findLast(o => o.t === 'pochoir'); if (p && p.i !== -1) { this.dessin.ops.push({ t: 'pochoir', i: -1 }); this.redessine = true; } }
   suivante() { const c = this.commandes.find(x => x.ok); if (c) this.prend(c.id); return !!c; }
 
   // ------------------------------------------------------------ dessin en cours
-  neuf() { this.dessin = { id: this.id++, couleur: '#ffffff', ops: [] }; this.dessins.set(this.dessin.id, this.dessin); this.enMain = null; }
+  neuf() { this.dessin = { id: this.id++, couleur: '#ffffff', ops: [], pieces: 0, fini: 0, mains: [] }; this.dessins.set(this.dessin.id, this.dessin); this.enMain = null; }
   op(brut) {
     if (this.enMain) return null;
     const o = nettoie(brut, this.real); if (!o) return null;
@@ -125,20 +123,42 @@ export class Usine {
     this.touche(p.etape === 0 ? String(TAILLES.indexOf(p.taille) + 1) : p.etape === 1 ? 'espace' : p.etape === 1.5 ? String(p.real) : p.etape === 2 ? p.code[p.lettres] : 'entree', true);
   }
 
-  // ------------------------------------------------------------ cadeaux : l'usine avance pour tout le monde, et le t-shirt de la personne devient plus réaliste
+  // ------------------------------------------------------------ cadeaux
+  // La magie : toutes les pièces données pendant un t-shirt l'embellissent (contour, relief, arc-en-ciel, or), et le nom de chaque personne est cousu sur l'étiquette.
+  magie(nom, pieces) {
+    const d = this.dessin; d.pieces += pieces; const n = niveauPour(d.pieces);
+    if (nom && !d.mains.includes(nom) && d.mains.length < 200) { d.mains.push(nom); this.finiNeuf = true; }
+    if (n > d.fini) { d.fini = n; this.finiNeuf = true; this.evt('realisme', { nom, n }); }
+    this.outils();
+  }
+  outils() { const c = this.actuelle; if (c && this.dessin.fini > c.real) c.real = this.dessin.fini; }
+  // Le cadeau va à la commande en attente de la personne si elle en a une, sinon au t-shirt en cours. L'ordre des commandes ne change jamais.
   cadeau(nom, pieces, cle = '') {
     const p = Math.max(1, Math.floor(pieces) || 1);
     // sa commande : par son compte, ou par son nom si le collègue l'a écrite à la main
     const sienne = x => x && (cle && x.cle === cle || !x.cle && x.nom.toLowerCase() === nom.toLowerCase()), c = sienne(this.actuelle) ? this.actuelle : this.commandes.find(sienne);
     const total = (c && !c.cle ? c.pieces : this.dons.get(cle) || 0) + p, n = niveauPour(total); if (cle && (!c || c.cle)) this.dons.set(cle, total);
-    if (c) { c.pieces = total; if (n > c.real) { c.real = n; if (c === this.actuelle) { this.photos(); this.evt('realisme', { nom, n }); } } }
+    if (c) { c.pieces = total; if (n > c.real) c.real = n; }
+    if (!c || c === this.actuelle) this.magie(nom, p);
     this.merci.set(nom, (this.merci.get(nom) || 0) + p); if (this.merci.size > 2000) this.merci.clear();
     this.turbo = Math.min(this.r.turboMax, this.turbo + Math.max(2, p * this.r.secondesParPiece));
-    this.evt('cadeau', { nom, pieces: p, commande: !!c, n }); this.gagne(p);
+    this.evt('cadeau', { nom, pieces: p, attente: !!c && c !== this.actuelle }); this.gagne(p);
   }
   gagne(n) {
     this.points += n;
     while (this.niveau < this.r.niveaux.length && this.points >= this.r.niveaux[this.niveau]) { this.niveau++; this.evt('niveau', { n: this.niveau, quoi: AMELIORATIONS[this.niveau - 1] }); }
+  }
+
+  // ------------------------------------------------------------ garder la partie si le jeu redémarre
+  sauve() {
+    const { id, commandes, actuelle, chrono, dessin, points, niveau, turbo, livres, mur, noms, robot2 } = this;
+    return { id, commandes, actuelle, chrono, dessin: dessin.id, dessins: [...this.dessins.values()], points, niveau, turbo, livres, mur, noms, robot2, dons: [...this.dons], merci: [...this.merci], infosT: [...this.infosT], chemises: this.chemises.map(c => ({ ...c, notes: [...c.notes] })) };
+  }
+  restaure(s) {
+    const d = s.dessins.map(x => ({ pieces: 0, fini: 0, mains: [], ...x })), cour = d.find(x => x.id === s.dessin); if (!cour) return false;
+    for (const k of ['commandes', 'actuelle', 'chrono', 'points', 'niveau', 'turbo', 'livres', 'mur', 'noms', 'robot2']) if (s[k] !== undefined) this[k] = s[k];
+    this.id = Math.max(s.id, ...d.map(x => x.id + 1)); this.dessins = new Map(d.map(x => [x.id, x])); this.dessin = cour; for (const k of ['dons', 'merci', 'infosT']) this[k] = new Map(s[k] || []);
+    this.chemises = (s.chemises || []).map(c => ({ ...c, notes: new Map(c.notes) })); this.poste = null; this.enMain = null; return true;
   }
 
   // ------------------------------------------------------------ temps
@@ -162,7 +182,7 @@ export class Usine {
     const i = {
       type: 'etat', t: n(this.t), dessin: this.dessin.id, enMain: this.enMain, chrono: Math.ceil(this.chrono || 0), actuelle: this.actuelle && { nom: this.actuelle.nom, id: this.actuelle.id, real: this.actuelle.real, pieces: this.actuelle.pieces, type: this.actuelle.type, texte: this.actuelle.texte, avatar: this.actuelle.avatar },
       suite: this.commandes.filter(x => x.ok).slice(0, 3).map(x => x.nom), chemises: this.chemises.map(x => [x.id, n(x.s), x.nom]), vote: c && c.s < 1 ? { nom: c.nom, n: c.notes.size, moy: this.moyenne(c) } : null,
-      poste: this.poste, points: this.points, niveau: this.niveau, seuils: this.r.niveaux, prochaine: AMELIORATIONS[this.niveau] || '', turbo: Math.ceil(this.turbo), livres: this.livres, mur: this.mur, merci: [...this.merci].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]), noms: this.noms,
+      poste: this.poste, magie: { n: this.dessin.fini, pieces: this.dessin.pieces, mains: this.dessin.mains.length }, points: this.points, niveau: this.niveau, seuils: this.r.niveaux, prochaine: AMELIORATIONS[this.niveau] || '', turbo: Math.ceil(this.turbo), livres: this.livres, mur: this.mur, merci: [...this.merci].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]), noms: this.noms,
       j1: this.j1La ? [this.j1.tete, ...this.j1.mains] : null, evts: this.evts
     };
     this.evts = []; return i;
