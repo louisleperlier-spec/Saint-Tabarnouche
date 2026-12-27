@@ -35,7 +35,7 @@ const L = PALETTE_L, H = PALETTE_H, etat = { ...PALETTE_ETAT }, palette = planch
 let zones = [], palCle = '', palVue = null;
 function majPalette(e) {
   const real = e.actuelle ? e.actuelle.real : 4, niv = O.NIVEAUX[real]; if (!niv.outils.includes(etat.outil)) etat.outil = niv.outils[0];
-  const s = { etat, pose: !!monde.peinture(e.dessin).poch, real, avatar: e.actuelle?.avatar, enMain: !!e.enMain, survol: mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)) }, cle = JSON.stringify(s); if (cle === palCle) return; palCle = cle; palVue = JSON.parse(cle);
+  const s = { etat, pose: !!monde.peinture(e.dessin).poch, real, avatar: e.actuelle?.avatar, nom: e.actuelle?.nom, enMain: !!e.enMain, survol: mains.map(m => (m.but?.sur === 'palette' ? m.but.z : -1)) }, cle = JSON.stringify(s); if (cle === palCle) return; palCle = cle; palVue = JSON.parse(cle);
   zones = dessinePalette(g, s, { envoie, decroche: i => decroche(i, false), enleve: () => { const op = { t: 'pochoir', i: -1 }; vide(); trait = null; ajoute(op); envoie({ type: 'op', op }); } }); ptex.needsUpdate = true;
 }
 // ---------------------------------------------------------------- messages du collègue : à droite du chevalet, visibles par Louis seulement
@@ -101,7 +101,8 @@ function agit(i, m, e, dt) {
       const { outil: t, couleur: c } = etat, e0 = O.TAILLES[etat.taille], gros = [0.16, 0.3, 0.52][etat.taille];
       if (t === 'remplir') { const op = { t, c, x: b.x, y: b.y }; ajoute(op); envoie({ type: 'op', op }); }
       else if (t === 'etampe') { const op = { t, i: etat.etampe, x: b.x, y: b.y, e: gros }; ajoute(op); envoie({ type: 'op', op }); }
-      else if (t === 'texte') { const op = { t, c, x: b.x, y: b.y, e: gros * 0.7, s: e.actuelle?.nom || 'SAINT-T' }; ajoute(op); envoie({ type: 'op', op }); }
+      else if (t === 'texte' && etat.clavier && !etat.mot.trim()) vibre(i, 0.2, 20);                          // clavier ouvert et rien d'écrit : on ne pose rien
+      else if (t === 'texte') { etat.clavier = false; const op = { t, c, x: b.x, y: b.y, e: gros * 0.7, s: etat.mot.trim() || e.actuelle?.nom || 'SAINT-T' }; ajoute(op); envoie({ type: 'op', op }); }
       else if (t === 'pochoir') { const v = etat.pochoir === 'u', op = v ? { t, u: e.actuelle?.avatar, x: b.x, y: b.y, e: [0.3, 0.42, 0.56][etat.taille] } : { t, i: etat.pochoir, x: b.x, y: b.y, e: [0.3, 0.42, 0.56][etat.taille] }; if (!v || op.u) { ajoute(op); envoie({ type: 'op', op }); etat.outil = etat.avant === 'gomme' || etat.avant === 'pochoir' ? 'trait' : etat.avant; } }
       else { vide(); trait = { main: i, x: b.x, y: b.y }; const op = { t, c, e: e0, p: [b.x, b.y] }; ajoute(op); envoie({ type: 'op', op }); }
       vibre(i, 0.3, 20);

@@ -2,7 +2,7 @@
 export const NB_ETAMPES = 16;
 // Niveaux de réalisme : pièces données par la personne → outils permis sur SON t-shirt.
 export const NIVEAUX = [
-  { pieces: 0, nom: 'Dessin d’enfant', outils: ['cire', 'gomme'] },
+  { pieces: 0, nom: 'Dessin d’enfant', outils: ['cire', 'texte', 'gomme'] },
   { pieces: 10, nom: 'Bande dessinée', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir'] },
   { pieces: 100, nom: 'Peinture', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'aqua'] },
   { pieces: 500, nom: 'Réaliste', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'aqua', 'aero', 'doigt'] },

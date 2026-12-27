@@ -5,7 +5,7 @@
   const TISSUS = ['#ffffff', '#1c1f2b', '#d42a35', '#1f5fd0', '#ffc9dd', '#25a55f', '#ffd23f', '#8d95a8'];
   const TAILLES = [0.01, 0.024, 0.055];
   const NIVEAUX = [
-    { nom: 'Dessin d’enfant', min: 0, outils: ['cire', 'gomme'] },
+    { nom: 'Dessin d’enfant', min: 0, outils: ['cire', 'texte', 'gomme'] },
     { nom: 'Bande dessinée', min: 10, outils: ['trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] },
     { nom: 'Peinture', min: 100, outils: ['aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] },
     { nom: 'Réaliste', min: 500, outils: ['aero', 'doigt', 'aqua', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'cire', 'gomme'] },

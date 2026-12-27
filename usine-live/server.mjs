@@ -13,6 +13,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Usine, lisCommande } from './usine.mjs';
+import { lisDecor } from './moto.mjs';
 import { CompteurCadeaux, DejaVus, pseudo, cleUser, texteChat } from './tiktok.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -91,11 +92,17 @@ function recuCadeau(nom, cle, cadeau, pieces, fois) {
 const INSULTES = /(n[i1]gg|n[eè]gre|\bp[eé]d[eé]s?\b|salope|\bputes?\b|encul|nazi|hitler|fuck|bitch|porn|\bp[eé]nis\b|\bbites?\b|\bviol(er|eur)?\b|connard|tarlouze|\bnud?es?\b)/i;
 function recuChat(d) {
   const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d); if (bloques.has(u)) return;
+  if (jeu.mission && !INSULTES.test(t)) { jeu.mission.nom(nom); const v = lisDecor(t); if (v) jeu.mission.vote(u, v); }   // pendant la mission : une maison à son nom, et le vote du décor
   const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); ajouteChat(d, u, nom, t, false); return; }
   const c = lisCommande(t); ajouteChat(d, u, nom, t, !!c); if (!c || INSULTES.test(t)) return;
   const h = Date.now(); if (h - (vuChat.get(u) || 0) < 20000) return; vuChat.set(u, h); if (vuChat.size > 3000) vuChat.clear();
   if (jeu.commande({ nom, cle: u, ...c, avatar: gardeAvatar(u, d) })) infos();
 }
+// un partage compte une fois par personne et par 3 minutes
+const partageurs = new Map();
+function recuPartage(d) { const u = cleUser(d), h = Date.now(); if (bloques.has(u) || h - (partageurs.get(u) || 0) < 180000) return; partageurs.set(u, h); if (partageurs.size > 3000) partageurs.clear(); const nom = pseudo(d); jeu.partage(nom); note(`↗️ ${nom} a partagé le live`); }
+// la mission : les personnes qui viennent d'écrire ou de donner ont déjà leur maison
+function mission(on) { if (!on) return jeu.finMission(); const l = [...mercis.map(m => m.nom), ...chat.filter(m => !m.gros).slice(-40).reverse().map(m => m.nom)]; if (jeu.partEnMission([...new Set(l)].slice(0, 40))) note('🏍️ Mission moto : départ !'); }
 // Photos de profil : téléchargées ici (seulement depuis TikTok) pour pouvoir les imprimer sur le t-shirt.
 const avatars = new Map(); let noAvatar = 0; const parUser = new Map();
 function lienAvatar(d) {
@@ -131,6 +138,8 @@ async function brancheTikTok(force = false) {
   c.on(WebcastEvent.CHAT, si(d => { if (dejaVus.neuf(d) && !(Date.now() - branche < 8000 && chat.some(m => m.cle === cleUser(d) && m.texte === texteChat(d).slice(0, 200)))) recuChat(d); }));
   c.on(WebcastEvent.GIFT, si(d => { if (!dejaVus.neuf(d)) return; const g = compteur.lire(d); recuCadeau(g.nom, cleUser(d), g.cadeau, g.pieces, g.nouveaux); }));
   c.on(WebcastEvent.MEMBER, si(d => { if (!bloques.has(cleUser(d))) arrive = pseudo(d); }));
+  c.on(WebcastEvent.SHARE, si(d => { if (dejaVus.neuf(d)) recuPartage(d); }));
+  c.on(WebcastEvent.LIKE, si(d => { jeu.mission?.bonus('like', '', Math.min(50, Math.max(1, Number(d.likeCount ?? d.count) || 1))); }));
   c.on(WebcastEvent.ROOM_USER, si(d => { spectateurs = Number(d.viewerCount ?? d.total ?? 0) || 0; }));
   c.on(WebcastEvent.STREAM_END, si(() => { accroche = false; etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
   c.on('disconnected', si(() => { if (accroche) { accroche = false; etatTikTok(false, 'Déconnecté de TikTok. Nouvel essai dans 10 s…'); plusTard(10000); } }));
@@ -145,7 +154,7 @@ async function brancheTikTok(force = false) {
 
 // ------------------------------------------------------------------ pages
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/nunito-900.woff2']);
+const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/monde-moto.js', '/nunito-900.woff2']);
 const PC = { '/ecran.html': 'index.html', '/ecran.js': 'ecran.js', '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
 const PAGES_MAC = { ...PC, '/': 'index.html', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_CASQUE = { '/': 'casque.html', '/casque.js': 'casque.js' };
@@ -180,7 +189,7 @@ const ent = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : a);
 function vueCasque(v) {
   const p = v.palette, t = p?.etat;
   return { type: 'vue', rayons: [0, 1].map(i => { const r = v.rayons?.[i]; return Array.isArray(r) && r.length === 8 ? r.map(x => nb(x)) : null; }),
-    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), onglet: ent(t.onglet, 0, 2), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
+    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), onglet: ent(t.onglet, 0, 2), clavier: !!t.clavier, min: !!t.min, mot: String(t.mot || '').slice(0, 24), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
 }
 function recu(c, m) {
   if (m.type === 'retour') { if (c.role === 'ecran') { const { plan, vue, grand, casque, vr, pip, camera, camtexte, direct } = m, s = { type: 'retour', plan, vue, grand, casque, vr, pip, camera, camtexte, direct }; diffuseRole('apercu', s); auxCollegues(s); } return; }
@@ -195,6 +204,9 @@ function recu(c, m) {
     case 'raccroche': jeu.raccroche(); return;
     case 'pose': jeu.pose(); break;
     case 'suivante': jeu.suivante(); break;
+    case 'mission': mission(!!m.on); infos(); return;
+    case 'guide': jeu.mission?.dirige(m.x); return;
+    case 'lance': if (c.role === 'casque' && Array.isArray(m.p) && Array.isArray(m.v) && m.p.length === 3 && m.v.length === 3) jeu.mission?.lance(m.p.map(v => nb(v, 3)), m.v.map(v => nb(v, 25))); return;
     default: if (c.role === 'collegue') collegue(m); infos(); return;
   }
   if (avant !== jeu.dessin) diffuse(dessinComplet(avant));
@@ -213,6 +225,7 @@ function collegue(m) {
     case 'test': { const a = m.autre ? null : jeu.actuelle; recuCadeau(a ? a.nom : 'Un spectateur', a ? a.cle : 'test-autre', 'Essai', Math.max(1, Math.floor(Number(m.pieces)) || 1), 1); break; }   // même chemin qu'un vrai cadeau
     case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
+    case 'testPartage': recuPartage({ user: { uniqueId: 'test-' + Math.random(), nickname: String(m.nom || 'Un spectateur') } }); break;
     case 'chatCasque': chatVisible = !chatVisible; break;
     case 'dire': aLouis(m.texte); break;
     case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }

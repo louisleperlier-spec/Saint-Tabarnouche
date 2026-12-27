@@ -1,5 +1,6 @@
 // L'usine à t-shirts — règles du jeu, sans TikTok ni affichage. Tourne dans le serveur.
 import { nettoie, niveauPour } from './dessin-regles.mjs';
+import { Mission } from './moto.mjs';
 
 export const REGLAGES = {
   dureeTapis: 16,            // secondes pour traverser l'usine sans aide
@@ -35,7 +36,7 @@ export class Usine {
   }
   zero() {
     this.commandes = []; this.dessins = new Map(); this.chemises = []; this.poste = null; this.actuelle = null;
-    this.dons = new Map(); this.points = 0; this.niveau = 0; this.turbo = 0; this.livres = 0; this.mur = []; this.pause = false; this.merci = new Map(); this.infosT = new Map(); this.redessine = false;
+    this.dons = new Map(); this.points = 0; this.niveau = 0; this.turbo = 0; this.livres = 0; this.mur = []; this.pause = false; this.merci = new Map(); this.infosT = new Map(); this.redessine = false; this.mission = null; this.partages = 0;
     this.neuf();
   }
   evt(k, d = {}) { this.evts.push({ k, ...d }); }
@@ -77,7 +78,7 @@ export class Usine {
   couleur(c) { if (!this.enMain && /^#[0-9a-f]{6}$/i.test(c)) this.dessin.couleur = c; }
 
   // ------------------------------------------------------------ décrocher, poser sur le tapis
-  decroche(main = 1) { if (!this.enMain) { this.sansPochoir(); this.enMain = { main: main ? 1 : 0 }; this.evt('decroche'); } }
+  decroche(main = 1) { if (!this.enMain && !this.mission) { this.sansPochoir(); this.enMain = { main: main ? 1 : 0 }; this.evt('decroche'); } }
   raccroche() { if (this.enMain) { this.enMain = null; this.evt('raccroche'); } }
   pose() {
     this.sansPochoir(); const d = this.dessin, c = this.actuelle || { nom: 'Saint-Tabarnouche', texte: 'Création maison' };
@@ -142,7 +143,7 @@ export class Usine {
     if (!c || c === this.actuelle) this.magie(nom, p);
     this.merci.set(nom, (this.merci.get(nom) || 0) + p); if (this.merci.size > 2000) this.merci.clear();
     this.turbo = Math.min(this.r.turboMax, this.turbo + Math.max(2, p * this.r.secondesParPiece));
-    this.evt('cadeau', { nom, pieces: p, attente: !!c && c !== this.actuelle }); this.gagne(p);
+    this.evt('cadeau', { nom, pieces: p, attente: !!c && c !== this.actuelle }); this.gagne(p); this.mission?.bonus('cadeau', nom, p);
   }
   gagne(n) {
     this.points += n;
@@ -161,12 +162,18 @@ export class Usine {
     this.chemises = (s.chemises || []).map(c => ({ ...c, notes: new Map(c.notes) })); this.poste = null; this.enMain = null; return true;
   }
 
+  // ------------------------------------------------------------ mission en moto (règles dans moto.mjs)
+  partEnMission(noms = [], reglages) { if (this.mission) return false; this.raccroche(); this.partages = 0; this.mission = new Mission({ hasard: this.hasard, noms, reglages }); return true; }
+  finMission() { if (this.mission?.phase === 'arrivee') this.mission = null; else this.mission?.arrive(); }
+  partage(nom) { if (this.mission) this.mission.bonus('partage', nom); else { this.partages++; this.evt('partage', { nom, n: this.partages }); } }
+
   // ------------------------------------------------------------ temps
   geant(tete, mains) { this.j1.vu = this.t; this.j1.tete = tete; this.j1.mains = mains; }
   get j1La() { return this.t - this.j1.vu < 3; }
   pas(dt) {
     this.t += dt; if (this.pause) return;
-    if (this.actuelle && !this.enMain) this.chrono = Math.max(0, this.chrono - dt);
+    if (this.mission) { const m = this.mission, avant = m.livres; if (!m.pas(dt, !this.j1La)) this.mission = null; if (m.livres > avant) this.gagne(10 * (m.livres - avant)); this.evts.push(...m.evts.splice(0)); }
+    if (this.actuelle && !this.enMain && !this.mission) this.chrono = Math.max(0, this.chrono - dt);
     this.turbo = Math.max(0, this.turbo - dt);
     const v = (1 + (this.niveau >= 1 ? 0.35 : 0) + (this.turbo > 0 ? 1.6 : 0)) / this.r.dureeTapis;
     let devant = 1.07;
@@ -182,7 +189,7 @@ export class Usine {
     const i = {
       type: 'etat', t: n(this.t), dessin: this.dessin.id, enMain: this.enMain, chrono: Math.ceil(this.chrono || 0), actuelle: this.actuelle && { nom: this.actuelle.nom, id: this.actuelle.id, real: this.actuelle.real, pieces: this.actuelle.pieces, type: this.actuelle.type, texte: this.actuelle.texte, avatar: this.actuelle.avatar },
       suite: this.commandes.filter(x => x.ok).slice(0, 3).map(x => x.nom), chemises: this.chemises.map(x => [x.id, n(x.s), x.nom]), vote: c && c.s < 1 ? { nom: c.nom, n: c.notes.size, moy: this.moyenne(c) } : null,
-      poste: this.poste, magie: { n: this.dessin.fini, pieces: this.dessin.pieces, mains: this.dessin.mains.length }, points: this.points, niveau: this.niveau, seuils: this.r.niveaux, prochaine: AMELIORATIONS[this.niveau] || '', turbo: Math.ceil(this.turbo), livres: this.livres, mur: this.mur, merci: [...this.merci].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]), noms: this.noms,
+      poste: this.poste, magie: { n: this.dessin.fini, pieces: this.dessin.pieces, mains: this.dessin.mains.length }, points: this.points, niveau: this.niveau, seuils: this.r.niveaux, prochaine: AMELIORATIONS[this.niveau] || '', turbo: Math.ceil(this.turbo), livres: this.livres, mur: this.mur, merci: [...this.merci].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]), noms: this.noms, mission: this.mission?.image() || null, partages: this.partages,
       j1: this.j1La ? [this.j1.tete, ...this.j1.mains] : null, evts: this.evts
     };
     this.evts = []; return i;

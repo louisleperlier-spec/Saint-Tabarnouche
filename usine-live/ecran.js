@@ -47,7 +47,7 @@ const oeil = {                                                                //
     this.cam.position.copy(this.p); this.cam.quaternion.copy(this.q);
     [...this.mains, ...this.rayons].forEach((m, i) => { const h = i < 2 ? j[i + 1] : this.vue && monde.t - this.vu < 1 && this.vue.rayons[i - 2]; m.userData.la = !!h; if (!h) return; const a = m.userData.vu ? 1 - Math.exp(-dt * 20) : 1, r = new THREE.Quaternion(h[3], h[4], h[5], h[6]).normalize(); m.position.lerp(new THREE.Vector3(h[0], h[1], h[2]), a); m.quaternion.slerp(r, a); if (i < 2) m.scale.setScalar(h[7] ? 0.88 : 1); else m.scale.z = h[7]; });
     [...this.mains, ...this.rayons].forEach(m => { m.userData.vu = m.userData.la; });
-    const v = this.vue?.palette; if (v) { const s = { ...v, pose: !!monde.peinture(e.dessin).poch, real: e.actuelle ? e.actuelle.real : 4, avatar: e.actuelle?.avatar, enMain: !!e.enMain }, cle = JSON.stringify(s); if (cle !== this.cle) { this.cle = cle; const t = this.palette.material.map; dessinePalette(t.image.getContext('2d'), s, {}); t.needsUpdate = true; } }
+    const v = this.vue?.palette; if (v) { const s = { ...v, pose: !!monde.peinture(e.dessin).poch, real: e.actuelle ? e.actuelle.real : 4, avatar: e.actuelle?.avatar, nom: e.actuelle?.nom, enMain: !!e.enMain }, cle = JSON.stringify(s); if (cle !== this.cle) { this.cle = cle; const t = this.palette.material.map; dessinePalette(t.image.getContext('2d'), s, {}); t.needsUpdate = true; } }
     return true;
   },
   rend(aspect) {                                                              // le bonhomme de Louis est caché : on est dans sa tête

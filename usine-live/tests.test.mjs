@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Usine, lisCommande } from './usine.mjs';
+import { lisDecor } from './moto.mjs';
 import { CompteurCadeaux, DejaVus } from './tiktok.mjs';
 import { nettoie } from './dessin-regles.mjs';
 const avance = (u, s) => { const e = []; for (let i = 0; i < s * 30; i++) { u.pas(1 / 30); e.push(...u.image().evts); } return e; };
@@ -71,4 +72,12 @@ test('un message renvoyé par TikTok après une reconnexion ne compte qu’une f
   const v = new DejaVus(), m = (id, n, fin) => ({ common: { msgId: id }, repeatCount: n, repeatEnd: fin });
   assert.ok(v.neuf(m('1'))); assert.ok(!v.neuf(m('1'))); assert.ok(v.neuf(m('2', 1, 0))); assert.ok(v.neuf(m('2', 5, 1)), 'rafale'); assert.ok(!v.neuf(m('2', 5, 1)));
   const apres = new DejaVus(JSON.parse(JSON.stringify(v.liste()))); assert.ok(!apres.neuf(m('1')), 'gardé au redémarrage'); assert.ok(apres.neuf(m('3'))); assert.ok(apres.neuf({}) && apres.neuf({}), 'sans numéro');
+});
+
+test('mission moto : livrer, voter le décor, partager, revenir à l’atelier', () => {
+  let g = 7; const h = () => (g = (g * 16807) % 2147483647) / 2147483647, u = new Usine({ hasard: h }); assert.ok(u.partEnMission(['MIA', 'LÉO'], { duree: 60 })); assert.ok(!u.partEnMission()); const m = u.mission; assert.equal(m.maisons[0].nom, 'MIA');
+  assert.equal(m.lance([0, 1.5, 0], [3, 1, 0]), null, 'pas avant le départ'); u.geant([0, 1.6, 0, 0, 0, 0, 1], [null, null]); for (let i = 0; i < 60 * 4.2; i++) { u.geant([0, 1.6, 0, 0, 0, 0, 1], [null, null]); u.pas(1 / 60); } assert.equal(m.phase, 'route');
+  while (m.maisons[0].s - m.s > 10) { u.geant([0, 1.6, 0, 0, 0, 0, 1], [null, null]); u.pas(1 / 60); } const c = m.maisons[0].c; assert.equal(m.lance([0, 1.5, -0.3], [-c * 4, 1, 3]).m, 0, 'dans le mauvais sens'); for (let i = 0; i < 10; i++) m.pas(1 / 60); assert.equal(m.lance([0, 1.5, -0.3], [c * 4, 1, -5]).m, m.maisons[0].id); const p0 = u.points; for (let i = 0; i < 80; i++) u.pas(1 / 60); assert.equal(m.livres, 1); assert.equal(u.points, p0 + 10);
+  assert.ok(m.vote('a', 'lune')); assert.ok(!m.vote('a', 'mars')); assert.equal(lisDecor('La FORÊT svp'), 'foret'); assert.equal(lisDecor('allo'), null); const r = m.reste; u.partage('ZOÉ'); assert.ok(m.reste > r + 4); assert.ok(m.file.some(f => f.nom === 'ZOÉ' && f.or) || m.maisons.some(x => x.nom === 'ZOÉ' && x.or));
+  for (let i = 0; i < 60 * 90 && u.mission; i++) { u.t += 5; u.pas(1 / 60); } assert.equal(u.mission, null); assert.equal(m.decors[1], 'lune'); assert.ok(m.livres > 10, 'le robot livre'); u.partage('ZOÉ'); assert.equal(u.partages, 1);
 });
