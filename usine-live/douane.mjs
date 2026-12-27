@@ -4,8 +4,8 @@
 export const REGLES = { arrive: 1.5, attente: 25, sansCasque: 11, verdict: 3.6, rush: 30, likesRush: 100, repos: 20, effet: 16, points: 5 };
 export const CADEAUX = [{ min: 1, k: 'maison' }, { min: 10, k: 'pluie' }, { min: 100, k: 'disco' }, { min: 500, k: 'feux' }, { min: 1000, k: 'statue' }];
 const borne = (v, a, b) => Math.max(a, Math.min(b, v)), q = v => Math.round(v * 100) / 100;
-const net = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const PRUDENCE = /https?:|www\.|\.(com|ca|net|gg)\b|@|(\d[\s.-]?){7,}|\b(suicid\w*|me tuer|tuer|viol\w*|sexe?|sexuel\w*|porno?|nudes?|suc(e|es|er|ait)|bais(e|es|er|ait|ee?)|fourr(e|er|ait)|jouir|orgasme|queue|chatte|plotte|graine|crosser|branl\w*|cul|seins?|boules|(ta|sa|ma|t|s) ?(mere?|maire|maman|daronne|soeur|seur|fille)|drogues?|cocaine|crack|heroine|pedo\w*|les (noirs|arabes|juifs|musulmans|chinois|gais|gays|trans|femmes|immigrants?))\b/;
+const net = t => String(t).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const PRUDENCE = /https?:|www\.|\.(com|ca|net|gg)\b|@|(\d[\s.-]?){7,}|\b(suicid\w*|me tuer|tuer|viol\w*|sexe?|sexuel\w*|porno?|nudes?|suc(e|es|er|ait)|b[ao]i?s+(e|es|er|ait|ee?)|bz|fourr(e|er|ait)|jouir|orgasme|queue|chatte|plotte|graine|crosser|branl\w*|cul|seins?|boules|(ta|sa|ma|t|s) ?(mere?|maire|maman|daronne|soeur|seur|fille)|drogues?|cocaine|crack|heroine|pedo\w*|les (noirs|arabes|juifs|musulmans|chinois|gais|gays|trans|femmes|immigrants?))\b/;
 // « Dans cette ville, … » ou une phrase qui commence comme une règle ; sinon ce n'est qu'un message ordinaire
 export function lisLoi(texte) {
   const t = String(texte).replace(/\s+/g, ' ').trim(), n = net(t); if (PRUDENCE.test(n)) return null; const m = t.match(/dans (?:cette|c['’]te|notre|ma|la) ville\s*[,:.…!-]*\s*(.*)$/i); let r = m ? m[1] : /^(on|il|ils|elle|tout le monde|tous|toutes|les|le|la|l['’]|personne|chaque|c['’]est|faut|y a|y['’]a|ya|un|une|pas de|aucun|aucune|quand|si)\b/i.test(t) || /^l['’]/i.test(t) ? t : ''; if (!m && r.split(' ').length < 4) return null;
