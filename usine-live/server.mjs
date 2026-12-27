@@ -179,7 +179,7 @@ const ent = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : a);
 function vueCasque(v) {
   const p = v.palette, t = p?.etat;
   return { type: 'vue', rayons: [0, 1].map(i => { const r = v.rayons?.[i]; return Array.isArray(r) && r.length === 8 ? r.map(x => nb(x)) : null; }),
-    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), onglet: ent(t.onglet, 0, 1), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
+    palette: t ? { survol: [0, 1].map(i => ent(p.survol?.[i], -1, 99)), etat: { outil: String(t.outil).slice(0, 10), couleur: /^#[0-9a-f]{6}$/i.test(t.couleur) ? t.couleur : '#111318', taille: ent(t.taille, 0, 2), onglet: ent(t.onglet, 0, 2), etampe: ent(t.etampe, 0, 99), pochoir: t.pochoir === 'u' ? 'u' : ent(t.pochoir, 0, 99) } } : null };
 }
 function recu(c, m) {
   if (m.type === 'retour') { if (c.role === 'ecran') { const { plan, vue, grand, casque, vr, pip, camera, camtexte, direct } = m, s = { type: 'retour', plan, vue, grand, casque, vr, pip, camera, camtexte, direct }; diffuseRole('apercu', s); auxCollegues(s); } return; }

@@ -42,7 +42,7 @@ test('un coup de pinceau louche est refusé', () => {
 });
 test('pochoirs : seulement pour les t-shirts des personnes qui donnent, et le carton s’enlève avant le tapis', () => {
   const u = new Usine(), p = (i, x = {}) => ({ t: 'pochoir', i, x: 0.5, y: 0.5, e: 0.4, ...x }); u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true });
-  assert.equal(u.op(p(0)), null); u.cadeau('A', 10, 'a'); assert.ok(u.op(p(3))); assert.equal(u.op(p(4)), null); assert.ok(u.op(p(16)), 'beigne'); assert.equal(u.op(p(17)), null); assert.equal(u.op(p(26)), null); assert.equal(u.op(p(undefined, { u: '/avatar/a1' })), null); u.cadeau('A', 90, 'a'); assert.ok(u.op(p(7))); assert.ok(u.op(p(undefined, { u: '/avatar/a1' }))); assert.equal(u.op(p(undefined, { u: 'http://x' })), null);
+  assert.equal(u.op(p(0)), null); u.cadeau('A', 10, 'a'); assert.ok(u.op(p(3))); assert.equal(u.op(p(4)), null); assert.ok(u.op(p(16)), 'beigne'); assert.equal(u.op(p(17)), null); assert.ok(u.op(p(30)), 'casse-croûte'); assert.equal(u.op(p(31)), null); assert.equal(u.op(p(40)), null); assert.equal(u.op(p(undefined, { u: '/avatar/a1' })), null); u.cadeau('A', 90, 'a'); assert.ok(u.op(p(7))); assert.ok(u.op(p(undefined, { u: '/avatar/a1' }))); assert.equal(u.op(p(undefined, { u: 'http://x' })), null);
   const d = u.dessin; u.decroche(1); assert.equal(d.ops.at(-1).i, -1); u.pose(); assert.equal(d.ops.filter(o => o.i === -1).length, 1);
 });
 test('emballage cadeau : une étape de plus pour ceux qui donnent, aucune pour les autres', () => {
