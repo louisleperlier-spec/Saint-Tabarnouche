@@ -64,8 +64,12 @@ const chat = [], mercis = [], bloques = new Map(); let noChat = 0, noMerci = 0, 
 const heure = () => new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
 const auxCollegues = o => diffuseRole('collegue', o);
 const lisible = ({ d, cle, ...m }) => m, chatMessage = () => ({ type: 'chat', tout: true, liste: chat.map(lisible) }), mercisMessage = () => ({ type: 'mercis', liste: mercis }), bloquesMessage = () => ({ type: 'bloques', liste: [...bloques.values()] });
-function ajouteChat(d, cle, nom, texte, idee) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, gros: INSULTES.test(texte), cle, d }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
+function ajouteChat(d, cle, nom, texte, idee, don = 0) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, don, gros: !don && INSULTES.test(texte), cle, d }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
 setInterval(() => { if (chatNeuf.length) { auxCollegues({ type: 'chat', liste: chatNeuf }); chatNeuf = []; } }, 250);
+// les dons dans le chat : une rafale fait une seule ligne, écrite 1,5 s après le dernier cadeau (6 s au plus)
+const dons = new Map();
+function donChat(nom, cle, cadeau, pieces, fois) { const h = Date.now(), x = dons.get(cle) || { nom, cadeaux: {}, pieces: 0, debut: h }; x.cadeaux[cadeau] = (x.cadeaux[cadeau] || 0) + fois; x.pieces += pieces * fois; x.fin = h; dons.set(cle, x); }
+setInterval(() => { const h = Date.now(); for (const [cle, x] of dons) if (h - x.fin > 1500 || h - x.debut > 6000) { dons.delete(cle); ajouteChat(null, cle, x.nom, Object.entries(x.cadeaux).map(([c, n]) => `${c} ×${n}`).join(', '), false, x.pieces); } }, 250);
 // une rafale de la même personne reste sur une seule ligne tant que le merci n'est pas dit
 function ajouteMerci(nom, cle, cadeau, pieces, fois) {
   let m = mercis.find(x => x.cle === cle && !x.fait); if (!m) { m = { i: ++noMerci, nom, cle, pieces: 0, cadeaux: {}, fait: false }; mercis.unshift(m); if (mercis.length > 80) mercis.pop(); }
@@ -76,7 +80,7 @@ setInterval(() => { let c = false; for (const m of mercis) if (!m.fait && Date.n
 const aLouis = texte => { const t = String(texte || '').trim().slice(0, 140); if (!t) return; const s = JSON.stringify({ type: 'note', texte: t }); for (const c of clients) if (c.role === 'casque') dit(c, s); };
 
 function recuCadeau(nom, cle, cadeau, pieces, fois) {
-  if (fois < 1) return; ajouteMerci(nom, cle, cadeau, pieces, fois);
+  if (fois < 1) return; ajouteMerci(nom, cle, cadeau, pieces, fois); donChat(nom, cle, cadeau, pieces, fois);
   note(`🎁 ${nom} : ${cadeau} ×${fois} (${pieces * fois} pièces)${branches ? '' : ' — pas envoyé au jeu'}`);
   if (branches) jeu.cadeau(nom, pieces * fois, cle);
 }
@@ -205,7 +209,7 @@ function collegue(m) {
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
     case 'dire': aLouis(m.texte); break;
     case 'merci': { const x = mercis.find(y => y.i === m.i); if (x) { x.fait = !!m.on; auxCollegues(mercisMessage()); } break; }
-    case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d) }); auxCollegues(chatMessage()); } break; }
+    case 'idee': { const x = chat.find(y => y.i === m.i); if (x && !x.pris && !x.don) { x.pris = true; jeu.commande({ nom: x.nom, cle: x.cle, type: 'idee', texte: x.texte.slice(0, 70), accepte: true, avatar: gardeAvatar(x.cle, x.d) }); auxCollegues(chatMessage()); } break; }
     case 'bloque': { const x = chat.find(y => y.i === m.i); if (!x) break; bloques.set(x.cle, { i: x.i, nom: x.nom }); for (const c of jeu.commandes.filter(c => c.cle === x.cle)) jeu.refuse(c.id); if (jeu.actuelle?.cle === x.cle) { jeu.actuelle = null; jeu.suivante(); } for (let i = chat.length; i--;) if (chat[i].cle === x.cle) chat.splice(i, 1); chatNeuf = []; auxCollegues(chatMessage()); auxCollegues(bloquesMessage()); break; }
     case 'debloque': for (const [k, b] of bloques) if (b.i === m.i) bloques.delete(k); auxCollegues(bloquesMessage()); break;
     case 'noms': for (const i of [1, 2]) if (typeof m[i] === 'string') jeu.noms[i] = m[i].trim().slice(0, 14).toUpperCase() || jeu.noms[i]; break;

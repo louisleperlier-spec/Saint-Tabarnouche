@@ -23,6 +23,7 @@ let colle = true; const bas = () => { $('chat').scrollTop = 1e9; };
 $('chat').onscroll = () => { const c = $('chat'); colle = c.scrollHeight - c.scrollTop - c.clientHeight < 60; $('bas').hidden = colle; }; $('bas').onclick = bas;
 function chat(e) {
   const C = $('chat'), ligne = m => {
+    if (m.don) { const s = m.don > 1 ? 's' : ''; return el('div', { className: 'don' }, el('div', {}, el('b', { textContent: '🎁 ' + m.nom }), el('p', { textContent: `${m.texte} · ${m.don} pièce${s}` })), el('div', { className: 'b' }, el('button', { textContent: 'À Louis', onclick: () => dire(`${m.nom} a donné ${m.don} pièce${s} !`) }))); }
     const p = el('p', { textContent: m.gros ? 'Message grossier, clique pour le lire' : m.texte }); if (m.gros) p.onclick = () => { p.textContent = m.texte; };
     return el('div', { className: (m.texte.includes('?') ? 'q ' : '') + (m.idee || m.pris ? 'idee ' : '') + (m.gros ? 'gros' : '') }, el('div', {}, el('b', { textContent: m.nom }), p), el('div', { className: 'b' },
       ...(m.gros ? [] : [el('button', { textContent: m.pris ? 'Ajouté' : 'T-shirt', disabled: !!m.pris, title: 'En faire une commande de t-shirt', onclick: () => envoie({ type: 'idee', i: m.i }) }), el('button', { textContent: 'À Louis', title: 'Montrer ce message dans le casque', onclick: () => dire(`${m.nom} : ${m.texte}`) })]),
