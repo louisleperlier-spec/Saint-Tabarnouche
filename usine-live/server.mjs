@@ -134,8 +134,8 @@ async function brancheTikTok(force = false) {
 // ------------------------------------------------------------------ pages
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const COMMUNS = new Set(['/three.min.js', '/base3d.js', '/monde-usine.js', '/peinture.js', '/palette.js', '/nunito-900.woff2']);
-const PC = { '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
-const PAGES_MAC = { ...PC, '/': 'index.html', '/ecran.html': 'index.html', '/ecran.js': 'ecran.js', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
+const PC = { '/ecran.html': 'index.html', '/ecran.js': 'ecran.js', '/collegue.js': 'collegue.js', '/qrcode.js': 'qrcode.js' };
+const PAGES_MAC = { ...PC, '/': 'index.html', '/collegue.html': 'collegue.html', '/casque.html': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_CASQUE = { '/': 'casque.html', '/casque.js': 'casque.js' };
 const PAGES_PC = { ...PC, '/': 'collegue.html' };
 const page = (pages, local) => async (req, res) => {
