@@ -68,7 +68,7 @@ export class Mission {
     if (this.reste <= 0) this.arrive(); return true;
   }
   vole(dt) { for (const v of this.vols) if ((v.t += dt) >= v.T) { v.fini = true; const m = v.m && this.maisons.find(x => x.id === v.m); if (m) { m.fait = 1; m.vise = 0; this.livres++; this.combo++; this.mieux = Math.max(this.mieux, this.combo); if (m.nom) this.livresA.push(m.nom); this.evt('livre', { id: m.id, nom: m.nom, or: m.or, combo: this.combo, n: this.livres }); if (this.livres === this.r.but) this.evt('but'); } else { this.combo = 0; this.evt('rate'); } } this.vols = this.vols.filter(v => !v.fini); }
-  arrive() { if (this.phase === 'arrivee') return; this.phase = 'arrivee'; this.reste = 0; this.fin = 9; this.evt('fin', { n: this.livres, but: this.r.but, reussi: this.livres >= this.r.but, mieux: this.mieux }); }
+  arrive() { if (this.phase === 'arrivee') return; this.phase = 'arrivee'; this.reste = 0; this.fin = 9; const n = this.livres + this.vols.filter(v => v.m).length; this.evt('fin', { n, but: this.r.but, reussi: n >= this.r.but, mieux: this.mieux }); }
   // sans casque, la moto se conduit toute seule : pratique pour montrer ou essayer
   robot(dt) {
     const o = this.objets.find(o => !o.fait && o.s > this.s && o.s - this.s < 14); this.xBut = !o ? 0 : o.k === 'temps' ? o.x : o.x > 0.5 ? -1.2 : o.x < -0.5 ? 1.2 : 1.8;

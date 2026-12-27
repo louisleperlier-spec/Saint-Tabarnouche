@@ -72,3 +72,13 @@ La partie est gardée dans `etat.json` (commandes, dessin, jauge, cadeaux branch
 ## Le mur des t-shirts
 
 Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts` et affiché sur le grand mur, à droite de l'atelier, même d'un live à l'autre. La caméra y va après chaque envoi. Le collègue peut retirer un t-shirt du mur sans effacer l'image.
+
+## Mission en moto
+
+- **Partir** : dans le casque, vise l'enseigne « MISSION MOTO » (au-dessus du chat, à droite) et appuie sur la gâchette. Ou le bouton « Départ ! » sur la page du collègue. Après 5 partages du live, l'enseigne devient jaune : le chat a débloqué la mission.
+- **Conduire** : penche-toi à gauche ou à droite, ou pousse le bâton de la manette gauche.
+- **Livrer** : serre la gâchette ou la poignée pour prendre un colis, fais le geste de lancer vers une maison et lâche. Un colis sur deux est un vrai t-shirt du mur. But : 20 livraisons en 2 minutes.
+- **Arrêter tout de suite** : garde A ou X appuyé une seconde, ou « Arrêter la mission » sur la page du collègue. Si tu as mal au cœur, arrête et assois-toi.
+- **Le chat** : écrire donne une maison à son nom, « village », « forêt », « ville » ou « lune » vote pour le prochain décor, un partage ajoute 5 secondes, 60 J'aime donnent le turbo, un cadeau ajoute du temps et une maison dorée.
+- Sans casque branché, la moto se conduit toute seule. Les règles et les durées sont en haut de `moto.mjs`.
+- Un redémarrage pendant une mission ramène à l'atelier ; le dessin en cours est gardé.

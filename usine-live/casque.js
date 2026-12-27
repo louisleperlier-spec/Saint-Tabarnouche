@@ -4,12 +4,12 @@ const msg = t => { document.getElementById('msg').textContent = t; }, bouton = d
 const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 rendu.setSize(innerWidth, innerHeight); rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local-floor'); rendu.xr.setFramebufferScaleFactor(0.9); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.shadowMap.enabled = true; rendu.shadowMap.autoUpdate = false; rendu.shadowMap.needsUpdate = true; document.body.append(rendu.domElement);
 const cam = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 120); cam.position.set(0, 1.6, 0.1);
-const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine;
+const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine, route = new MondeMoto({ vue: 'casque', chandails: () => monde.murT.liste }); let mission = null, departX = 0, departZ = 0, manche = 0;
 
 let ws;
 function connecte() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/?role=casque`);
-  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'note') noteLouis(e.texte); else if (e.type === 'chat') dessineChat(e); else if (e.type !== 'ecran') monde.recoit(e); };
+  ws.onopen = pret; ws.onmessage = m => { const e = JSON.parse(m.data); if (e.type === 'note') noteLouis(e.texte); else if (e.type === 'chat') dessineChat(e); else if (e.type !== 'ecran') { monde.recoit(e); if (e.type === 'etat') suitMission(e); } };
   ws.onclose = () => { if (!rendu.xr.isPresenting) msg('Le Mac ne répond pas. Vérifie que le jeu est lancé et que le casque est sur le même Wi-Fi.'); setTimeout(connecte, 1000); };
 }
 connecte();
@@ -58,6 +58,35 @@ function dessineChat(e) {
   }
   ctex.needsUpdate = true;
 }
+// ---------------------------------------------------------------- mission en moto : l'enseigne pour partir, puis la route
+const enseigne = (() => { const c = document.createElement('canvas'); c.width = 768; c.height = 230; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 230 / 768), new THREE.MeshBasicMaterial({ toneMapped: false, map: t, transparent: true, fog: false })); m.position.set(0.93, 2.03, -0.6); m.rotation.y = -0.8; m.updateMatrix(); R.add(m); return m; })(); let ensCle = '';
+function majEnseigne(e, vise) {
+  const pret = e.partages >= 5, cle = [pret, vise, e.partages].join(); if (cle === ensCle) return; ensCle = cle; const t = enseigne.material.map, g = t.image.getContext('2d'); g.clearRect(0, 0, 768, 230); g.fillStyle = pret ? '#ffd23f' : '#d42a35'; g.beginPath(); g.roundRect(8, 8, 752, 214, 50); g.fill(); g.lineWidth = 12; g.strokeStyle = vise ? '#2f7de1' : '#fff6e3'; g.stroke();
+  g.fillStyle = pret ? '#1b2347' : '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 82px Nunito, system-ui'; g.fillText('MISSION MOTO', 384, 92, 690); g.font = '900 38px Nunito, system-ui'; g.fillText(pret ? 'Débloquée par le chat ! Vise et appuie' : `Vise et appuie · ${e.partages} partage${e.partages > 1 ? 's' : ''} sur 5`, 384, 168, 690); t.needsUpdate = true;
+}
+function suitMission(e) {
+  const M = e.mission; if (M && !mission) { vide(); trait = null; mains.forEach(m => { m.colis = false; m.neuf = m.attrape = false; }); route.debut(); } if (!M && mission) { rendu.shadowMap.needsUpdate = true; mains.forEach((m, i) => { route.lache(i); m.neuf = m.attrape = m.colis = false; }); } mission = M; if (!M) return;
+  for (const v of e.evts) { route.effet(v); sonMoto(v); } route.recoit(M);
+}
+function sonMoto(v) {
+  if (v.k === 'm-compte') note(440, 0, 0.15, 0.14); if (v.k === 'm-go') { note(880, 0, 0.5, 0.16); vibre(0, 0.6, 150); vibre(1, 0.6, 150); } if (v.k === 'm-livre') { [784, 1047, 1319].forEach((f, i) => note(f, i * 0.06, 0.22, 0.12)); vibre(0, 0.6, 60); vibre(1, 0.6, 60); } if (v.k === 'm-bang') { note(120, 0, 0.3, 0.3, 50); vibre(0, 1, 220); vibre(1, 1, 220); }
+  if (v.k === 'm-temps' || v.k === 'm-bonus') [988, 1319].forEach((f, i) => note(f, i * 0.09, 0.2, 0.1)); if (v.k === 'm-nitro') note(200, 0, 0.7, 0.14, 900); if (v.k === 'm-fin' || v.k === 'm-but') [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.1, 0.35, 0.14));
+}
+let moteur = null; function sonMoteur(v) { if (!ac) return; if (!moteur) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), a = ac.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 260; a.gain.value = 0; o.connect(f).connect(a).connect(ac.destination); o.start(); moteur = { o, a }; } moteur.o.frequency.setTargetAtTime(38 + v * 6, ac.currentTime, 0.15); moteur.a.gain.setTargetAtTime(mission && mission.phase !== 'arrivee' ? 0.05 : 0, ac.currentTime, 0.2); }
+// prendre un colis : gâchette ou poignée. Le lancer : faire le geste et lâcher.
+function conduit(l, dt, n) {
+  const M = mission; if (M.phase === 'compte') { departX = l.tete[0]; departZ = l.tete[2]; } const dec = a => a && [a[0] - departX, a[1], a[2] - departZ, ...a.slice(3)], loc = { tete: dec(l.tete), mains: l.mains.map(dec) };
+  mains.forEach((m, i) => {
+    const h = loc.mains[i], serre = m.serre || m.poigne; if (!h) { if (m.colis) { m.colis = false; route.lache(i); } return; } (m.trace ||= []).push([n, h[0], h[1], h[2]]); if (m.trace.length > 9) m.trace.shift();
+    if (serre && !m.avant && !m.colis) { m.colis = true; route.prend(i); vibre(i, 0.4, 30); note(520, 0, 0.06, 0.08); }
+    if (!serre && m.colis) { m.colis = false; let v = [0, 0, 0]; const T = m.trace; T.forEach((p, j) => { const a = T[Math.max(0, j - 2)]; if (!j || (n - p[0] > 160 && j < T.length - 2)) return; const w = [1, 2, 3].map(q => (p[q] - a[q]) / Math.max(0.012, (p[0] - a[0]) / 1000)); if (Math.hypot(...w) > Math.hypot(...v)) v = w; });   // le moment le plus vif du geste
+      route.dernierLance = route.mainsColis[i].userData.n; route.lache(i); if (Math.hypot(...v) > 0.7) { envoie({ type: 'lance', p: h.slice(0, 3), v: v.map(x => x * 1.4) }); vibre(i, 0.8, 50); note(300, 0, 0.2, 0.12, 900); } }
+    m.avant = serre; m.neuf = m.attrape = m.lache = false;
+  });
+  const x = Math.max(-2.5, Math.min(2.5, loc.tete[0] * 7 + manche * 2.5)); route.racine.rotation.y = R.rotation.y; route.racine.position.copy(R.localToWorld(new V(departX, 0, departZ)));
+  envoiT += dt; if (envoiT > 0.03) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); mains.forEach((m, i) => { if (loc.mains[i]) loc.mains[i][7] = m.colis ? 1 : 0; }); envoie({ type: 'geant', tete: r(loc.tete), mains: loc.mains.map(r) }); envoie({ type: 'guide', x }); }
+  route.maj(dt, M, { local: loc, xLocal: M.phase === 'route' ? x : 0 });
+}
 const motsRecus = []; let motFin = 0;
 function dessineMot(t) {
   ng.clearRect(0, 0, 768, 420); ng.fillStyle = '#ffd23f'; ng.beginPath(); ng.roundRect(4, 4, 760, 412, 40); ng.fill(); ng.fillStyle = '#1b2347'; ng.textAlign = 'center'; ng.textBaseline = 'middle'; let px = 78, l;
@@ -65,6 +94,7 @@ function dessineMot(t) {
   l.forEach((x, i) => ng.fillText(x, 384, 210 + (i - (l.length - 1) / 2) * px * 1.12, 700)); ntex.needsUpdate = true;
 }
 const noteLouis = t => { motsRecus.push(String(t)); if (motsRecus.length > 4) motsRecus.shift(); };
+const placeMot = (r, x, y, z, a) => { if (mot.parent === r) return; r.add(mot); mot.position.set(x, y, z); mot.rotation.y = a; };
 function majMot(n) {                                                           // un message à la fois, 9 secondes chacun (4 si d'autres attendent)
   if (motsRecus.length && n > motFin - (mot.visible ? 5000 : 0)) { dessineMot(motsRecus.shift()); mot.visible = true; motFin = n + 9000; [988, 1319].forEach((f, i) => note(f, i * 0.12, 0.25, 0.14)); vibre(0, 0.5, 80); vibre(1, 0.5, 80); }
   if (mot.visible && n > motFin) mot.visible = false;
@@ -87,6 +117,7 @@ const rayon = new THREE.Raycaster(), plan = new THREE.Mesh(new THREE.PlaneGeomet
 function vise(o, d) {                                                          // tout est calculé dans le repère de l'atelier
   rayon.ray.origin.copy(o); rayon.ray.direction.copy(d); const mw = palette.matrixWorld.clone(); palette.updateMatrix(); palette.matrixWorld.copy(palette.matrix); let h = rayon.intersectObject(palette, false)[0]; palette.matrixWorld.copy(mw);
   if (h) { const x = h.uv.x * L, y = (1 - h.uv.y) * H; return { sur: 'palette', d: h.distance, p: h.point, z: zones.findIndex(z => x >= z.x && x <= z.x + z.l && y >= z.y && y <= z.y + z.h) }; }
+  const en = enseigne.matrixWorld.clone(); enseigne.matrixWorld.copy(enseigne.matrix); h = rayon.intersectObject(enseigne, false)[0]; enseigne.matrixWorld.copy(en); if (h) return { sur: 'moto', d: h.distance, p: h.point };
   h = rayon.intersectObject(plan, false)[0]; return h ? { sur: 'toile', d: h.distance, p: h.point, x: h.uv.x, y: 1 - h.uv.y } : null;
 }
 let trait = null, file = [], fileT = 0;
@@ -95,7 +126,7 @@ function vide() { if (!file.length || !trait) return; envoie({ type: 'op', op: {
 function agit(i, m, e, dt) {
   const b = m.but;
   if (m.neuf) {
-    m.neuf = false;
+    m.neuf = false; if (b?.sur === 'moto') { vibre(i, 0.8, 80); envoie({ type: 'mission', on: true }); return; }
     if (b?.sur === 'palette') { const z = zones[b.z]; if (z) { z.f(i); note(700, 0, 0.05, 0.08); vibre(i, 0.4, 25); } }
     else if (b?.sur === 'toile' && !e.enMain) {
       const { outil: t, couleur: c } = etat, e0 = O.TAILLES[etat.taille], gros = [0.16, 0.3, 0.52][etat.taille];
@@ -145,18 +176,21 @@ function lis(frame) {
     if (ray) { const r = local(ray.transform), o = new V(r[0], r[1], r[2]), d = new V(0, 0, -1).applyQuaternion(rot); m.but = vise(o, d); if (!m.but && Math.abs(o.z - CHEVALET.z) < 0.14) { const x = (o.x - CHEVALET.x) / CHEVALET.t + 0.5, y = 0.5 - (o.y - CHEVALET.y) / CHEVALET.t; if (x > 0 && x < 1 && y > 0 && y < 1) m.but = { sur: 'toile', d: 0.02, p: new V(o.x, o.y, CHEVALET.z), x, y }; }   // main collée au t-shirt : on dessine sous elle
       lasers[i].position.copy(o); lasers[i].quaternion.copy(rot); lasers[i].scale.z = m.but ? m.but.d : 0.4; }
     lasers[i].visible = !!ray && !(monde.e?.enMain?.main === i);
-    const b = s.gamepad?.buttons; for (const [k, f] of [[4, () => envoie({ type: 'annule' })], [5, () => { recentre = 1; }]]) { const n = i + '-' + k, on = !!b?.[k]?.pressed; if (on && !appuis[n]) f(); appuis[n] = on; }
+    const b = s.gamepad?.buttons; if (mission && s.gamepad) { const a = s.gamepad.axes, v = a[2] ?? 0; if (i === 0) manche = 0; if (Math.abs(v) > 0.2) manche = v; if (b?.[4]?.pressed) { m.quitte = (m.quitte || 0) + 1; if (m.quitte === 70) { envoie({ type: 'mission', on: false }); vibre(i, 1, 200); } } else m.quitte = 0; }
+    for (const [k, f] of [[4, () => { if (!mission) envoie({ type: 'annule' }); }], [5, () => { recentre = 1; }]]) { const n = i + '-' + k, on = !!b?.[k]?.pressed; if (on && !appuis[n]) f(); appuis[n] = on; }
   }
   return l;
 }
 let avant = 0, envoiT = 0;
 rendu.setAnimationLoop((n, frame) => {
   const dt = Math.min(0.1, (n - avant) / 1000 || 0.016); avant = n; const l = frame && rendu.xr.isPresenting ? lis(frame) : null, e = monde.e;
+  sonMoteur(route.v);
+  if (mission) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) conduit(l, dt, n); else route.maj(dt, mission); placeMot(route.racine, 0, 2.05, -2.2, 0); majMot(n); rendu.render(route.scene, cam); return; } placeMot(R, 0.9, 1.5, -0.55, -0.8);
   if (l && e) {
     mains.forEach((m, i) => agit(i, m, e, dt));
     bouts.forEach((b, i) => { const t = mains[i].but; b.visible = !!t && !e.enMain; if (t) { const k = t.sur === 'toile'; b.position.copy(t.p); b.quaternion.copy(k ? plan.quaternion : palette.quaternion); b.translateZ(0.004); const u = etat.outil; b.scale.setScalar(k ? Math.max(0.012, ['remplir', 'etampe', 'texte'].includes(u) ? 0.02 : O.TAILLES[etat.taille] * CHEVALET.t * (u === 'aero' ? 2.4 : 1)) : 0.018); b.material.color.set(k && u !== 'gomme' ? etat.couleur : '#ffffff'); } });
     envoiT += dt; if (envoiT > 0.03) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(l.tete), mains: l.mains.map(r), vue: { rayons: lasers.map(m => (m.visible ? r([...m.position.toArray(), ...m.quaternion.toArray(), m.scale.z]) : null)), palette: palVue && { etat: palVue.etat, survol: palVue.survol } } }); }
   } else [...lasers, ...bouts].forEach(m => { m.visible = false; });
-  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); } majMot(n); monde.maj(dt, l); rendu.render(monde.scene, cam);
+  if (e) { cible.visible = !!e.enMain; cible.scale.setScalar(1 + Math.sin(n / 150) * 0.1); majPalette(e); majEnseigne(e, mains.some(m => m.but?.sur === 'moto')); } majMot(n); monde.maj(dt, l); rendu.render(monde.scene, cam);
 });
 addEventListener('resize', () => { if (!rendu.xr.isPresenting) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rendu.setSize(innerWidth, innerHeight); } });

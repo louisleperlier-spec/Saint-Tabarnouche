@@ -49,6 +49,14 @@ body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #to
 #pip span{position:absolute;left:0;right:0;bottom:-46px;text-align:center;font-size:32px}
 #annonce{position:absolute;left:30px;right:30px;top:1300px;text-align:center;opacity:0;transform:scale(.6);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #annonce.on{opacity:1;transform:none}#annonce h1{font-size:70px;line-height:1.02;color:#ffd23f}#annonce p{font-size:42px;margin-top:4px;line-height:1.12}
+/* mission en moto */
+#mission{display:none}body.moto #mission{display:block}body.moto #haut,body.moto #carte,body.moto #menu,body.moto #vote,body.moto #pip{display:none!important}
+#mcarte{position:absolute;left:36px;top:150px;width:590px;padding:28px 36px}#mtitre{font-size:50px;line-height:1;color:#d42a35}#mtemps{position:absolute;right:36px;top:26px;font-size:62px;line-height:1;font-variant-numeric:tabular-nums}#mtemps.vite{color:#d42a35}
+.mj{height:36px;border-radius:18px;background:#1b234722;margin-top:20px;overflow:hidden}.mj i{display:block;height:100%;width:0;background:#1d9a55 repeating-linear-gradient(115deg,#ffffff38 0 18px,transparent 18px 40px);border-radius:18px;transition:width .4s}#mligne{white-space:nowrap;font-size:30px;margin-top:12px;display:flex;justify-content:space-between}
+#mcombo{position:absolute;right:40px;top:570px;text-align:right;font-size:72px;color:#ffd23f}
+#mvote{position:absolute;left:36px;right:36px;top:1218px;transition:opacity .2s}#mvote h2{font-size:42px;text-align:center;margin-bottom:12px}#mchoix{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#mchoix div{background:#fff6e3;color:#1b2347;border-radius:26px;padding:14px 10px;text-align:center;font-size:46px;line-height:1.05;border:7px solid #fff6e3}#mchoix .la{border-color:#ffd23f;background:#ffe9a8}#mchoix small{display:block;font-size:30px;color:#56608a}
+#mlikes{position:absolute;left:36px;right:36px;top:1432px;display:flex;align-items:center;gap:20px;font-size:31px;white-space:nowrap}#mlikes .mj{flex:1;margin:0;height:26px;background:#fff6e355}#mlikes i{background:#ffd23f}
+#compte{position:absolute;left:0;right:0;top:760px;text-align:center;font-size:360px;line-height:1;color:#ffd23f}
 #son{position:fixed;right:10px;bottom:10px;font:700 14px system-ui;background:#000a;padding:6px 10px;border-radius:10px}
 </style>
 </head>
@@ -65,10 +73,13 @@ body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #to
   <div id="menu"></div>
   <div id="peintures"></div>
   <div id="toasts"></div>
+  <div id="mission"><div id="mcarte" class="tissu"><div id="mtitre">Mission moto</div><div id="mtemps"></div><div class="mj"><i></i></div><div id="mligne"><span></span><span></span></div></div><div id="mcombo" class="o"></div>
+    <div id="mvote"><h2 class="o">Prochain décor ? Écris-le dans le chat</h2><div id="mchoix"></div></div><div id="mlikes"><span></span><div class="mj"><i></i></div></div></div>
+  <div id="compte" class="o"></div>
   <div id="annonce" class="o"><h1></h1><p></p></div>
   <div id="bande"><div></div></div>
 </div>
 <div id="son">Clique une fois pour le son</div>
-<script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="palette.js"></script><script src="ecran.js"></script>
+<script src="three.min.js"></script><script src="base3d.js"></script><script src="peinture.js"></script><script src="monde-usine.js"></script><script src="monde-moto.js"></script><script src="palette.js"></script><script src="ecran.js"></script>
 </body>
 </html>
