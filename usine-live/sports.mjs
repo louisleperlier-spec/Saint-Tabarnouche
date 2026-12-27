@@ -35,7 +35,7 @@ export class Sport {
   cadeau(nom, n) {
     this.nom(nom, true); const c = CADEAUX.findLast(x => n >= x.min) || CADEAUX[0]; if (n >= 10) this.geantT = Math.min(60, Math.max(this.geantT, 0) + Math.max(12, c.s));
     const m = { x2: 2, x3: 3, x5: 5 }[c.k]; if (m) { this.multi = this.multiT > 0 ? Math.max(this.multi, m) : m; this.multiT = Math.min(90, Math.max(0, this.multiT) + c.s); }
-    this.evt('cadeau', { nom, c: c.k, n }); this.coffre += n; if (this.coffre >= this.r.coffre) { this.coffre %= this.r.coffre; this.evt('coffre', { plus: this.temps(this.r.coffreTemps) }); }
+    this.evt('cadeau', { nom, c: c.k, n }); this.coffre += n; if (this.coffre >= this.r.coffre) { const pleins = Math.floor(this.coffre / this.r.coffre); this.coffre %= this.r.coffre; this.evt('coffre', { plus: this.temps(pleins * this.r.coffreTemps) }); }
   }
   gagne(n, x = {}) { const m = this.multiT > 0 ? this.multi : 1, p = n * m; this.points = Math.max(0, this.points + p); this.evt('points', { n: p, ...x }); }
   // ------------------------------------------------------------ le corps du joueur

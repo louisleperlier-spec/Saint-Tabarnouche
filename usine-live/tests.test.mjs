@@ -44,7 +44,7 @@ test('un coup de pinceau louche est refusé', () => {
 });
 test('pochoirs : seulement pour les t-shirts des personnes qui donnent, et le carton s’enlève avant le tapis', () => {
   const u = new Usine(), p = (i, x = {}) => ({ t: 'pochoir', i, x: 0.5, y: 0.5, e: 0.4, ...x }); u.commande({ nom: 'A', cle: 'a', type: 'idee', texte: 'x', accepte: true });
-  assert.equal(u.op(p(0)), null); u.cadeau('A', 10, 'a'); assert.ok(u.op(p(3))); assert.equal(u.op(p(4)), null); assert.ok(u.op(p(16)), 'beigne'); assert.equal(u.op(p(17)), null); assert.ok(u.op(p(30)), 'casse-croûte'); assert.equal(u.op(p(31)), null); assert.equal(u.op(p(40)), null); assert.equal(u.op(p(undefined, { u: '/avatar/a1' })), null); u.cadeau('A', 90, 'a'); assert.ok(u.op(p(7))); assert.ok(u.op(p(undefined, { u: '/avatar/a1' }))); assert.equal(u.op(p(undefined, { u: 'http://x' })), null);
+  assert.equal(u.op(p(0)), null); u.cadeau('A', 10, 'a'); assert.ok(u.op(p(3))); assert.equal(u.op(p(4)), null); assert.ok(u.op(p(16)), 'beigne'); assert.equal(u.op(p(17)), null); assert.ok(u.op(p(30)), 'casse-croûte'); assert.equal(u.op(p(31)), null); assert.ok(u.op(p(44)), 'renard'); assert.equal(u.op(p(45)), null); assert.equal(u.op(p(54)), null); assert.equal(u.op(p(undefined, { u: '/avatar/a1' })), null); u.cadeau('A', 90, 'a'); assert.ok(u.op(p(7))); assert.ok(u.op(p(undefined, { u: '/avatar/a1' }))); assert.equal(u.op(p(undefined, { u: 'http://x' })), null);
   const d = u.dessin; u.decroche(1); assert.equal(d.ops.at(-1).i, -1); u.pose(); assert.equal(d.ops.filter(o => o.i === -1).length, 1);
 });
 test('emballage cadeau : une étape de plus pour ceux qui donnent, aucune pour les autres', () => {
@@ -94,8 +94,8 @@ test('mission moto : les surprises à partir de 200 pièces', () => {
 test('Saint-T Sports : trois manches, votes, cadeaux, record', () => {
   let g = 11; const h = () => (g = (g * 16807) % 2147483647) / 2147483647, u = new Usine({ hasard: h }); u.j1.vu = -99; assert.ok(u.joue({ noms: ['MIA'], reglages: { duree: 30, dureeMax: 60 } })); assert.ok(!u.partEnMission()); const s = u.sport, av = n => { for (let i = 0; i < n * 60 && u.sport; i++) { u.t += 5; u.pas(1 / 60); } };
   av(6); assert.equal(s.phase, 'jeu'); assert.ok(s.vote('a', 'baseball')); assert.ok(!s.vote('a', 'quilles'), 'déjà fait'); assert.equal(lisSport('vas-y BASEBALL'), 'baseball'); assert.equal(lisSport('allo'), null);
-  const r = s.reste; u.cadeau('ZOÉ', 1); assert.ok(s.places.some(p => p.nom === 'ZOÉ' && p.vip)); assert.ok(!s.geant); u.cadeau('ZOÉ', 100); assert.ok(s.geant); assert.equal(s.multi, 2); assert.ok(s.reste > r, 'le coffre plein ajoute du temps');
-  av(56); assert.equal(s.sport, 'baseball', 'choix du chat'); assert.ok(s.records.quilles > 0); av(200); assert.equal(u.sport, null); assert.ok(s.records.boxe > 0 && s.records.baseball > 0); assert.equal(s.total, u.points - 101, 'les points vont à l’usine'); assert.ok(u.records.boxe);
+  const r = s.reste; u.cadeau('ZOÉ', 1); assert.ok(s.places.some(p => p.nom === 'ZOÉ' && p.vip)); assert.ok(!s.geant); u.cadeau('ZOÉ', 100); assert.ok(s.geant); assert.equal(s.multi, 2); assert.equal(Math.round(s.reste - r), 30, '101 pièces remplissent deux coffres');
+  av(71); assert.equal(s.sport, 'baseball', 'choix du chat'); assert.ok(s.records.quilles > 0); av(200); assert.equal(u.sport, null); assert.ok(s.records.boxe > 0 && s.records.baseball > 0); assert.equal(s.total, u.points - 101, 'les points vont à l’usine'); assert.ok(u.records.boxe);
 });
 test('Saint-T Sports : les vrais gestes', () => {
   const m = (x, y, z) => [x, y, z, 0, 0, 0, 1, 0], pas = (s, n = 1) => { for (let i = 0; i < n; i++) s.pas(1 / 30); }, b = new Sport({ premier: 'boxe' }); b.phase = 'jeu'; b.boxe.garde = 'haut'; b.boxe.gardeT = b.boxe.coupT = 99; const T = [0, 1.6, 0, 0, 0, 0, 1];

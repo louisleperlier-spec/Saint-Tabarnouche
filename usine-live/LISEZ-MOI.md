@@ -16,7 +16,7 @@ Un live à deux. Louis dessine les t-shirts dans le Meta Quest, le collègue s'o
 - **Attraper le t-shirt** : bouton de poignée. Amène-le sur le cercle jaune du tapis, à droite, puis lâche.
 - **Mains nues** : ferme le poing près du t-shirt pour l'attraper, ouvre la main pour le lâcher. Le gros bouton « C'est prêt ! » marche aussi.
 - **Écrire** : ouvre un clavier dans la palette (24 caractères, accents, mots tout prêts). « OK, je le place », puis vise le t-shirt. Offert à tous les niveaux.
-- **Pochoirs** : les trois boutons bruns de la palette : formes, restos (enseignes inventées : ouvert, pizzeria, casse-croûte, cabane à sucre, menu…) et nourriture (poutine, pizza, burger, hot-dog, beigne, cornet, frites, petit gâteau, café, banane, fraise, crêpes, sushi, pain d'épice). Choisis une forme, vise le t-shirt, peins par-dessus, puis « Enlever le pochoir ».
+- **Pochoirs** : les quatre boutons bruns de la palette : formes, animaux (chat, chien, ours, loup, renard, raton laveur, lapin, hibou, cochon, grenouille, panda, manchot, baleine, papillon ; le castor et l'orignal sont dans les formes), restos (enseignes inventées : ouvert, pizzeria, casse-croûte, cabane à sucre, menu…) et nourriture (poutine, pizza, burger, hot-dog, beigne, cornet, frites, petit gâteau, café, banane, fraise, crêpes, sushi, pain d'épice). Choisis une forme, vise le t-shirt, peins par-dessus, puis « Enlever le pochoir ».
 - **Chat et spectateurs** : le panneau à droite du t-shirt montre les derniers messages, les dons et le nombre de spectateurs. Les messages grossiers n'y vont pas. Le collègue peut le cacher.
 - **A ou X** : annuler. **B ou Y** : se replacer devant le chevalet.
 

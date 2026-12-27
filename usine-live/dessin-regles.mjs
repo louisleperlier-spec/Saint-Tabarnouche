@@ -9,7 +9,7 @@ export const NIVEAUX = [
   { pieces: 1000, nom: 'Chef-d’œuvre', outils: ['cire', 'gomme', 'trait', 'pixel', 'remplir', 'etampe', 'texte', 'pochoir', 'aqua', 'aero', 'doigt', 'or'] }
 ];
 // Pochoirs : réservés aux t-shirts des personnes qui donnent. Nombre permis par niveau ; le visage (photo de profil) à partir du niveau 2.
-export const POCHOIRS = [0, 4, 8, 12, 12], ALIMENTS = [0, 5, 10, 14, 14], RESTOS = [0, 5, 10, 14, 14]; // formes : numéros 0 à 11 ; nourriture : 12 à 25 ; restos : 26 à 39
+export const POCHOIRS = [0, 4, 8, 12, 12], ALIMENTS = [0, 5, 10, 14, 14], RESTOS = [0, 5, 10, 14, 14], ANIMAUX = [0, 5, 10, 14, 14]; // formes : numéros 0 à 11 ; nourriture : 12 à 25 ; restos : 26 à 39 ; animaux : 40 à 53
 export const niveauPour = pieces => { let n = 0; NIVEAUX.forEach((v, i) => { if (pieces >= v.pieces) n = i; }); return n; };
 const TRAITS = ['trait', 'pixel', 'gomme', 'cire', 'aqua', 'aero', 'doigt', 'or'];
 const n = (v, a, b) => (Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v * 1e4) / 1e4)) : null);
@@ -28,7 +28,7 @@ export function nettoie(o, niveau = 4) {
   if (o.t === 'texte') return { t: o.t, c: couleur(o.c), x, y, e, s: String(o.s || '').replace(/[\u0000-\u001f]/g, '').slice(0, 24) };
   if (o.t === 'pochoir') {
     if (o.u) return niveau >= 2 && /^\/avatar\/[a-z0-9]{1,24}$/.test(o.u) ? { t: o.t, u: o.u, x, y, e } : null;
-    const i = Math.floor(o.i); return i >= 0 && (i < 12 ? i < POCHOIRS[niveau] : i < 26 ? i - 12 < ALIMENTS[niveau] : i - 26 < RESTOS[niveau]) ? { t: o.t, i, x, y, e } : null;
+    const i = Math.floor(o.i); return i >= 0 && (i < 12 ? i < POCHOIRS[niveau] : i < 26 ? i - 12 < ALIMENTS[niveau] : i < 40 ? i - 26 < RESTOS[niveau] : i - 40 < ANIMAUX[niveau]) ? { t: o.t, i, x, y, e } : null;
   }
   return null;
 }
