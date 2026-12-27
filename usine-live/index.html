@@ -56,6 +56,9 @@ body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #to
 #mcombo{position:absolute;right:40px;top:570px;text-align:right;font-size:72px;color:#ffd23f}
 #mvote{position:absolute;left:36px;right:36px;top:1218px;transition:opacity .2s}#mvote h2{font-size:42px;text-align:center;margin-bottom:12px}#mchoix{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#mchoix div{background:#fff6e3;color:#1b2347;border-radius:26px;padding:14px 10px;text-align:center;font-size:46px;line-height:1.05;border:7px solid #fff6e3}#mchoix .la{border-color:#ffd23f;background:#ffe9a8}#mchoix small{display:block;font-size:30px;color:#56608a}
 #mlikes{position:absolute;left:36px;right:36px;top:1432px;display:flex;align-items:center;gap:20px;font-size:31px;white-space:nowrap}#mlikes .mj{flex:1;margin:0;height:26px;background:#fff6e355}#mlikes i{background:#ffd23f}
+body.moto #oeil{left:auto;right:36px;top:150px;width:330px;height:330px}
+#msurp{position:absolute;left:30px;right:30px;top:1205px;display:none}#msurp h2{font-size:40px;text-align:center;margin-bottom:10px}#msurp section{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#msurp section div{background:var(--c);color:#14183a;border-radius:26px;padding:8px 4px 12px;text-align:center;border:6px solid #fff6e3;font-size:34px;line-height:1.08}#msurp svg{display:block;width:86px;height:86px;margin:0 auto}#msurp small{display:block;font-size:29px}#msurp p{font-size:33px;text-align:center;margin-top:12px}
+#mbord{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none}#mbord.gel{opacity:1;box-shadow:inset 0 0 190px 70px #c9f3ff}#mbord.sirop{opacity:1;box-shadow:inset 0 0 130px 25px #d9822b}#mbord.boost,#mbord.totale{opacity:1;box-shadow:inset 0 0 120px 20px #ffb21e}
 #compte{position:absolute;left:0;right:0;top:760px;text-align:center;font-size:360px;line-height:1;color:#ffd23f}
 #son{position:fixed;right:10px;bottom:10px;font:700 14px system-ui;background:#000a;padding:6px 10px;border-radius:10px}
 </style>
@@ -73,8 +76,8 @@ body.vr #pip{left:auto;right:36px;top:600px;width:250px;height:250px}body.vr #to
   <div id="menu"></div>
   <div id="peintures"></div>
   <div id="toasts"></div>
-  <div id="mission"><div id="mcarte" class="tissu"><div id="mtitre">Mission moto</div><div id="mtemps"></div><div class="mj"><i></i></div><div id="mligne"><span></span><span></span></div></div><div id="mcombo" class="o"></div>
-    <div id="mvote"><h2 class="o">Prochain décor ? Écris-le dans le chat</h2><div id="mchoix"></div></div><div id="mlikes"><span></span><div class="mj"><i></i></div></div></div>
+  <div id="mission"><div id="mbord"></div><div id="mcarte" class="tissu"><div id="mtitre">Mission moto</div><div id="mtemps"></div><div class="mj"><i></i></div><div id="mligne"><span></span><span></span></div></div><div id="mcombo" class="o"></div>
+    <div id="mvote"><h2 class="o">Prochain décor ? Écris-le dans le chat</h2><div id="mchoix"></div></div><div id="msurp"><h2 class="o">Ton cadeau agit sur la moto</h2><section></section><p class="o">Écris BOOST ou PIÈGE avant de donner pour choisir</p></div><div id="mlikes"><span></span><div class="mj"><i></i></div></div></div>
   <div id="compte" class="o"></div>
   <div id="annonce" class="o"><h1></h1><p></p></div>
   <div id="bande"><div></div></div>

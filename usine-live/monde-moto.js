@@ -60,6 +60,20 @@
     if (k === 'temps') { f.tore(0x4dff9a, 0.42, 0.08, [0, 0, 0]); f.boite(0xffffff, 0.06, 0.28, 0.06, [0, 0.12, 0]); f.boite(0xffffff, 0.2, 0.06, 0.06, [0.09, 0, 0]); g.add(new T.Mesh(f.geo(), new T.MeshBasicMaterial({ vertexColors: true, fog: false }))); const e = etiquette('+3 s', { fond: '#4dff9a', h: 0.34 }); e.position.y = 0.72; g.add(e); g.userData.vole = 1.25; }
     return g;
   }
+  // ------------------------------------------------------------ les surprises des spectateurs : une boîte de Noël en glace, avec sa tuque
+  const SURPRISE = { gel: ['GEL', 0x7fdcff, '#bff0ff'], sirop: ['SIROP', 0xd9822b, '#ffc46b'], boost: ['BOOST', 0xff5a36, '#ffd23f'], totale: ['LA TOTALE', 0xb45cff, '#ffd23f'] };
+  function boite(k, nom) {
+    const c = SURPRISE[k][1], g = new T.Group(), f = new Fabrique(); g.add(new T.Mesh(new T.BoxGeometry(1.25, 1.25, 1.25), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.62, depthWrite: false })));
+    f.boite(0xffffff, 0.2, 1.29, 1.29, [0, 0, 0]); f.boite(0xffffff, 1.29, 1.29, 0.2, [0, 0, 0]); f.boule(0xd42a35, 0.42, [0, 0.72, 0], [1, 0.85, 1]); f.tore(0xffffff, 0.4, 0.1, [0, 0.7, 0], [Math.PI / 2, 0, 0]); f.boule(0xffffff, 0.15, [0, 1.12, 0]); g.add(f.mesh());
+    const e = etiquette(`${SURPRISE[k][0]} de ${nom}`, { fond: SURPRISE[k][2], h: 0.62 }); e.position.y = 1.75; g.add(e); return g;
+  }
+  function habits(gros) {                                                         // ce que la moto porte pendant l'effet ; rien au-dessus des mains, pour garder la vue libre
+    const gel = new T.Group(), sirop = new T.Group(), feu = new T.Group(), gm = new T.MeshLambertMaterial({ color: 0xa8ecff, transparent: true, opacity: 0.55, emissive: 0x2a86b8, flatShading: true }), sm = new T.MeshLambertMaterial({ color: 0xc8741c, emissive: 0x5a2a00 });
+    for (const [x, y, z, r] of [[0, 0.35, -0.95, 0.52], [0, 0.35, 0.75, 0.55], [-0.3, 0.45, 0, 0.42], [0.3, 0.45, 0, 0.42], [-0.45, 0.2, -0.5, 0.36], [0.45, 0.2, -0.5, 0.36], [0, 0.72, -1.2, 0.3]]) { const m = new T.Mesh(new T.IcosahedronGeometry(r, 0), gm); m.position.set(x, y, z); m.rotation.set(x * 5, z * 3, y * 7); if (gros) m.scale.setScalar(1.35); gel.add(m); }
+    const fl = new T.Mesh(new T.CircleGeometry(1.7, 24), sm); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.035; sirop.add(fl); for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.SphereGeometry(0.16 + (i % 3) * 0.06, 10, 8), sm); m.position.set(Math.cos(i * 0.7) * (0.3 + i % 2 * 0.9), 0.08, Math.sin(i * 0.7) * 1.3); m.scale.y = 0.5; sirop.add(m); }
+    for (const s of [-1, 1]) for (const [r, h, c] of [[0.17, 1.5, 0xff5a1f], [0.1, 1, 0xffe066]]) { const m = new T.Mesh(new T.ConeGeometry(r, h, 10), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = Math.PI / 2; m.position.set(s * 0.2, 0.36, 0.95 + h / 2); feu.add(m); }
+    return { gel, sirop, feu };
+  }
   function colis() { const f = new Fabrique(); f.boite(0xd42a35, 0.26, 0.2, 0.26, [0, 0, 0]); f.boite(0xffd23f, 0.05, 0.21, 0.27, [0, 0, 0]); f.boite(0xffd23f, 0.27, 0.21, 0.05, [0, 0, 0]); for (const s of [-1, 1]) f.tore(0xffd23f, 0.045, 0.016, [s * 0.05, 0.14, 0], [0.4, 0, s * 0.4]); return f.geo(); }
 
   class MondeMoto {
@@ -76,7 +90,7 @@
       this.route = new T.Group(); r.add(this.route); this.geos = {}; for (const d of ORDRE) this.geos[d] = [0, 1, 2].map(v => troncon(d, v)); this.clair = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
       this.troncons = new Map(); this.libres = []; this.portes = new Map(); this.decors = []; this.modeles = Array.from({ length: 12 }, (_, i) => { const m = maison(i, [0, 0]); m.rotation.y = 0; m.scale.setScalar(9.5); m.userData.vitre.color.set(0xffd76a); return m; });
       this.maisons = new Map(); this.objets = new Map(); this.formes = {}; for (const k of ['neige', 'raton', 'temps']) this.formes[k] = objet(k); this.geoA = new T.TorusGeometry(0.62, 0.09, 9, 28); this.matA = ['#ffffff', '#ffd23f', '#3dff8f'].map(c => new T.MeshBasicMaterial({ color: c, toneMapped: false }));
-      this.moto = moto(); r.add(this.moto); this.geoC = colis(); this.vols = []; this.tex = new Map(); this.nColis = 0; this.mainsColis = [0, 1].map(() => { const g = new T.Group(); g.visible = false; r.add(g); return g; });
+      this.moto = moto(); r.add(this.moto); this.habits = habits(vue === 'ecran'); for (const h of Object.values(this.habits)) { h.visible = false; this.moto.add(h); } this.geoC = colis(); this.vols = []; this.tex = new Map(); this.nColis = 0; this.mainsColis = [0, 1].map(() => { const g = new T.Group(); g.visible = false; r.add(g); return g; });
       if (vue === 'ecran') { this.geant = new Geant(); r.add(this.geant.g); this.pose = { tete: [0, 1.6, 0.05, 0, 0, 0, 1], mains: [[-0.38, 1.07, -0.42, 0, 0, 0, 1, 0], [0.38, 1.07, -0.42, 0, 0, 0, 1, 0]] }; }
       else {
         this.mains = [-1, 1].map(c => { const m = mitaine(c); r.add(m); return m; });
@@ -90,7 +104,8 @@
       const n = vue === 'casque' ? 260 : 520, q = this.vent = new Float32Array(n * 6); this.ventP = Array.from({ length: n }, () => [(alea() - 0.5) * 26, alea() * 9, -alea() * 40]); this.ventG = new T.BufferGeometry(); this.ventG.setAttribute('position', new T.BufferAttribute(q, 3)); const vl = new T.LineSegments(this.ventG, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, fog: false })); vl.frustumCulled = false; r.add(vl);
       this.textes = []; this.t = 0; this.debut();
     }
-    debut() { this.s = this.sBut = 0; this.x = 0; this.v = 0; this.pench = 0; this.noir = 1; this.dernierD = ''; for (const m of [this.troncons, this.maisons, this.objets, this.portes]) { for (const o of m.values()) this.enleve(o); m.clear(); } for (const v of this.vols) this.route.remove(v.g); this.vols = []; this.decors = []; this.textes.forEach(jette); this.textes = []; this.actif = false; }
+    debut() { this.s = this.sBut = 0; this.x = 0; this.v = 0; this.pench = 0; this.noir = 1; this.dernierD = ''; for (const m of [this.troncons, this.maisons, this.objets, this.portes]) { for (const o of m.values()) this.enleve(o); m.clear(); } for (const v of this.vols) this.route.remove(v.g); this.vols = []; this.decors = []; this.textes.forEach(jette); this.textes = []; this.actif = false; this.ote(); this.e = null; }
+    ote() { const b = this.boite; if (!b) return; this.racine.remove(b); b.children[2].material.map.dispose(); b.children[2].material.dispose(); b.children[0].geometry.dispose(); b.children[0].material.dispose(); this.boite = null; }
     enleve(o) { this.route.remove(o.g || o); if (o.nom) jette(o.nom); if (o.sup) { o.sup.material.map.dispose(); o.sup.material.dispose(); } }
     // un colis sur deux est un vrai t-shirt du mur
     remplit(g, i) {
@@ -110,11 +125,15 @@
       if (k === 'm-bang') { E.jet(this.x, 0.8, -this.s - 1.5, 40, [0xffffff, 0xcfe0ff], 4, 5); const o = this.objets.get(v.id); if (o) { this.route.remove(o.g); o.parti = true; } this.affiche(v.quoi === 'raton' ? 'OUPS, UN RATON !' : 'DANS LE BANC !', '', 1000); }
       if (k === 'm-temps') { const o = this.objets.get(v.id); if (o) { this.route.remove(o.g); o.parti = true; } E.jet(this.x, 1.3, -this.s - 1.5, 24, [0x4dff9a, 0xffffff], 3); this.affiche('+3 SECONDES', '', 900); }
       if (k === 'm-bonus') { this.affiche(v.quoi === 'partage' ? 'MERCI DU PARTAGE !' : 'MERCI !', `${v.nom}${v.plus ? ` : +${v.plus} secondes` : ''}`, 2200); E.jet(this.x, 4, -this.s - 9, 70, FETE, 6, 3); }
+      if (k === 'm-surprise') { this.ote(); this.boite = boite(v.e, v.nom); this.racine.add(this.boite); this.affiche(SURPRISE[v.e][0] + ' !', `Surprise de ${v.nom}`, 1700); }
+      if (k === 'm-effet') { this.ote(); E.jet(this.x, 1.3, -this.s - 2.2, 90, [SURPRISE[v.e][1], 0xffffff], 6, 4); this.affiche(...{ gel: ['GELÉ !', 'Secoue tes mains pour casser la glace', 3600], sirop: ['PRIS DANS LE SIROP !', `Merci ${v.nom} !`, 2600], boost: ['BOOST !', 'Les colis partent tout seuls', 2400], totale: ['LA TOTALE !', `${v.nom} : boost et +${v.plus} secondes`, 3000] }[v.e]); if (v.e === 'totale') this.feux = 9; }
+      if (k === 'm-libre') { if (v.e === 'gel') E.jet(this.x, 0.8, -this.s, 80, [0xa8ecff, 0xffffff], 5, 5); this.affiche(v.e === 'gel' ? 'LIBÉRÉ !' : v.e === 'sirop' ? 'ON REPART !' : '', '', 900); }
+      if (k === 'm-pousse') { const o = this.objets.get(v.id); if (o) { this.route.remove(o.g); o.parti = true; } E.jet(this.x, 0.8, -this.s - 1.5, 40, FETE, 6, 4); }
       if (k === 'm-nitro') this.affiche('TURBO !', 'Merci pour les J’aime', 1500); if (k === 'm-decor') this.affiche(DECORS[v.d].nom, '', 2000); if (k === 'm-but') { this.affiche('OBJECTIF ATTEINT !', 'Continue !', 2200); E.jet(this.x, 5, -this.s - 11, 140, FETE, 8, 3); }
       if (k === 'm-fin') { this.affiche(v.reussi ? 'MISSION RÉUSSIE !' : 'BELLE TOURNÉE !', `${v.n} livraison${v.n > 1 ? 's' : ''}`, 9000); this.feux = 7; }
     }
     recoit(M) {
-      this.sBut = M.s; this.vBut = M.v; this.xBut = M.x; M.decors.forEach((d, i) => { this.decors[M.iDecor + i] = d; });
+      this.e = M.effet; this.sBut = M.s; this.vBut = M.v; this.xBut = M.x; M.decors.forEach((d, i) => { this.decors[M.iDecor + i] = d; });
       if (!this.actif) { this.actif = true; this.s = M.s; this.x = M.x; }
       // maisons et objets : créés quand le Mac les annonce, enlevés quand ils sont derrière
       const vus = new Set(); for (const [id, s, c, nom, or, mod, fait] of M.maisons) { vus.add(id); let m = this.maisons.get(id); if (!m) { const g = new T.Group(), h = this.modeles[mod].clone(); h.position.set(c * 8.2, 0, 0); h.rotation.y = -c * Math.PI / 2; h.children[2].visible = h.children[3].visible = false; const a = new T.Mesh(this.geoA, this.matA[or]); a.position.set(c * ANNEAU, 1.5, 0); g.add(h, a); g.position.z = -s; this.route.add(g); m = { g, h, a, s, c }; this.maisons.set(id, m); }
@@ -126,8 +145,11 @@
     dessineCadran(M) { const cle = [M.reste, M.livres, M.combo, M.nitro, M.phase].join(); if (cle === this.cadCle) return; this.cadCle = cle; const t = this.cadran.material.map, g = t.image.getContext('2d'); g.clearRect(0, 0, 640, 320); g.fillStyle = 'rgba(10,18,51,.92)'; g.beginPath(); g.roundRect(6, 6, 628, 308, 50); g.fill(); g.lineWidth = 9; g.strokeStyle = M.nitro ? '#ffd23f' : '#d42a35'; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = M.reste < 15 ? '#ff8a8a' : '#fff'; g.font = '900 108px Nunito, system-ui'; g.fillText(`${Math.floor(M.reste / 60)}:${String(M.reste % 60).padStart(2, '0')}`, 168, 130, 270); g.fillStyle = '#ffd23f'; g.fillText(`${M.livres}/${M.but}`, 468, 130, 290); g.fillStyle = '#c9d4ff'; g.font = '900 44px Nunito, system-ui'; g.fillText('temps', 168, 240); g.fillText(M.combo > 1 ? `${M.combo} de suite` : 'livraisons', 470, 240, 290); t.needsUpdate = true; }
     // M : la mission envoyée par le Mac ; local : tête et mains du casque ; j1 : les mêmes, reçues par l'écran
     maj(dt, M, { local, j1, xLocal } = {}) {
-      this.t += dt; const t = this.t, k = v => 1 - Math.exp(-dt * v); this.v = lerp(this.v, this.vBut || 0, k(6)); this.sBut += (this.vBut || 0) * dt; this.s += this.v * dt; const ec = this.sBut - this.s; this.s = Math.abs(ec) > 4 ? this.sBut : this.s + ec * k(3); const x0 = this.x; this.x = lerp(this.x, xLocal ?? this.xBut ?? 0, k(xLocal === undefined ? 10 : 9));
+      this.t += dt; const t = this.t, k = v => 1 - Math.exp(-dt * v); this.v = lerp(this.v, this.vBut || 0, k(6)); this.sBut += (this.vBut || 0) * dt; this.s += this.v * dt; const ec = this.sBut - this.s; this.s = Math.abs(ec) > 4 ? this.sBut : this.s + ec * k(3); const E = this.e, la = E?.[2] ? E[0] : ''; if (la === 'gel') xLocal = this.xBut = this.x; const x0 = this.x; this.x = lerp(this.x, xLocal ?? this.xBut ?? 0, k(la === 'sirop' ? 1.8 : xLocal === undefined ? 10 : 9));
       this.route.position.set(-this.x, 0, this.s); this.pench = lerp(this.pench, Math.max(-0.3, Math.min(0.3, -(this.x - x0) / Math.max(dt, 0.001) * 0.09)), k(8)); this.moto.rotation.z = this.pench * (this.vue === 'casque' ? 0.5 : 1); this.moto.position.y = Math.sin(t * 23) * 0.004 * Math.min(1, this.v / 4);
+      // surprise en route : la boîte vient à la rencontre de la moto et éclate juste devant
+      const H = this.habits; H.gel.visible = la === 'gel'; H.sirop.visible = la === 'sirop'; H.feu.visible = la === 'boost' || la === 'totale'; if (H.gel.visible) { const s = 1 - (E[4] || 0) * 0.35; H.gel.scale.setScalar(s); H.gel.position.x = (E[4] || 0) && Math.sin(t * 60) * 0.02; } if (H.feu.visible) H.feu.children.forEach((m, i) => { m.scale.set(1, 0.8 + Math.sin(t * 31 + i * 2) * 0.25, 1); });
+      if (this.boite) { this.boiteT = lerp(this.boiteT ?? 1.8, E && !E[2] ? E[3] : 0, k(12)); const b = this.boite; b.position.set(0, 1.15 + Math.abs(Math.sin(t * 5)) * 0.35, -2.4 - Math.max(0, this.boiteT) * 9); b.rotation.y = Math.sin(t * 2) * 0.5; b.visible = !!E; } else this.boiteT = 1.8;
       // décors
       const ic = Math.floor(this.s / TR), dA = i => this.decors[Math.max(0, Math.min(this.decors.length - 1, Math.floor(i * TR / CHANGE)))] || 'village';
       for (let i = ic - 1; i < ic + 5; i++) if (!this.troncons.has(i)) { const [a, b] = this.geos[dA(i)][((i % 3) + 3) % 3], g = this.libres.pop() || (() => { const q = new T.Group(); q.add(new T.Mesh(a, MAT), new T.Mesh(b, this.clair)); return q; })(); g.children[0].geometry = a; g.children[1].geometry = b; g.position.z = -(i + 0.5) * TR; this.route.add(g); this.troncons.set(i, g); } for (const [i, g] of this.troncons) if (i < ic - 1 || i > ic + 5) { this.route.remove(g); this.libres.push(g); this.troncons.delete(i); }

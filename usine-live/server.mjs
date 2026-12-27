@@ -13,7 +13,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Usine, lisCommande } from './usine.mjs';
-import { lisDecor } from './moto.mjs';
+import { lisDecor, lisCamp } from './moto.mjs';
 import { CompteurCadeaux, DejaVus, pseudo, cleUser, texteChat } from './tiktok.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -92,7 +92,7 @@ function recuCadeau(nom, cle, cadeau, pieces, fois) {
 const INSULTES = /(n[i1]gg|n[eè]gre|\bp[eé]d[eé]s?\b|salope|\bputes?\b|encul|nazi|hitler|fuck|bitch|porn|\bp[eé]nis\b|\bbites?\b|\bviol(er|eur)?\b|connard|tarlouze|\bnud?es?\b)/i;
 function recuChat(d) {
   const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d); if (bloques.has(u)) return;
-  if (jeu.mission && !INSULTES.test(t)) { jeu.mission.nom(nom); const v = lisDecor(t); if (v) jeu.mission.vote(u, v); }   // pendant la mission : une maison à son nom, et le vote du décor
+  if (jeu.mission && !INSULTES.test(t)) { jeu.mission.nom(nom); const v = lisDecor(t); if (v) jeu.mission.vote(u, v); const camp = lisCamp(t); if (camp) jeu.mission.choisit(u, camp); }   // pendant la mission : une maison à son nom, et le vote du décor
   const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); ajouteChat(d, u, nom, t, false); return; }
   const c = lisCommande(t); ajouteChat(d, u, nom, t, !!c); if (!c || INSULTES.test(t)) return;
   const h = Date.now(); if (h - (vuChat.get(u) || 0) < 20000) return; vuChat.set(u, h); if (vuChat.size > 3000) vuChat.clear();
@@ -225,6 +225,7 @@ function collegue(m) {
     case 'test': { const a = m.autre ? null : jeu.actuelle; recuCadeau(a ? a.nom : 'Un spectateur', a ? a.cle : 'test-autre', 'Essai', Math.max(1, Math.floor(Number(m.pieces)) || 1), 1); break; }   // même chemin qu'un vrai cadeau
     case 'murCache': { const x = mur.find(y => y.f === m.f); if (x) { x.cache = !!m.on; changeMur(); } break; }
     case 'testChat': recuChat({ user: { uniqueId: 'test-' + String(m.nom), nickname: m.nom }, comment: String(m.texte || '') }); break;
+    case 'testSurprise': jeu.mission?.bonus('cadeau', 'Un spectateur', Math.max(1, Math.min(5000, Math.floor(Number(m.pieces)) || 200)), 'essai-' + Math.random()); break;   // la moto seulement : aucun point ajouté à l'usine
     case 'testPartage': recuPartage({ user: { uniqueId: 'test-' + Math.random(), nickname: String(m.nom || 'Un spectateur') } }); break;
     case 'chatCasque': chatVisible = !chatVisible; break;
     case 'dire': aLouis(m.texte); break;

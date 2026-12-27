@@ -82,3 +82,12 @@ Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts` et affic
 - **Le chat** : écrire donne une maison à son nom, « village », « forêt », « ville » ou « lune » vote pour le prochain décor, un partage ajoute 5 secondes, 60 J'aime donnent le turbo, un cadeau ajoute du temps et une maison dorée.
 - Sans casque branché, la moto se conduit toute seule. Les règles et les durées sont en haut de `moto.mjs`.
 - Un redémarrage pendant une mission ramène à l'atelier ; le dessin en cours est gardé.
+
+**Les surprises, à partir de 200 pièces.** Une boîte de Noël en glace arrive devant la moto, avec le nom de la personne. L'effet est toujours affiché d'avance, jamais tiré au sort.
+
+- 200 pièces : gel. La moto s'arrête en douceur, Louis secoue les mains pour casser la glace.
+- 300 pièces : sirop. La moto colle à la route pendant 6 secondes.
+- 500 pièces : boost de 8 secondes. Les colis partent tout seuls et la moto passe à travers les obstacles.
+- 1000 pièces : la totale. Boost de 12 secondes, 15 secondes de plus et feux d'artifice.
+
+Les pièces d'une même personne s'additionnent pendant la mission. En écrivant BOOST ou PIÈGE avant de donner, elle choisit son camp. Une seule surprise à la fois : les autres attendent leur tour, et le chrono s'arrête pendant un piège. Sous 200 pièces, un cadeau donne du temps et une maison dorée. Les montants se changent dans `SURPRISES`, en haut de `moto.mjs`.

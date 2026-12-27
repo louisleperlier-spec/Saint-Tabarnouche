@@ -143,7 +143,7 @@ export class Usine {
     if (!c || c === this.actuelle) this.magie(nom, p);
     this.merci.set(nom, (this.merci.get(nom) || 0) + p); if (this.merci.size > 2000) this.merci.clear();
     this.turbo = Math.min(this.r.turboMax, this.turbo + Math.max(2, p * this.r.secondesParPiece));
-    this.evt('cadeau', { nom, pieces: p, attente: !!c && c !== this.actuelle }); this.gagne(p); this.mission?.bonus('cadeau', nom, p);
+    this.evt('cadeau', { nom, pieces: p, attente: !!c && c !== this.actuelle }); this.gagne(p); this.mission?.bonus('cadeau', nom, p, cle || nom);
   }
   gagne(n) {
     this.points += n;
@@ -168,7 +168,7 @@ export class Usine {
   partage(nom) { if (this.mission) this.mission.bonus('partage', nom); else { this.partages++; this.evt('partage', { nom, n: this.partages }); } }
 
   // ------------------------------------------------------------ temps
-  geant(tete, mains) { this.j1.vu = this.t; this.j1.tete = tete; this.j1.mains = mains; }
+  geant(tete, mains) { this.j1.vu = this.t; this.j1.tete = tete; this.j1.mains = mains; this.mission?.secoue(mains); }
   get j1La() { return this.t - this.j1.vu < 3; }
   pas(dt) {
     this.t += dt; if (this.pause) return;

@@ -70,6 +70,8 @@ function suitMission(e) {
 }
 function sonMoto(v) {
   if (v.k === 'm-compte') note(440, 0, 0.15, 0.14); if (v.k === 'm-go') { note(880, 0, 0.5, 0.16); vibre(0, 0.6, 150); vibre(1, 0.6, 150); } if (v.k === 'm-livre') { [784, 1047, 1319].forEach((f, i) => note(f, i * 0.06, 0.22, 0.12)); vibre(0, 0.6, 60); vibre(1, 0.6, 60); } if (v.k === 'm-bang') { note(120, 0, 0.3, 0.3, 50); vibre(0, 1, 220); vibre(1, 1, 220); }
+  if (v.k === 'm-surprise') [660, 880, 660, 880].forEach((f, i) => note(f, i * 0.12, 0.1, 0.12)); if (v.k === 'm-libre' && v.e === 'gel') [1800, 2400, 1500, 2800].forEach((f, i) => note(f, i * 0.04, 0.12, 0.08));
+  if (v.k === 'm-effet') { const p = v.e === 'gel' || v.e === 'sirop'; note(p ? 700 : 160, 0, 0.8, 0.16, p ? 90 : 900); vibre(0, 0.8, 250); vibre(1, 0.8, 250); }
   if (v.k === 'm-temps' || v.k === 'm-bonus') [988, 1319].forEach((f, i) => note(f, i * 0.09, 0.2, 0.1)); if (v.k === 'm-nitro') note(200, 0, 0.7, 0.14, 900); if (v.k === 'm-fin' || v.k === 'm-but') [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.1, 0.35, 0.14));
 }
 let moteur = null; function sonMoteur(v) { if (!ac) return; if (!moteur) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), a = ac.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 260; a.gain.value = 0; o.connect(f).connect(a).connect(ac.destination); o.start(); moteur = { o, a }; } moteur.o.frequency.setTargetAtTime(38 + v * 6, ac.currentTime, 0.15); moteur.a.gain.setTargetAtTime(mission && mission.phase !== 'arrivee' ? 0.05 : 0, ac.currentTime, 0.2); }
@@ -77,7 +79,7 @@ let moteur = null; function sonMoteur(v) { if (!ac) return; if (!moteur) { const
 function conduit(l, dt, n) {
   const M = mission; if (M.phase === 'compte') { departX = l.tete[0]; departZ = l.tete[2]; } const dec = a => a && [a[0] - departX, a[1], a[2] - departZ, ...a.slice(3)], loc = { tete: dec(l.tete), mains: l.mains.map(dec) };
   mains.forEach((m, i) => {
-    const h = loc.mains[i], serre = m.serre || m.poigne; if (!h) { if (m.colis) { m.colis = false; route.lache(i); } return; } (m.trace ||= []).push([n, h[0], h[1], h[2]]); if (m.trace.length > 9) m.trace.shift();
+    const gele = M.effet?.[2] && M.effet[0] === 'gel', h = loc.mains[i], serre = !gele && (m.serre || m.poigne); if (gele && m.colis) { m.colis = false; route.lache(i); } if (!h) { if (m.colis) { m.colis = false; route.lache(i); } return; } (m.trace ||= []).push([n, h[0], h[1], h[2]]); if (m.trace.length > 9) m.trace.shift();
     if (serre && !m.avant && !m.colis) { m.colis = true; route.prend(i); vibre(i, 0.4, 30); note(520, 0, 0.06, 0.08); }
     if (!serre && m.colis) { m.colis = false; let v = [0, 0, 0]; const T = m.trace; T.forEach((p, j) => { const a = T[Math.max(0, j - 2)]; if (!j || (n - p[0] > 160 && j < T.length - 2)) return; const w = [1, 2, 3].map(q => (p[q] - a[q]) / Math.max(0.012, (p[0] - a[0]) / 1000)); if (Math.hypot(...w) > Math.hypot(...v)) v = w; });   // le moment le plus vif du geste
       route.dernierLance = route.mainsColis[i].userData.n; route.lache(i); if (Math.hypot(...v) > 0.7) { envoie({ type: 'lance', p: h.slice(0, 3), v: v.map(x => x * 1.4) }); vibre(i, 0.8, 50); note(300, 0, 0.2, 0.12, 900); } }

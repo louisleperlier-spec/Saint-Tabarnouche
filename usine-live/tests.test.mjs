@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Usine, lisCommande } from './usine.mjs';
-import { lisDecor } from './moto.mjs';
+import { lisDecor, Mission, effetsDe, lisCamp } from './moto.mjs';
 import { CompteurCadeaux, DejaVus } from './tiktok.mjs';
 import { nettoie } from './dessin-regles.mjs';
 const avance = (u, s) => { const e = []; for (let i = 0; i < s * 30; i++) { u.pas(1 / 30); e.push(...u.image().evts); } return e; };
@@ -80,4 +80,12 @@ test('mission moto : livrer, voter le décor, partager, revenir à l’atelier',
   while (m.maisons[0].s - m.s > 10) { u.geant([0, 1.6, 0, 0, 0, 0, 1], [null, null]); u.pas(1 / 60); } const c = m.maisons[0].c; assert.equal(m.lance([0, 1.5, -0.3], [-c * 4, 1, 3]).m, 0, 'dans le mauvais sens'); for (let i = 0; i < 10; i++) m.pas(1 / 60); assert.equal(m.lance([0, 1.5, -0.3], [c * 4, 1, -5]).m, m.maisons[0].id); const p0 = u.points; for (let i = 0; i < 80; i++) u.pas(1 / 60); assert.equal(m.livres, 1); assert.equal(u.points, p0 + 10);
   assert.ok(m.vote('a', 'lune')); assert.ok(!m.vote('a', 'mars')); assert.equal(lisDecor('La FORÊT svp'), 'foret'); assert.equal(lisDecor('allo'), null); const r = m.reste; u.partage('ZOÉ'); assert.ok(m.reste > r + 4); assert.ok(m.file.some(f => f.nom === 'ZOÉ' && f.or) || m.maisons.some(x => x.nom === 'ZOÉ' && x.or));
   for (let i = 0; i < 60 * 90 && u.mission; i++) { u.t += 5; u.pas(1 / 60); } assert.equal(u.mission, null); assert.equal(m.decors[1], 'lune'); assert.ok(m.livres > 10, 'le robot livre'); u.partage('ZOÉ'); assert.equal(u.partages, 1);
+});
+
+test('mission moto : les surprises à partir de 200 pièces', () => {
+  const pas = (m, s) => { for (let i = 0; i < s * 60; i++) m.pas(1 / 60); }, neuf = () => { const m = new Mission({ hasard: () => 0.9 }); pas(m, 4.2); return m; }, prend = m => m.evts.splice(0).filter(e => ['m-surprise', 'm-effet', 'm-libre'].includes(e.k)).map(e => e.k.slice(2) + ':' + e.e).join(' ');
+  assert.equal(effetsDe(199).length, 0); assert.deepEqual([200, 299, 300, 500, 999, 1000].map(n => effetsDe(n)[0].k), ['gel', 'gel', 'sirop', 'boost', 'boost', 'totale']); assert.equal(effetsDe(200, 'boost')[0].k, 'boost'); assert.equal(effetsDe(700, 'piege').length, 2); assert.equal(lisCamp('Piège !'), 'piege'); assert.equal(lisCamp('allo'), null);
+  let m = neuf(); m.bonus('cadeau', 'KIM', 199, 'k'); assert.equal(m.nitro, 0, 'pas de boost sous 200'); pas(m, 1); assert.equal(m.effet, null); m.bonus('cadeau', 'KIM', 1, 'k'); m.bonus('cadeau', 'LEO', 500, 'l'); pas(m, 1); assert.equal(m.effet.k, 'gel'); assert.ok(m.v > 5, 'la boîte arrive d’abord'); pas(m, 2); const r = m.reste; assert.ok(m.v < 0.2, 'gelé'); assert.equal(m.lance([0, 1.5, 0], [4, 1, -4]), null); pas(m, 1); assert.equal(m.reste, r, 'le chrono attend'); pas(m, 8); assert.ok(m.v > 12, 'le boost attendait son tour'); assert.ok(m.livres > 0, 'les colis partent seuls'); assert.equal(prend(m), 'surprise:gel effet:gel libre:gel surprise:boost effet:boost');
+  m = neuf(); m.bonus('cadeau', 'KIM', 200, 'k'); pas(m, 2.9); for (let i = 0; i < 40; i++) m.secoue([[0, i % 2 * 0.15, 0], [0, i % 2 * 0.15, 0]]); pas(m, 0.1); assert.match(prend(m), /libre:gel/, 'secouer casse la glace');
+  m = neuf(); m.reste = 0.5; m.bonus('cadeau', 'KIM', 300, 'k'); pas(m, 6); assert.equal(m.phase, 'route', 'la fin attend la surprise'); pas(m, 4); assert.equal(m.phase, 'arrivee');
 });
