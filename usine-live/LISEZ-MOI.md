@@ -77,12 +77,12 @@ Chaque t-shirt expédié est gardé en image dans le dossier `t-shirts` et affic
 
 Dans le casque, vise la pancarte verte **LA DOUANE** (au-dessus de Saint-T Sports) et appuie. Ton ami peut aussi l'ouvrir depuis sa page.
 
-- **Le chat** écrit sa demande : « Dans cette ville, il pleut de la poutine ». Tout message de deux mots ou plus fonctionne. La personne arrive dans la file avec son nom.
+- **Le chat** écrit sa demande : « Dans cette ville, il pleut de la poutine ». N'importe quel message fonctionne. La personne arrive dans la file avec son nom.
 - **Toi**, tu tapes la carte sur le comptoir : main droite = **AUTORISÉ**, main gauche = **REFUSÉ**. Il faut un vrai coup vers le bas ; bouger doucement ne tamponne rien.
 - **Autorisé** : la barrière se lève, la personne entre et reste vivre dans la ville, et sa demande arrive pour vrai (pluie de poutine, maisons géantes, danse, gravité coupée…).
-- **Refusé** : catapulte, trappe ou grosse boule de neige. La personne peut réessayer après 45 secondes.
-- **OUI** ou **NON** dans le chat donne un avis. Si tu ne tamponnes pas en 25 secondes, l'avis du chat décide.
-- Quand personne n'attend, **le maire** propose ses propres lois.
+- **Refusé** : catapulte, trappe ou grosse boule de neige. La personne peut réessayer après 20 secondes.
+- **OUI** ou **NON** dans le chat donne un avis. Si tu ne tamponnes pas en 25 secondes, l'avis du chat décide ; sans aucun vote, la personne entre.
+- Il n'y a que de **vrais messages du chat**. À l'ouverture, les derniers messages (10 minutes) forment déjà la file. Quand personne n'attend, l'écran invite à écrire.
 - 100 J'aime = heure de pointe, points ×2 pendant 30 secondes.
 - **Cadeaux** : 1 pièce = une maison à ton nom, 10 = pluie d'étoiles, 100 = party disco, 500 = feux d'artifice, 1000 = ta statue en or. Un cadeau ne fait jamais passer devant et ne change jamais la décision.
 - **Arrêter** : garde A ou X enfoncé une seconde, ou « Fermer » sur la page de ton ami. Les habitants et les compteurs restent pour la prochaine ouverture.

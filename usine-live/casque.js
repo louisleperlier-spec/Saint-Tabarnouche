@@ -4,7 +4,7 @@ const msg = t => { document.getElementById('msg').textContent = t; }, bouton = d
 const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 rendu.setSize(innerWidth, innerHeight); rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local-floor'); rendu.xr.setFramebufferScaleFactor(0.9); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.shadowMap.enabled = true; rendu.shadowMap.autoUpdate = false; rendu.shadowMap.needsUpdate = true; document.body.append(rendu.domElement);
 const cam = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 120); cam.position.set(0, 1.6, 0.1);
-const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine, route = new MondeMoto({ vue: 'casque', chandails: () => monde.murT.liste }); const stade = new MondeSport({ vue: 'casque' }), poste = new MondeDouane({ vue: 'casque' }); let mission = null, sport = null, douane = null, departX = 0, departZ = 0, manche = 0;
+const monde = new MondeUsine({ vue: 'casque' }), R = monde.racine, route = new MondeMoto({ vue: 'casque', chandails: () => monde.murT.liste }); const stade = new MondeSport({ vue: 'casque' }), poste = new MondeDouane({ vue: 'casque' }); let mission = null, sport = null, douane = null, centre = false, departX = 0, departZ = 0, manche = 0;
 
 let ws;
 function connecte() {
@@ -74,7 +74,7 @@ function sonDouane(v) {
 }
 // la douane : Louis reste sur place ; le Mac juge le coup de tampon
 function tamponne(l, dt) {
-  if (douane.phase === 'compte') { departX = l.tete[0]; departZ = l.tete[2]; } const dec = a => a && [a[0] - departX, a[1], a[2] - departZ, ...a.slice(3)], loc = { tete: dec(l.tete), mains: l.mains.map(dec) }; mains.forEach(m => { m.avant = m.serre || m.poigne; m.neuf = m.attrape = m.lache = false; });
+  if (douane.phase === 'compte' || !centre || recentre) { centre = !recentre; departX = l.tete[0]; departZ = l.tete[2]; } const dec = a => a && [a[0] - departX, a[1], a[2] - departZ, ...a.slice(3)], loc = { tete: dec(l.tete), mains: l.mains.map(dec) }; mains.forEach(m => { m.avant = m.serre || m.poigne; m.neuf = m.attrape = m.lache = false; });
   poste.racine.rotation.y = R.rotation.y; poste.racine.position.copy(R.localToWorld(new V(departX, 0, departZ))); envoiT += dt; if (envoiT > 0.015) { envoiT = 0; const r = a => a && a.map(v => Math.round(v * 1e4) / 1e4); envoie({ type: 'geant', tete: r(loc.tete), mains: loc.mains.map(r) }); } poste.maj(dt, douane, { local: loc });
 }
 function sonSport(v) {
@@ -208,7 +208,8 @@ let avant = 0, envoiT = 0;
 rendu.setAnimationLoop((n, frame) => {
   const dt = Math.min(0.1, (n - avant) / 1000 || 0.016); avant = n; const l = frame && rendu.xr.isPresenting ? lis(frame) : null, e = monde.e;
   sonMoteur(route.v);
-  if (douane) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) tamponne(l, dt); else poste.maj(dt, douane); placeMot(poste.racine, 1.75, 1.6, -2, -0.6); majMot(n); rendu.render(poste.scene, cam); return; }
+  if (douane) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) tamponne(l, dt); else { centre = false; poste.maj(dt, douane); }   // Louis peut entrer quand la douane est déjà ouverte : le comptoir se place devant lui
+    placeMot(poste.racine, 1.75, 1.6, -2, -0.6); majMot(n); rendu.render(poste.scene, cam); return; }
   if (sport) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) pratique(l, dt, n); else stade.maj(dt, sport); placeMot(stade.racine, 0, 1.9, -2.6, 0); majMot(n); rendu.render(stade.scene, cam); return; }
   if (mission) { [...lasers, ...bouts].forEach(m => { m.visible = false; }); if (l) conduit(l, dt, n); else route.maj(dt, mission); placeMot(route.racine, 0, 2.05, -2.2, 0); majMot(n); rendu.render(route.scene, cam); return; } placeMot(R, 0.9, 1.5, -0.55, -0.8);
   if (l && e) {

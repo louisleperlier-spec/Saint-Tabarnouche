@@ -71,7 +71,7 @@ let chatVisible = true, arrive = '', casqueCle = '';
 const casqueMessage = () => JSON.stringify({ type: 'chat', visible: chatVisible, ok: tiktok.ok, spectateurs, arrive, liste: chat.filter(m => !m.gros).slice(-9).map(({ nom, texte, don }) => ({ nom, texte: texte.slice(0, 90), don })) });
 setInterval(() => { const s = casqueMessage(); if (s === casqueCle) return; casqueCle = s; for (const c of clients) if (c.role === 'casque') dit(c, s); }, 500);
 const lisible = ({ d, cle, ...m }) => m, chatMessage = () => ({ type: 'chat', tout: true, liste: chat.map(lisible) }), mercisMessage = () => ({ type: 'mercis', liste: mercis }), bloquesMessage = () => ({ type: 'bloques', liste: [...bloques.values()] });
-function ajouteChat(d, cle, nom, texte, idee, don = 0) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, don, gros: !don && INSULTES.test(texte), cle, d }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
+function ajouteChat(d, cle, nom, texte, idee, don = 0) { const m = { i: ++noChat, h: heure(), nom, texte: texte.slice(0, 200), idee, don, gros: !don && INSULTES.test(texte), cle, d, t: Date.now() }; chat.push(m); if (chat.length > 150) chat.shift(); chatNeuf.push(lisible(m)); }
 setInterval(() => { if (chatNeuf.length) { auxCollegues({ type: 'chat', liste: chatNeuf }); chatNeuf = []; } }, 250);
 // les dons dans le chat : une rafale fait une seule ligne, écrite 1,5 s après le dernier cadeau (6 s au plus)
 const dons = new Map();
@@ -96,7 +96,7 @@ function recuChat(d) {
   const t = texteChat(d); if (!t) return; const u = cleUser(d), nom = pseudo(d); if (bloques.has(u)) return;
   if (jeu.mission && !INSULTES.test(t)) { jeu.mission.nom(nom); const v = lisDecor(t); if (v) jeu.mission.vote(u, v); const camp = lisCamp(t); if (camp) jeu.mission.choisit(u, camp); }   // pendant la mission : une maison à son nom, et le vote du décor
   if (jeu.sport && !INSULTES.test(t)) { jeu.sport.nom(nom); const v = lisSport(t); if (v) jeu.sport.vote(u, v); }   // pendant les sports : une place dans les estrades, et le vote du prochain sport
-  if (jeu.douane && !INSULTES.test(t)) { const a = lisAvis(t), dem = a || lisCommande(t) || /^\s*\d/.test(t) ? null : lisDemande(t); if (a) jeu.douane.avis(u, a); if (dem && jeu.douane.entre({ nom, cle: u, ...dem, avatar: gardeAvatar(u, d) })) infos(); }   // à la douane : OUI, NON, ou une loi à faire tamponner
+  if (jeu.douane && !INSULTES.test(t)) { const a = lisAvis(t), dem = (a && jeu.douane.avis(u, a)) || /^\s*\d/.test(t) ? null : lisDemande(t); if (dem && jeu.douane.entre({ nom, cle: u, ...dem, avatar: gardeAvatar(u, d) })) infos(); }   // à la douane : OUI, NON, ou une loi à faire tamponner
   const n = t.match(/^\s*(10|[0-9])\s*(\/\s*10)?\s*[!.]*\s*$/); if (n) { jeu.note(u, Number(n[1])); ajouteChat(d, u, nom, t, false); return; }
   const c = lisCommande(t); ajouteChat(d, u, nom, t, !!c); if (!c || INSULTES.test(t)) return;
   const h = Date.now(); if (h - (vuChat.get(u) || 0) < 20000) return; vuChat.set(u, h); if (vuChat.size > 3000) vuChat.clear();
@@ -108,7 +108,9 @@ function recuPartage(d) { const u = cleUser(d), h = Date.now(); if (bloques.has(
 // la mission : les personnes qui viennent d'écrire ou de donner ont déjà leur maison
 const nomsRecents = () => [...new Set([...mercis.map(m => m.nom), ...chat.filter(m => !m.gros).slice(-40).reverse().map(m => m.nom)])].slice(0, 40);
 function sport(m) { if (!m.on) return jeu.sport?.fini(); if (jeu.joue({ premier: String(m.sport || 'quilles'), seul: !!m.seul, noms: nomsRecents().slice(0, 24) })) note('🎳 Saint-T Sports : départ !'); }
-function douane(on) { if (!on) return jeu.douane?.fini(); if (jeu.ouvreDouane()) note('🛂 La douane : ouverte !'); }
+function douane(on) { if (!on) return jeu.douane?.fini(); if (!jeu.ouvreDouane()) return; note('🛂 La douane : ouverte !');
+  const vus = new Map(); for (const m of chat) if (!m.don && !m.gros && m.t > Date.now() - 600000 && !bloques.has(m.cle)) { const dem = /^\s*\d/.test(m.texte) ? null : lisDemande(m.texte); if (dem) { vus.delete(m.cle); vus.set(m.cle, { nom: m.nom, cle: m.cle, ...dem, avatar: m.d ? gardeAvatar(m.cle, m.d) : '' }); } }
+  for (const f of [...vus.values()].slice(-6)) jeu.douane.entre(f); }   // les derniers vrais messages du chat (10 minutes) forment déjà la file
 function mission(on) { if (!on) return jeu.finMission(); if (jeu.partEnMission(nomsRecents())) note('🏍️ Mission moto : départ !'); }
 // Photos de profil : téléchargées ici (seulement depuis TikTok) pour pouvoir les imprimer sur le t-shirt.
 const avatars = new Map(); let noAvatar = 0; const parUser = new Map();
