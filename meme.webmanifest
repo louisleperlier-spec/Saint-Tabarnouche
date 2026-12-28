@@ -1,0 +1,11 @@
+{
+  "name": "Mémé tricote",
+  "short_name": "Mémé tricote",
+  "start_url": "/meme.html",
+  "scope": "/meme.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b0f0a",
+  "theme_color": "#1b0f0a",
+  "icons": [{ "src": "/meme/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
