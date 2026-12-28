@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Train } from './src/train.mjs';
-import { pseudo, cleUser, texteChat, DejaVus, CompteurCadeaux } from './tiktok.mjs';
+import { Live } from './src/evenements.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url)), donnees = process.env.DOSSIER || root;
 const port = Number(process.env.PORT || 4240), compte = (process.argv[2] || 'saint.tabarnouche').replace(/^@/, ''), sansTikTok = process.argv.includes('--sans-tiktok');
@@ -20,7 +20,7 @@ setInterval(sauve, 10000);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { try { writeFileSync(F_CARNET, JSON.stringify(jeu.carnet)); writeFileSync(F_ETAT, JSON.stringify(jeu.sauve())); } catch {} process.exit(); });
 
 // ------------------------------------------------------------------ écrans
-const clients = new Set(); let tiktok = { ok: false, message: sansTikTok ? 'Mode essai, TikTok débranché' : 'En attente du live…' }, muet = false, cadeauxActifs = true;
+const clients = new Set(); let tiktok = { ok: false, message: sansTikTok ? 'Mode essai, TikTok débranché' : 'En attente du live…' }, muet = false;
 const journal = [];
 const diffuse = x => { const l = `data: ${JSON.stringify(x)}\n\n`; for (const r of clients) if (r.writableLength < 200000) r.write(l); };
 const note = t => { journal.unshift({ t: Date.now(), t2: t }); journal.length = Math.min(journal.length, 40); };
@@ -29,15 +29,8 @@ let avant = performance.now();
 setInterval(() => { const t = performance.now(); let dt = Math.min(1, (t - avant) / 1000); avant = t; while (dt > 0) { const p = Math.min(0.1, dt); jeu.avance(p); dt -= p; } diffuse({ type: 'partie', etat: jeu.etat(), evts: jeu.vide() }); }, 100);
 
 // ------------------------------------------------------------------ ce qui arrive du live
-const bloques = new Set(), compteur = new CompteurCadeaux(), dejaVus = new DejaVus();
-function recu(type, d) {
-  const cle = cleUser(d), nom = pseudo(d); if (bloques.has(cle)) return;
-  if (type === 'chat') jeu.chat(cle, nom, texteChat(d));
-  if (type === 'like') jeu.jaime(cle, nom, Number(d.likeCount ?? d.count) || 1);
-  if (type === 'follow') { jeu.abonne(cle, nom); note(`💙 ${nom} s'est abonné`); }
-  if (type === 'share') { jeu.partage(cle, nom); note(`↗️ ${nom} a partagé`); }
-  if (type === 'gift') { const g = compteur.lire(d); if (g.nouveaux < 1) return; note(`🎁 ${nom} : ${g.cadeau} x${g.nouveaux} (${g.pieces} pièces chacun)`); console.log('  ' + journal[0].t2); if (cadeauxActifs) jeu.cadeau(cle, nom, g.pieces, g.nouveaux); }
-}
+const live = new Live(jeu, { note: t => { note(t); console.log('  ' + t); } });
+if (jeu.calme) live.cadeauxActifs = false;
 
 // Un nouveau live ouvre un nouveau salon : si TikTok ne dit plus rien, on se rebranche, de moins en moins souvent.
 let connexion = null, essaiT = null, dernierSigne = 0, silences = 0, accroche = false;
@@ -50,7 +43,7 @@ async function branche(force = false) {
   const vieille = connexion; connexion = null; try { await vieille?.disconnect?.(); } catch {}
   const c = connexion = new TikTokLiveConnection(compte, options), plusTard = ms => { clearTimeout(essaiT); essaiT = setTimeout(branche, ms); };
   const si = fn => d => { if (c !== connexion) return; try { dernierSigne = Date.now(); silences = 0; if (!tiktok.ok) etatTikTok(true, `Connecté au live de @${compte}`); fn(d); } catch (e) { console.error(e); } };
-  const neuf = type => si(d => { if (dejaVus.neuf(d)) recu(type, d); });
+  const neuf = type => si(d => live.recu(type, d));
   c.on(WebcastEvent.CHAT, neuf('chat')); c.on(WebcastEvent.GIFT, neuf('gift')); c.on(WebcastEvent.LIKE, neuf('like')); c.on(WebcastEvent.FOLLOW, neuf('follow')); c.on(WebcastEvent.SHARE, neuf('share'));
   c.on(WebcastEvent.ROOM_USER, si(() => {}));
   c.on(WebcastEvent.STREAM_END, si(() => { accroche = false; etatTikTok(false, 'Live terminé. Nouvel essai dans 20 s…'); plusTard(20000); }));
@@ -69,14 +62,14 @@ function commande(m) {
   const t = 'TEST ' + (noTest++ % 6 + 1), c = 'test' + (noTest % 6);
   switch (m.type) {
     case 'pause': jeu.pause = !jeu.pause; break;
-    case 'calme': jeu.calme = !jeu.calme; cadeauxActifs = !jeu.calme; break;
+    case 'calme': live.calme(); break;
     case 'son': muet = !!m.muet; diffuse({ type: 'son', muet }); break;
     case 'plan': diffuse({ type: 'plan', plan: ['poursuite', 'meme', 'cote', 'haut'].includes(m.plan) ? m.plan : '' }); break;
     case 'difficulte': jeu.difficulte = Math.min(2, Math.max(0.4, Number(m.v) || 1)); break;
     case 'raton': if (!jeu.raton.reste) jeu.raton.dans = 0.05; break;
     case 'depart': jeu.chute = 0; jeu.depart(); break;
     case 'enleve': jeu.enleve(Number(m.id)); break;
-    case 'bloque': { const w = [...jeu.wagons, ...jeu.toits].find(x => x.id === Number(m.id)); if (w) { bloques.add(w.cle); jeu.wagons = jeu.wagons.filter(x => x.cle !== w.cle); jeu.toits = jeu.toits.filter(x => x.cle !== w.cle); jeu.poseurs.delete(w.cle); if (jeu.roi?.cle === w.cle) jeu.roi = null; } break; }
+    case 'bloque': live.bloque(Number(m.id)); break;
     case 'roi': jeu.roi = null; jeu.dons.clear(); break;
     case 'reconnecte': if (!sansTikTok) branche(true); break;
     case 'test': if (m.quoi === 'jaime') jeu.jaime(c, t, 15); else if (m.quoi === 'abonne') jeu.abonne(c + noTest, t); else if (m.quoi === 'partage') jeu.partage(c + noTest, t); else if (m.quoi === 'cadeau') jeu.cadeau(c, t, Number(m.pieces) || 1); else if (m.quoi === 'chat') jeu.chat(c + noTest, t, String(m.texte)); break;

@@ -15,7 +15,7 @@ export const REGLAGES = {
   DANSE_DUREE: 9, DANSE_REPOS: 20,
   BUT_ABONNES: 20, PARTY_DUREE: 45,
   CHUTE_DUREE: 11,
-  MAX_WAGONS: 10, MAX_TOITS: 6, TOIT_DUREE: 180
+  MAX_GENS: 20000, MAX_WAGONS: 10, MAX_TOITS: 6, TOIT_DUREE: 180
 };
 // Paliers des cadeaux, par valeur d'UN cadeau en pièces. L'effet est toujours celui qui est affiché, jamais au hasard.
 export const PALIERS = [
@@ -67,7 +67,7 @@ export class Train {
     const p = this.personne(cle, nom); if (p.vu) return; p.vu = true;
     const jour = jourDe(this.horloge()), g = this.carnet.gens[cle] ||= { jours: 0, dernier: '' };
     if (g.dernier !== jour) { g.jours++; g.dernier = jour; delete this.carnet.gens[cle]; this.carnet.gens[cle] = g; }
-    const cles = Object.keys(this.carnet.gens); if (cles.length > 20000) delete this.carnet.gens[cles[0]];
+    const cles = Object.keys(this.carnet.gens); if (cles.length > REGLAGES.MAX_GENS) delete this.carnet.gens[cles[0]];
     if (g.jours >= 2) { const genre = g.jours >= 3 ? 'or' : 'argent'; this.wagon(cle, nom, genre); this.evt('revient', { nom, jours: g.jours, genre }); }
   }
   pose(cle, nom, m) {

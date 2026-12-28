@@ -5,14 +5,14 @@ import { Train } from './train.mjs';
 import { MONDES, LONGUEUR_MONDE, pente } from './piste.mjs';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), nb = n => Math.round(n).toLocaleString('fr-CA');
-const DEMO = Q.has('demo') || window.TRAIN_DEMO || location.protocol === 'file:', scene = $('scene');
+const MOBILE = !!window.TRAIN_MOBILE, DEMO = Q.has('demo') || window.TRAIN_DEMO || location.protocol === 'file:', scene = $('scene');
 export const CARTES = [
   { id: 'accelere', i: '🌹', prix: '1', e: ['Sabotage', 'Il accélère'], c: '#c81f33' }, { id: 'freine', i: '🫰', prix: '5', e: ['Sauvetage', 'Il freine'], c: '#0f7a9c' }, { id: 'toit', i: '⛄', prix: '10', e: ['Sur le toit', 'À ton nom'], c: '#0f7a4c' },
   { id: 'sirop', i: '🍁', prix: '30', e: ['Sirop', 'Incassable'], c: '#b35a00' }, { id: 'pont', i: '🌉', prix: '100', e: ['Gros pont', '+150 m'], c: '#5a3bb0' }, { id: 'aurore', i: '🪿', prix: '1000', e: ['Outardes', 'Il vole'], c: '#1746a8' }];
 $('cartes').innerHTML = CARTES.map(c => `<li id="k-${c.id}" style="--c:${c.c}"><span class="p"><i>${c.i}</i>${c.prix}</span><span class="e"></span></li>`).join('');
 
-const qualite = Q.has('q') ? Number(Q.get('q')) : 2, monde = creeMonde($('toile'), { qualite }); monde.vue.force = Q.get('plan') || '';
-const mesure = () => monde.taille(scene.clientWidth, scene.clientHeight, devicePixelRatio); new ResizeObserver(mesure).observe(scene); mesure();
+const qualite = Q.has('q') ? Number(Q.get('q')) : 2, monde = creeMonde($('toile'), { qualite, mobile: MOBILE }); monde.vue.force = Q.get('plan') || '';
+const mesure = () => { const w = scene.clientWidth, h = scene.clientHeight, large = w > h, u = large ? h / 88 : w / 100; scene.style.setProperty('--u', u + 'px'); scene.style.setProperty('--haut', (large ? h * 0.05 : h / w > 1.95 ? h * 0.135 : u * 11.5) + 'px'); scene.classList.toggle('large', large); monde.taille(scene.clientWidth, scene.clientHeight, devicePixelRatio); }; new ResizeObserver(mesure).observe(scene); mesure();
 
 let etat = null, d = 0, recu = 0, plus = 0, plusT = 0, temps = 0;
 function recoit(e) { const saut = !etat || Math.abs(e.d - d) > 15; etat = e; recu = temps; if (saut) d = e.d; }
@@ -82,10 +82,13 @@ function image(dt) {
   if (!x.chute && !x.pause) sons.roule(x.v); if (scene.classList.contains('danger')) { bipT -= dt; if (bipT < 0) { bipT = 1.1; sons.alerte(); } }
   const p = pente(d); if (p < -0.17 && penteV >= -0.17 && !x.fourche && !x.chute) gros('Descente !', 'mal'); penteV = p;
 }
-let avant = 0; function boucle(t) { requestAnimationFrame(boucle); const dt = Math.min(0.1, (t - avant) / 1000); avant = t; image(dt); if (dt < 0.1 && ++images > 90) { lents = lents * 0.98 + (dt > 0.03 ? 0.02 : 0); if (lents > 0.6 && !Q.has('q')) { lents = 0; images = 0; monde.baisse(); } } }
+let avant = 0; function boucle(t) { requestAnimationFrame(boucle); if (MOBILE && t - avant < 30) return; const dt = Math.min(0.1, (t - avant) / 1000); avant = t; image(dt); if (dt < 0.1 && ++images > 90) { lents = lents * 0.98 + (dt > (MOBILE ? 0.045 : 0.03) ? 0.02 : 0); if (lents > 0.6 && !Q.has('q')) { lents = 0; images = 0; monde.baisse(); } } }
 
 // ---- démo : la partie roule dans la page, avec des spectateurs inventés
-let local = null, botT = 0, actif = true;
+let local = null, botT = 0, actif = !MOBILE;
+// le téléphone n'a pas de serveur : la partie roule ici
+export function jouerIci(jeu) { local = jeu; recoit(jeu.etat()); }
+export const faussesGens = v => { actif = v; }, plan = v => { monde.vue.force = v; }, mesurer = mesure;
 const BOTS = ['Ti-Paul', 'Ginette', 'Raymonde', 'Marcel', 'Josée', 'Gaétan', 'Lulu', 'Fernand'].map(n => n + ' TEST');
 function bots(dt) { if (!actif) return; botT -= dt; if (botT > 0) return; botT = 0.35 + Math.random() * 0.9; const n = BOTS[Math.floor(Math.random() * BOTS.length)], r = Math.random();
   if (local.raton.reste && r < 0.5) return local.chat(n, n, 'ouste'); if (local.fourche && r < 0.4) return local.chat(n, n, Math.random() < 0.5 ? '1' : '2'); if (r < 0.8) local.jaime(n, n, 2 + Math.floor(Math.random() * 9)); else if (r < 0.9) local.chat(n, n, 'tchou tchou'); else if (r < 0.92) local.chat(n, n, 'swing la bacaisse'); else if (r < 0.935) local.abonne(n, n); }
@@ -105,4 +108,4 @@ function branche() {
   addEventListener('keydown', k => { if (k.repeat) return; const c = k.key.toLowerCase(); if (c === 'l') envoie('son', { muet: !estMuet() }); if (c === 'c') envoie('calme'); if (c === ' ') { k.preventDefault(); envoie('pause'); } if (c === 'r') envoie('raton'); if (c === 'p') { const l = ['', 'poursuite', 'meme', 'cote', 'haut']; monde.vue.force = l[(l.indexOf(monde.vue.force) + 1) % l.length]; } });
   $('son-btn').onclick = () => { reveille(); $('son-btn').hidden = true; }; setTimeout(() => { reveille(); const t = new AudioContext(); $('son-btn').hidden = t.state === 'running'; t.close(); }, 800);
 }
-document.fonts.load('20px "Alfa Slab One"').finally(() => { DEMO ? demo() : branche(); if (!Q.has('pas')) requestAnimationFrame(boucle); window.TRAIN = { image, recoit, get local() { return local; }, monde, bots(v) { actif = v; }, pret: true }; });
+document.fonts.load('20px "Alfa Slab One"').finally(() => { if (!MOBILE) DEMO ? demo() : branche(); if (!Q.has('pas')) requestAnimationFrame(boucle); window.TRAIN = { image, recoit, get local() { return local; }, monde, bots(v) { actif = v; }, pret: true }; });

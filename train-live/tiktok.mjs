@@ -17,7 +17,7 @@ export const texteChat = d => String(premier(d.comment, d.content, d.text, ''));
 export class DejaVus {
   constructor(liste = []) { this.vus = new Set(liste); }
   neuf(d) {
-    const id = String(premier(d.common?.msgId, d.msgId, d.baseMessage?.msgId) ?? ''); if (!id || id === '0') return true;
+    const id = String(premier(d.common?.msgId, d.event?.msgId, d.msgId, d.baseMessage?.msgId) ?? ''); if (!id || id === '0') return true;
     const cle = `${id}|${premier(d.repeatCount, d.comboCount) ?? ''}|${Number(premier(d.repeatEnd, 0))}`;   // une rafale de cadeaux pourrait garder le même numéro
     if (this.vus.has(cle)) return false;
     this.vus.add(cle); if (this.vus.size > 1000) this.vus.delete(this.vus.values().next().value);

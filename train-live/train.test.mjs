@@ -42,3 +42,13 @@ test('revenir un autre jour = wagon d’argent, puis d’or', () => {
   for (const g of ['argent', 'or']) { h += 864e5; t = neuf({ carnet: JSON.parse(JSON.stringify(t.carnet)), horloge: () => h }); t.chat('a', 'A', 'allo'); t.chat('a', 'A', 'allo'); assert.equal(t.wagons[0].genre, g); }
 });
 test('reprise après un redémarrage', () => { const t = neuf(); t.abonne('a', 'A'); t.cadeau('b', 'B', 10, 2); roule(t, 30); const u = neuf({ carnet: t.carnet, reprise: JSON.parse(JSON.stringify(t.sauve())) }); assert.equal(u.d, t.d); u.abonne('a', 'A'); assert.equal(u.abonnes, 1); assert.equal(u.roi.pieces, 20); roule(u, 60); });
+test('messages Euler (v1 et v2) → jeu', async () => {
+  const { Live } = await import('./src/evenements.mjs'); const t = neuf(), l = new Live(t); let n = 1;
+  const v2 = (type, x, key) => ({ type: `Webcast${type}Message`, data: { common: { msgId: String(n++), displayText: key && { key } }, ...x } });
+  const zoe = { user: { displayId: 'zoe', nickname: 'Zoé' } }, max = { user: { uniqueId: 'max', nickname: 'Max' } };
+  const m = v2('Chat', { ...zoe, content: 'TCHOU TCHOU' }); l.euler({ messages: [m, m] }); assert.equal(t.rails, 123);
+  l.euler({ messages: [v2('Like', { ...max, likeCount: 12 }), v2('Social', max, 'pm_main_follow_message_viewer_2'), v2('Social', max, 'pm_mt_guidance_share')] }); assert.equal(t.rails, 123 + 12 + 15 + 20); assert.equal(t.wagons[0].nom, 'Max');
+  l.euler({ type: 'WebcastSocialMessage', data: { event: { msgId: '99', eventDetails: { displayType: 'pm_main_follow_message_viewer_2' } }, ...zoe } }); assert.equal(t.abonnes, 2);
+  for (const [r, f] of [[1, 0], [3, 0], [3, 1]]) l.euler({ messages: [v2('Gift', { ...zoe, giftId: 5, groupId: '7', repeatCount: r, repeatEnd: f, giftDetails: { giftName: 'Rose', diamondCount: 1, giftType: 1 } })] }); assert.equal(t.roi.pieces, 3);
+  l.euler({ messages: [v2('Member', zoe), { type: 'roomInfo', data: {} }, null] }); l.calme(); l.euler({ messages: [v2('Gift', { ...max, giftId: 9, repeatCount: 1, repeatEnd: 1, giftDetails: { giftName: 'Galaxy', diamondCount: 1000, giftType: 2 } })] }); assert.equal(t.aurore, 0);
+});

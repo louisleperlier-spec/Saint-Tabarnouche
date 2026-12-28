@@ -5,7 +5,7 @@ export function reveille() {
     ctx = new (window.AudioContext || window.webkitAudioContext)(); sortie = ctx.createGain(); sortie.gain.value = 0.5; const c = ctx.createDynamicsCompressor(); sortie.connect(c); c.connect(ctx.destination);
     bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 export const coupe = v => { muet = v; if (sortie) sortie.gain.value = v ? 0 : 0.5; };
 export const estMuet = () => muet;

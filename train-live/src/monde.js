@@ -12,10 +12,10 @@ const doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 const hasard = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const PAL = {}; for (const [k, v] of Object.entries(M.PALETTES)) { PAL[k] = { ...v }; for (const c of ['haut', 'bas', 'brume', 'sol', 'sol2', 'bois', 'soleil', 'ambiant', 'meteo']) PAL[k][c] = new THREE.Color(v[c]); }
 
-export function creeMonde(toile, { qualite = 2 } = {}) {
-  const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: qualite > 0, powerPreference: 'high-performance' });
+export function creeMonde(toile, { qualite = 2, mobile = false } = {}) {
+  const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: qualite > 0 || mobile, powerPreference: 'high-performance' });
   rendu.toneMapping = THREE.NeutralToneMapping; rendu.toneMappingExposure = 0.92; rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(52, 9 / 16, 0.3, 900); scene.fog = new THREE.Fog('#fff', 70, 300);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(52, 9 / 16, 0.3, 900); scene.fog = new THREE.Fog('#fff', mobile ? 55 : 70, mobile ? 175 : 300), PORTEE = mobile ? 115 : 175;
   const soleil = new THREE.DirectionalLight('#fff', 2.5), hemi = new THREE.HemisphereLight('#fff', '#888', 1.5);
   soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); Object.assign(soleil.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); soleil.shadow.bias = -0.0012; soleil.shadow.normalBias = 0.05;
   scene.add(soleil, soleil.target, hemi);
@@ -94,9 +94,10 @@ export function creeMonde(toile, { qualite = 2 } = {}) {
 
   // ---- image finale
   let composeur = null, bloom, rs = null, dpr = 1, niveau = qualite;
+  let large = false; const voit = () => cam.setViewOffset(rs[0], rs[1], large ? -rs[0] * 0.2 : 0, large ? -rs[1] * 0.06 : rs[1] / rs[0] > 1.95 ? -rs[1] * 0.13 : -rs[1] * 0.17, rs[0], rs[1]);
   function taille(w, h, r) {
-    if (!w || !h) return; dpr = niveau >= 2 ? Math.min(r, 2) : niveau === 1 ? 1.25 : 1; rendu.setPixelRatio(dpr); rendu.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, -h * 0.17, w, h); rs = [w, h, r];
-    if (niveau >= 1) { if (!composeur) { composeur = new EffectComposer(rendu, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: niveau >= 2 ? 4 : 0 })); composeur.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.5, 1.15); composeur.addPass(bloom); composeur.addPass(new OutputPass()); } composeur.setPixelRatio(dpr); composeur.setSize(w, h); } else composeur = null;
+    if (!w || !h) return; large = w > h; rs = [w, h, r]; dpr = mobile ? Math.min(r, [1, 1.35, 1.8][niveau]) : niveau >= 2 ? Math.min(r, 2) : niveau === 1 ? 1.25 : 1; if (mobile && rendu.shadowMap.enabled !== niveau > 0) { rendu.shadowMap.enabled = niveau > 0; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } rendu.setPixelRatio(dpr); rendu.setSize(w, h, false); cam.aspect = w / h; voit();
+    if (niveau >= 1 && !mobile) { if (!composeur) { composeur = new EffectComposer(rendu, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: niveau >= 2 ? 4 : 0 })); composeur.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.5, 1.15); composeur.addPass(bloom); composeur.addPass(new OutputPass()); } composeur.setPixelRatio(dpr); composeur.setSize(w, h); } else composeur = null;
   }
 
   // ---- position d'un point de la voie, dans l'image (le train est toujours à z = 0)
@@ -110,7 +111,7 @@ export function creeMonde(toile, { qualite = 2 } = {}) {
 
   function dessine(e, dt) {
     horloge.t += dt; const t = horloge.t; D = e.d; F = e.fourche; for (const m of tous) m.count = 0;
-    const s0 = D, infini = e.sirop > 0 || e.aurore > 0, finVraie = D + (e.chute ? 0 : e.rails); bout += (Math.min(finVraie, D + 175) - bout) * (1 - Math.exp(-dt * 7)); if (Math.abs(finVraie - bout) > 60 || vue.neuf) bout = Math.min(finVraie, D + 175); const visible = infini ? Math.max(bout, D + 120) : bout;
+    const s0 = D, infini = e.sirop > 0 || e.aurore > 0, finVraie = D + (e.chute ? 0 : e.rails); bout += (Math.min(finVraie, D + PORTEE) - bout) * (1 - Math.exp(-dt * 7)); if (Math.abs(finVraie - bout) > 60 || vue.neuf) bout = Math.min(finVraie, D + PORTEE); const visible = infini ? Math.max(bout, D + Math.min(120, PORTEE)) : bout;
     // ambiance
     const [pa, pb, pt] = melange(D + 8), U = ciel.material.uniforms, c = (k, o) => o.copy(pa[k]).lerp(pb[k], pt), n = k => mix(pa[k], pb[k], pt);
     c('haut', U.haut.value); c('bas', U.bas.value); U.etoiles.value = Math.max(n('etoiles'), e.aurore ? 1 : 0); U.boreale.value += (Math.max(n('boreale'), e.aurore ? 1.6 : 0) - U.boreale.value) * Math.min(1, dt * 2); U.t.value = t;
@@ -139,8 +140,8 @@ export function creeMonde(toile, { qualite = 2 } = {}) {
     for (let s = Math.ceil((D - 45) / 7.5) * 7.5; s < visible; s += 7.5) { if (fend(s)) { chevalet(s, 1); chevalet(s, 2); } else chevalet(s, 0); }
 
     // décors posés au hasard, mais toujours les mêmes au même endroit
-    const PAS = 30; for (let k = Math.floor((D - 45) / PAS); k < (D + 215) / PAS; k++) { if (k < -2) continue; const l = decors[mondeA(Math.max(0, k * PAS)).id]; l.forEach((o, j) => { for (let i = 0; i < o.n; i++) { const g = k * 97 + j * 13 + i * 5.3; if (i + 1 > o.n && hasard(g) > o.n % 1) continue;
-      const s = (k + hasard(g + 1)) * PAS, cote = hasard(g + 2) < 0.5 ? -1 : 1, lat = o.pres + hasard(g + 3) ** 1.4 * (o.loin - o.pres), x = pisteX(s) + cote * lat, z = D - s; if (z > 40 || z < -215) continue; if (F && lat < 20 && s > F.debut - 5 && s < F.debut + LONGUEUR_FOURCHE + 5 && !o.vol) continue;
+    const PAS = 30; for (let k = Math.floor((D - 45) / PAS); k < (D + PORTEE + 40) / PAS; k++) { if (k < -2) continue; const l = decors[mondeA(Math.max(0, k * PAS)).id]; l.forEach((o, j) => { for (let i = 0; i < o.n; i++) { const g = k * 97 + j * 13 + i * 5.3; if (i + 1 > o.n && hasard(g) > o.n % 1) continue;
+      const s = (k + hasard(g + 1)) * PAS, cote = hasard(g + 2) < 0.5 ? -1 : 1, lat = o.pres + hasard(g + 3) ** 1.4 * (o.loin - o.pres), x = pisteX(s) + cote * lat, z = D - s; if (z > 40 || z < -PORTEE - 40) continue; if (F && lat < 20 && s > F.debut - 5 && s < F.debut + LONGUEUR_FOURCHE + 5 && !o.vol) continue;
       const ech = (o.k || 1) * (0.75 + hasard(g + 4) * 0.55), y = o.vol ? o.vol - 14 + hasard(g + 5) * o.vol + Math.sin(t * 0.7 + g) * 0.8 : solY(x, s) - 0.4; T.position.set(x + (o.nage ? Math.sin(t * 0.5 + g) * 4 : 0), y, z); T.rotation.set(0, o.nage ? Math.cos(t * 0.5 + g) > 0 ? -1.4 : 1.4 : hasard(g + 6) * 6.28, 0); T.scale.setScalar(ech); if (o.a) ajoute(o.a); if (o.b) ajoute(o.b); } }); }
 
     // portes des mondes, panneaux de l'aiguillage
@@ -205,7 +206,7 @@ export function creeMonde(toile, { qualite = 2 } = {}) {
     else if (plan === 'raton') { P = at(D - 12, 6.6, 7.4); C = at(D + 9, -0.4, 2.2); fov = 50; }
     else if (plan === 'bout') { P = at(D - 13, 8.6, 7.6); C = at(D + Math.min(8, visible - D) * 0.6, 0.6, 1); fov = 54; }
     else { P = V(pisteX(D) + 17, pisteY(D) + 5, -13); C = loco.position.clone().lerp(boiteBois.position, 0.5); fov = 56; }
-    if (e.accelere) fov += 7; if (e.aurore) fov += 8;
+    if (e.accelere) fov += 7; if (e.aurore) fov += 8; if (cam.aspect < 0.55) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 0.5625 / cam.aspect) * 180 / Math.PI;
     const min = solY(P.x, D - P.z) + 2.5; if (P.y < min) P.y = min;
     const k = vue.neuf || (change && (plan === 'chute')) ? 1 : 1 - Math.exp(-dt * (change ? 0 : 3.2)); vue.pos.lerp(P, k); vue.cible.lerp(C, vue.neuf ? 1 : 1 - Math.exp(-dt * 3.6)); if (change && Math.abs(P.z - vue.pos.z) > 14) { vue.pos.copy(P); vue.cible.copy(C); } vue.neuf = false;
     secousse = Math.max(0, secousse - dt * 1.6); cam.position.copy(vue.pos); if (secousse) cam.position.add(V((Math.random() - 0.5) * secousse, (Math.random() - 0.5) * secousse, 0)); cam.lookAt(vue.cible); cam.fov += (fov - cam.fov) * (dt > 0.5 ? 1 : Math.min(1, dt * 3)); cam.updateProjectionMatrix();

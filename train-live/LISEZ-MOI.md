@@ -2,7 +2,13 @@
 
 Mémé conduit un train-orignal sur un pont de bois qui n'est pas fini. C'est le chat qui pose les rails.
 
-## Partir le jeu
+## Sur le téléphone, sans Mac
+1. Ouvre `saint-tabarnouche.vercel.app/train.html` dans Safari. Mets ton pseudo et ta clé Euler Stream (la même que Mémé tricote), puis « En voiture ! ».
+2. Dans TikTok : LIVE, Jeux mobiles, **Portrait**, puis partage l'écran et reviens sur la page.
+3. ⚙️ en bas à droite : cacher les cadeaux, pause, son, tourner l'image, vitesse, enlever ou bloquer un nom.
+Le record, les mondes et la partie en cours restent dans le téléphone. Ferme Mémé tricote avant : la clé sert à un live à la fois.
+
+## Partir le jeu sur le Mac
 1. Double-clique `DEMARRER-MAC.command` (la première fois, l'installation prend environ 1 minute). Si le Mac bloque le fichier : clic droit, Ouvrir.
 2. Deux fenêtres s'ouvrent : le jeu en vertical, et la page Contrôle.
 3. Dans LIVE Studio, ajoute une Capture de fenêtre du jeu. Ajoute aussi le son de l'ordinateur si tu veux les sons du train.
@@ -39,4 +45,4 @@ C = calme (cache les cartes de cadeaux et coupe leurs effets), L = son, P = cam�
 ## Régler
 Vitesse : curseur de la page Contrôle. Le reste est en haut de `src/train.mjs` (REGLAGES et PALIERS), puis relance le jeu.
 Pour essayer sans live : `node server.mjs saint.tabarnouche --sans-tiktok`, avec les boutons Essais de la page Contrôle.
-Pour changer l'écran (`src/*.js`) : `npm install`, puis `npm run build`.
+Pour changer l'écran (`src/*`) : `npm install`, puis `npm run build` (bâtit la page du Mac et celle du téléphone, `../train.html`).
