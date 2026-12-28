@@ -98,7 +98,7 @@ const S = lire('meme-reglages', { voix: true, son: true, cadeaux: true, tous: fa
 const garder = () => ecrire('meme-reglages', S);
 // La connexion est la même que celle de folie.html : une clé déjà collée là-bas resert ici.
 const CFG = lire('stfolie-conn', { user: 'saint.tabarnouche', key: '' });
-const COULEURS = { bleu: [.16, .33, .78], rouge: [.74, .13, .13], vert: [.10, .46, .24], mauve: [.47, .24, .72], rose: [.90, .32, .56], turquoise: [.05, .56, .60], noir: [.17, .17, .20], orange: [.88, .42, .08], or: [.93, .68, .16] };
+const COULEURS = { bleu: [.16, .33, .78], rouge: [.74, .13, .13], vert: [.10, .46, .24], mauve: [.47, .24, .72], rose: [.90, .32, .56], turquoise: [.05, .56, .60], noir: [.17, .17, .20], orange: [.88, .42, .08], or: [.95, .61, .13] };
 const LIBRES = Object.keys(COULEURS).filter(c => c !== 'or');
 const css = c => 'rgb(' + COULEURS[c].map(v => Math.round(v * 255)).join(',') + ')';
 
@@ -424,7 +424,7 @@ function image1(t, dt) {
     gl.viewport(0, 0, cGl.width, cGl.height); gl.uniform2f(U.uRes, cGl.width, cGl.height); gl.uniform1f(U.uDpr, DPR); gl.uniform3f(U.uCadre, ox, oy, ech);
     horloge += dt * vite; gl.uniform1f(U.uT, t); gl.uniform1f(U.uVite, vite < .1 ? 0 : (horloge / Math.max(t, .001))); gl.uniform1f(U.uMain, vite > 1 ? 1 : 0);
     gl.uniform1f(U.uP, P); gl.uniform1f(U.uM, M); gl.uniform1f(U.uOeil, oeil > 0 ? 1 : 0);
-    const c = COULEURS[p.couleur]; gl.uniform3f(U.uCoul, ...c); gl.uniform1f(U.uTeinte, p.couleur === 'bleu' ? 0 : 1); gl.uniform1f(U.uOr, p.couleur === 'or' ? 1 : 0);
+    const vif = p.couleur === 'or' || p.couleur === 'orange' ? 1.5 : 1, c = COULEURS[p.couleur].map(v => v * vif); gl.uniform3f(U.uCoul, ...c); gl.uniform1f(U.uTeinte, p.couleur === 'bleu' ? 0 : 1); gl.uniform1f(U.uOr, p.couleur === 'or' ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   const pop = phase === 'montre' ? Math.exp(-tPhase * 5) * .035 : 0, ang = phase === 'montre' ? Math.sin(t * 5) * .5 : Math.sin(t * 1.1) * .22;
