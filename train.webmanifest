@@ -1,0 +1,11 @@
+{
+  "name": "Le train en tabarnouche",
+  "short_name": "Train Saint-T",
+  "start_url": "/train.html",
+  "scope": "/train.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17202b",
+  "theme_color": "#17202b",
+  "icons": [{ "src": "/train/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}

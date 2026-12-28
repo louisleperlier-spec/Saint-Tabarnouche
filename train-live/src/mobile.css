@@ -1,0 +1,14 @@
+/* La page du téléphone : même écran que le Mac, plus la carte de départ et les réglages. */
+#scene { position: fixed; left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform-origin: 0 0; }
+#etat { display: none; }
+#gear { position: absolute; right: 4px; bottom: calc(env(safe-area-inset-bottom) + 4px); width: 48px; height: 48px; border: 0; background: none; font-size: 21px; opacity: .45; z-index: 5; }
+#dot { position: absolute; right: 48px; bottom: calc(env(safe-area-inset-bottom) + 24px); width: 8px; height: 8px; border-radius: 50%; background: #e33; opacity: .8; z-index: 5; } #dot.ok { background: #3ad16b; } #dot.wait { background: #ffb02e; }
+.carte { position: absolute; z-index: 10; background: var(--creme); color: var(--encre); border-radius: 14px; box-shadow: 0 10px 40px #000a; font: 400 15px/1.4 system-ui, sans-serif; overflow: auto; padding: 18px; user-select: text; -webkit-user-select: text; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+#depart { left: 14px; right: 14px; top: 50%; transform: translateY(-50%); max-width: 430px; margin: auto; max-height: 84%; }
+#panneau { left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); max-width: 470px; margin: auto; max-height: 72%; }
+.carte h2 { font: 400 25px/1.1 "Alfa Slab One", serif; color: var(--rouge); margin-bottom: 8px; } .carte h3 { font: 700 19px/1.2 "Barlow Condensed", sans-serif; margin: 16px 0 7px; }
+.carte p { margin: 6px 0; } .carte a { color: var(--rouge); } .carte label { display: block; font-weight: 600; font-size: 14px; margin: 11px 0 4px; }
+.carte input { width: 100%; font: 600 16px system-ui; padding: 11px 12px; border-radius: 8px; border: 2px solid #c9b78f; background: #fff; color: var(--encre); }
+.carte button { font: 700 18px/1.1 "Barlow Condensed", sans-serif; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: #e3d3ab; color: var(--encre); } .carte button.fort { background: var(--rouge); color: #fff; } .carte button.on { background: var(--or); } .carte button:active { background: var(--or); color: var(--encre); }
+.gr { display: flex; flex-wrap: wrap; gap: 7px; } .gr button { flex: 1 1 auto; } #depart > button { width: 100%; margin-top: 12px; font-size: 21px; } #dDemo { margin-top: 8px !important; font-size: 18px !important; }
+#liste { list-style: none; display: grid; gap: 6px; } #liste li { display: flex; gap: 6px; align-items: center; } #liste span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

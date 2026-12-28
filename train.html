@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Le train en tabarnouche</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17202b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Train Saint-T">
+<link rel="apple-touch-icon" href="train/icone-180.png">
+<link rel="icon" href="train/icone-180.png">
+<link rel="manifest" href="train.webmanifest">
+<link rel="stylesheet" href="train/jeu.css">
+</head>
+<body>
+<main id="scene" aria-label="Le train en tabarnouche, jeu du live">
+  <canvas id="toile"></canvas><div id="bord"></div>
+  <section id="hud">
+    <div id="tete">
+      <h1><span>Le train en</span> tabarnouche</h1>
+      <div id="vote" hidden><p><b id="vote-t"></b><i id="vote-d"></i></p><div class="choix"><div class="v1"><em>1</em><span><b id="n1"></b><small id="q1"></small></span><u id="b1"></u></div><div class="v2"><span><b id="n2"></b><small id="q2"></small></span><em>2</em><u id="b2"></u></div></div></div>
+      <div id="alerte" hidden><p><b>Un raton vole les rails !</b><i id="raton-s"></i></p><div class="ouste"><span>Écris <strong>OUSTE</strong> dans le chat</span><b id="raton-n"></b><u id="raton-b"></u></div></div>
+      <div id="camps"><span class="bon">Sauveurs <b id="sauveurs">0</b></span><span id="annonce"></span><span class="mal">Saboteurs <b id="saboteurs">0</b></span></div>
+    </div>
+    <ol id="cartes"></ol>
+    <div id="tableau">
+      <div class="gauche"><div class="plaque" id="poseurs"><h2>Poseurs de rails</h2><ul id="top"></ul></div><div class="plaque" id="mots"><h2>Écris dans le chat</h2><p id="m-tchou">TCHOU TCHOU</p><p id="m-swing">SWING<span id="swing-s"></span></p></div><div class="plaque" id="but"><h2>Gros party</h2><p id="but-n"></p></div></div>
+      <div class="centre"><div id="chiffres" role="img"></div><p id="unite">mètres de rails</p><div id="jauge"><u></u></div><p id="tape">Tapote l'écran = des rails</p><div id="plus"></div></div>
+      <div class="droite"><p id="dist"></p><p id="vit"></p><p id="record"></p><div class="plaque" id="prochain"><h2>Prochain monde</h2><p id="p-nom"></p><small id="p-dans"></small><div class="barre"><u id="p-b"></u></div></div><div class="plaque" id="raton-dans"></div></div>
+    </div>
+    <div id="fil"></div>
+  </section>
+  <div id="gros"></div><div id="cris"></div>
+  <div id="roi" hidden><b></b><small></small></div><div id="bout" hidden>Fin des rails</div>
+  <section id="chute" hidden><h2>Dans l'banc de neige !</h2><p id="c-d"></p><p id="c-r"></p><ol id="c-top"></ol><p id="c-s"></p></section>
+  <div id="etat"></div>
+  <button id="son-btn" hidden>Clique pour le son</button>
+  <i id="dot"></i><button id="gear" aria-label="Réglages">⚙️</button>
+  <div id="panneau" class="carte" hidden>
+    <p id="etat-tk"></p>
+    <div class="gr"><button id="bCalme"></button><button id="bPause"></button><button id="bSon"></button><button id="bTour">🔄 Tourner l'image</button></div>
+    <h3>Le train</h3>
+    <div class="gr"><button id="bMoins">🐢 Moins vite</button><button id="bPlus">🐇 Plus vite</button><button id="bCam"></button><button id="bRaton">🦝 Raton</button><button id="bNeuf">Nouveau départ</button></div>
+    <h3>Wagons et bonshommes</h3><ul id="liste"></ul>
+    <h3>Essayer (noms TEST)</h3><div class="gr" id="essais"></div>
+    <h3>Connexion TikTok</h3>
+    <label for="pUser">Pseudo TikTok</label><input id="pUser" autocapitalize="off" autocorrect="off">
+    <label for="pCle">Clé Euler Stream</label><input id="pCle" type="password" autocapitalize="off" autocorrect="off">
+    <div class="gr" style="margin-top:10px"><button id="bReco" class="fort">Enregistrer et rebrancher</button><button id="bFermer">Fermer</button></div>
+  </div>
+  <div id="depart" class="carte">
+    <h2>Le train en tabarnouche</h2>
+    <p>Le chat pose les rails, Mémé conduit. Tout roule sur ton cellulaire.</p>
+    <label for="dUser">Pseudo TikTok</label><input id="dUser" autocapitalize="off" autocorrect="off">
+    <div id="cle-boite"><label for="dCle">Clé Euler Stream (une seule fois)</label><input id="dCle" type="password" autocapitalize="off" autocorrect="off">
+    <p id="cle-note">C'est la même clé que pour Mémé tricote. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p></div>
+    <button id="dGo" class="fort">En voiture !</button>
+    <button id="dDemo">Essayer avec du faux monde</button>
+    <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
+  </div>
+</main>
+<script>window.TRAIN_MOBILE = true</script>
+<script src="train/jeu.js"></script>
+</body>
+</html>
