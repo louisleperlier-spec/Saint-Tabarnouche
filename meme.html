@@ -32,6 +32,7 @@ canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #file .n{background:#f6ead2;color:#5a1714;border-radius:9px;font-weight:800;font-size:13px;padding:3px 8px}
 #file img,#file .av{width:40px;height:40px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #f6ead2,0 3px 8px #0008;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff}
 #compte{left:8px;background:#0008;border-radius:11px;padding:5px 10px;font-weight:800;font-size:13px}
+#turbo{left:8px;background:#ffd257;color:#5a1714;border-radius:11px;padding:5px 10px;font-weight:800;font-size:13px}#turbo[hidden]{display:none}
 #toast{left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffd257;color:#5a1714;font-weight:800;font-size:16px;padding:9px 16px;border-radius:14px;opacity:0;transition:opacity .25s;box-shadow:0 4px 14px #0007;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #toast.on{opacity:1}
 #gear{position:absolute;right:6px;bottom:calc(env(safe-area-inset-bottom) + 6px);width:44px;height:44px;border:0;background:none;font-size:21px;opacity:.4;z-index:5;color:#fff}
@@ -57,6 +58,7 @@ input{width:100%;font:600 16px system-ui;padding:11px 12px;border-radius:12px;bo
   <div id="corps"><canvas id="dessous"></canvas><canvas id="gl"></canvas></div>
   <canvas id="dessus"></canvas>
   <div id="compte" class="ui"></div>
+  <div id="turbo" class="ui" hidden></div>
   <div id="file" class="ui"></div>
   <div id="nom" class="ui off"></div>
   <div id="toast" class="ui"></div>
@@ -68,7 +70,7 @@ input{width:100%;font:600 16px system-ui;padding:11px 12px;border-radius:12px;bo
     <h2>Essayer</h2>
     <div class="gr"><button id="bMoi">🧶 Faux « moi »</button><button id="bRose">🌹 Petit cadeau</button><button id="bGros">🎁 Gros cadeau</button><button id="bLikes">❤️ Likes</button></div>
     <h2>Réglages</h2>
-    <div class="gr"><button id="bVoix"></button><button id="bSon"></button><button id="bCadeaux"></button><button id="bTous"></button></div>
+    <div class="gr"><button id="bVoix"></button><button id="bSon"></button><button id="bCadeaux"></button><button id="bAvance"></button><button id="bTous"></button></div>
     <div class="gr" style="margin-top:7px"><button id="bVider">Vider la file</button><button id="bZero">Compteur à zéro</button></div>
     <h2>Connexion TikTok</h2>
     <label for="pUser">Pseudo TikTok</label><input id="pUser" autocapitalize="off" autocorrect="off">
@@ -94,7 +96,7 @@ const lire = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.g
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 /* ================= Réglages ================= */
-const S = lire('meme-reglages', { voix: true, son: true, cadeaux: true, tous: false, faits: 0, bloques: [] });
+const S = lire('meme-reglages', { voix: true, son: true, cadeaux: true, avance: true, tous: false, faits: 0, bloques: [] });
 const garder = () => ecrire('meme-reglages', S);
 // La connexion est la même que celle de folie.html : une clé déjà collée là-bas resert ici.
 const CFG = lire('stfolie-conn', { user: 'saint.tabarnouche', key: '' });
@@ -122,7 +124,7 @@ function taille() {
   ech = W / IW;
   if (W / H > .62) ech = H * .74 / IH * 1.12;      // écran large : Mémé reste entière
   ox = (W - IW * ech) / 2; oy = H * .108; rueY = H * .745;
-  $('compte').style.top = Y(330) + 'px'; $('file').style.top = Y(235) + 'px';
+  $('compte').style.top = Y(330) + 'px'; $('turbo').style.top = Y(330) + 32 + 'px'; $('file').style.top = Y(235) + 'px';
   $('nom').style.top = Y(905) + 'px'; $('toast').style.top = Y(60) + 'px';
   $('invite').style.top = (rueY + 8) + 'px';
 }
@@ -268,19 +270,22 @@ const MOT = /(^|[^\p{L}])(m+o+[iy]+|m+e+|m+e+m+e+|y+o+|chandail|tricot\p{L}*|pul
 const plat = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MOTS_COULEUR = { bleu: 'bleu', bleue: 'bleu', blue: 'bleu', rouge: 'rouge', red: 'rouge', vert: 'vert', verte: 'vert', green: 'vert', mauve: 'mauve', violet: 'mauve', rose: 'rose', pink: 'rose', turquoise: 'turquoise', noir: 'noir', noire: 'noir', black: 'noir', orange: 'orange' };
 function couleurDite(t) { for (const m of t.split(/[^a-z]+/)) if (MOTS_COULEUR[m]) return MOTS_COULEUR[m]; return null; }
-function entrer(q, couleur) {
+function entrer(q, couleur, don) {
   if (S.bloques.includes(q.id)) return null;
   if (cours && cours.id === q.id) { if (couleur && P < .15) cours.couleur = couleur; return cours; }
   const deja = file.find(p => p.id === q.id);
   if (deja) { if (couleur) deja.couleur = couleur; return deja; }
-  if (Date.now() - (servis.get(q.id) || 0) < (file.length ? 180e3 : 45e3)) return null;   // chacun son tour
+  if (!don && Date.now() - (servis.get(q.id) || 0) < (file.length ? 180e3 : 45e3)) return null;   // chacun son tour
   if (file.length >= 200) return null;
   const p = { ...q, couleur: couleur || LIBRES[hache(q.id) % LIBRES.length] };
   chargerPhoto(p); file.push(p); majFile(); return p;
 }
 let sigFile = '';
+// La file survit à un rechargement de la page (10 minutes).
+function garderFile() { if (!demo) ecrire('meme-file', { quand: Date.now(), gens: [cours, ...file].filter(p => p && !/^faux/.test(p.id)).map(({ id, nom, urls, couleur, pieces }) => ({ id, nom, urls, couleur, pieces })) }); }
+function reprendreFile() { const f = lire('meme-file', { quand: 0, gens: [] }); if (Date.now() - f.quand < 600e3) for (const p of f.gens) entrer(p, p.couleur); }
 function majFile(force) {
-  const sig = file.slice(0, 5).map(p => p.id).join() + '|' + file.length; if (sig === sigFile && !force) return; sigFile = sig;
+  const sig = file.slice(0, 5).map(p => p.id).join() + '|' + file.length; if (sig === sigFile && !force) return; sigFile = sig; garderFile();
   const el = $('file'); el.textContent = '';
   if (file.length > 5) { const n = document.createElement('div'); n.className = 'n'; n.textContent = '+' + (file.length - 5); el.appendChild(n); }
   for (const p of file.slice(0, 5).reverse()) {
@@ -291,17 +296,22 @@ function majFile(force) {
   }
 }
 const majCompte = () => { $('compte').textContent = '🧶 ' + S.faits.toLocaleString('fr-CA') + (S.faits > 1 ? ' chandails' : ' chandail'); };
-let boost = 0;
-const dureeTricot = () => { const n = file.length; return (n > 25 ? 3.6 : n > 12 ? 4.8 : n > 5 ? 6.5 : n > 1 ? 9 : 12) * (boost > 0 ? .6 : 1); };
-const dureeMontre = () => file.length > 12 ? 2 : file.length > 5 ? 2.6 : 3.8;
+// Turbo : les cadeaux (et les likes) font tricoter Mémé plus vite, donc la file avance pour tout le monde.
+let boost = 0, force = 1;
+const forceCadeau = pieces => pieces >= 1000 ? 4 : pieces >= 100 ? 3 : pieces >= 10 ? 2.5 : 2;
+function turbo(f, secondes) { force = boost > 0 ? Math.max(force, f) : f; boost = Math.min(180, boost + secondes); }
+let sigTurbo = '';
+function majTurbo() { const t = boost > 0 ? '⚡ ×' + String(force).replace('.', ',') + ' · ' + Math.ceil(boost) + ' s' : ''; if (t !== sigTurbo) { sigTurbo = t; $('turbo').textContent = t; $('turbo').hidden = !t; } }
+const dureeTricot = () => { const n = file.length; return (n > 25 ? 3.6 : n > 12 ? 4.8 : n > 5 ? 6.5 : n > 1 ? 9 : 12) * (boost > 0 ? 1 / force : 1); };
+const dureeMontre = () => Math.max(1.4, (file.length > 12 ? 2 : file.length > 5 ? 2.6 : 3.8) / (boost > 0 && file.length ? Math.sqrt(force) : 1));
 function suivant() {
   cours = file.shift() || null; majFile(); P = 0; phase = cours ? 'tricot' : 'attente'; tPhase = 0;
   if (cours) { nommer('Pour ' + cours.nom); setTimeout(() => $('nom').classList.add('off'), 2200); }
 }
 function nommer(t) { $('nom').textContent = t; $('nom').classList.remove('off'); }
 function avancer(dt) {
-  tPhase += dt; boost = Math.max(0, boost - dt);
-  vite = lerp(vite, phase === 'tricot' ? (boost > 0 || file.length > 5 ? 17 : 12) : phase === 'attente' ? 7 : 0, Math.min(1, dt * 4));
+  tPhase += dt; boost = Math.max(0, boost - dt); majTurbo();
+  vite = lerp(vite, phase === 'tricot' ? (boost > 0 ? 15 + force * 3 : file.length > 5 ? 17 : 12) : phase === 'attente' ? 7 : 0, Math.min(1, dt * 4));
   if (phase === 'attente') { P = .5 - .5 * Math.cos(Math.min(1, tPhase / 9) * Math.PI); if (file.length) suivant(); }
   else if (phase === 'tricot') {
     P = Math.min(1, P + dt / dureeTricot());
@@ -322,19 +332,27 @@ function envoler(p) {
   if (marcheurs.length > 12) marcheurs.shift();
 }
 
-/* ================= Cadeaux et likes : un merci, jamais un passe-droit dans la file ================= */
-const series = new Map();
+/* ================= Cadeaux et likes : Mémé tricote plus vite pour tout le monde, et le donateur avance dans la file (réglage ⚙️ « Avance ») ================= */
+// On avance de quelques places, sans dépasser quelqu'un qui a donné autant ou plus.
+function avancerFile(p, places) {
+  const i = file.indexOf(p); if (i < 1) return false; let j = i;
+  while (j > 0 && i - j < places && (file[j - 1].pieces || 0) < p.pieces) j--;
+  file.splice(i, 1); file.splice(j, 0, p); return j < i;
+}
 function cadeau(q, nom, pieces, nb) {
   if (!S.cadeaux || S.bloques.includes(q.id)) return;
   const total = pieces * nb;
-  const p = entrer(q); if (p) p.couleur = 'or';
+  const p = entrer(q, null, true); let avance = false;
+  if (p) { p.couleur = 'or'; p.pieces = (p.pieces || 0) + total; if (S.avance) avance = avancerFile(p, total >= 100 ? 999 : total >= 10 ? 6 : 3); }
+  majFile(true);
   for (const m of marcheurs) { m.saut = 1.6; if (m.p.id === q.id) m.p.couleur = 'or'; }
   for (const c of corde) if (c.p.id === q.id) c.p.couleur = 'or';
-  dire('💛 Merci ' + q.nom + ' ! Chandail doré');
+  turbo(forceCadeau(total), clamp(10 + total * .5, 10, 90));
+  dire('⚡ Merci ' + q.nom + (avance ? ' ! Tu avances, et Mémé accélère' : ' ! Mémé tricote plus vite'));
   pluie(total >= 100 ? 60 : total >= 10 ? 28 : 12); SON.merci(); parler('merci');
 }
 let likes = 0;
-function aime(n) { likes += n; if (likes >= 100) { likes %= 100; boost = Math.max(boost, 10); dire('❤️ Merci pour les likes ! Mémé tricote plus vite'); } }
+function aime(n) { likes += n; if (likes >= 100) { likes %= 100; if (boost < 10) turbo(1.6, 10 - boost); dire('❤️ Merci pour les likes ! Mémé tricote plus vite'); } }
 let tDire; function dire(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tDire); tDire = setTimeout(() => e.classList.remove('on'), 3200); }
 
 /* ================= Dessins 2D par-dessus ================= */
@@ -524,8 +542,8 @@ function faux(type = 'chat', plus = {}) {
 function lancerDemo() { demo = true; etat('', 'Démo : du faux monde, rien n\'est branché.'); for (let i = 0; i < 9; i++) faux(); (function encore() { setTimeout(() => { if (!demo) return; if (file.length < 9) faux(); encore(); }, 2600 + Math.random() * 2500); })(); }
 
 /* ================= Boutons ================= */
-function boutons() { $('bVoix').textContent = '👵 Voix : ' + (S.voix ? 'oui' : 'non'); $('bSon').textContent = '🔔 Sons : ' + (S.son ? 'oui' : 'non'); $('bCadeaux').textContent = '💛 Mercis aux cadeaux : ' + (S.cadeaux ? 'oui' : 'non'); $('bTous').textContent = '💬 Entre dans la file : ' + (S.tous ? 'tout le monde' : 'ceux qui écrivent moi'); }
-for (const [b, k] of [['bVoix', 'voix'], ['bSon', 'son'], ['bCadeaux', 'cadeaux'], ['bTous', 'tous']]) $(b).onclick = () => { S[k] = !S[k]; garder(); boutons(); SON.regler(); };
+function boutons() { $('bVoix').textContent = '👵 Voix : ' + (S.voix ? 'oui' : 'non'); $('bSon').textContent = '🔔 Sons : ' + (S.son ? 'oui' : 'non'); $('bCadeaux').textContent = '⚡ Effets des cadeaux : ' + (S.cadeaux ? 'oui' : 'non'); $('bAvance').textContent = '🎁 Avance dans la file : ' + (S.avance ? 'oui' : 'non'); $('bTous').textContent = '💬 Entre dans la file : ' + (S.tous ? 'tout le monde' : 'ceux qui écrivent moi'); }
+for (const [b, k] of [['bVoix', 'voix'], ['bSon', 'son'], ['bCadeaux', 'cadeaux'], ['bAvance', 'avance'], ['bTous', 'tous']]) $(b).onclick = () => { S[k] = !S[k]; garder(); boutons(); SON.regler(); };
 $('gear').onclick = () => { $('pUser').value = CFG.user; $('pCle').value = CFG.key; $('panneau').classList.toggle('on'); };
 $('bFermer').onclick = () => $('panneau').classList.remove('on');
 const passer = () => { if (cours) { $('nom').classList.add('off'); suivant(); } $('panneau').classList.remove('on'); };
@@ -538,7 +556,7 @@ $('bReco').onclick = () => { demo = false; saisir('pUser', 'pCle'); brancher(); 
 $('dUser').value = CFG.user; $('dCle').value = CFG.key;
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) $('installer').remove();
 const partir = () => { $('depart').remove(); SON.ouvrir(); garderAllume(); };
-$('dGo').onclick = () => { saisir('dUser', 'dCle'); partir(); brancher(); };
+$('dGo').onclick = () => { saisir('dUser', 'dCle'); partir(); reprendreFile(); brancher(); };
 $('dDemo').onclick = () => { partir(); lancerDemo(); };
 
 /* ================= Départ ================= */
