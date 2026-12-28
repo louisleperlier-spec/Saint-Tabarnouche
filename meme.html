@@ -17,7 +17,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#1b0f0a;overscroll-behavior:none;-webkit-user-select:none;user-select:none;
   font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;color:#fff}
-#stage{position:fixed;inset:0;overflow:hidden}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
 #corps{position:absolute;inset:0;will-change:transform}
 canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .ui{position:absolute;pointer-events:none}
@@ -50,7 +50,7 @@ input{width:100%;font:600 16px system-ui;padding:11px 12px;border-radius:12px;bo
 .carte button.fort{background:#b3261e;color:#fff}
 .gr{display:flex;flex-wrap:wrap;gap:7px}.gr button{flex:1 1 auto}
 #depart .fort{width:100%;margin-top:14px;font-size:18px}#depart .plat{width:100%;margin-top:8px}
-.calme .bling{display:none}
+.large #invite{left:12px;transform:none;white-space:normal}.large #file{right:14%}
 </style>
 </head>
 <body>
@@ -66,7 +66,7 @@ input{width:100%;font:600 16px system-ui;padding:11px 12px;border-radius:12px;bo
   <i id="dot"></i><button id="gear" aria-label="Réglages">⚙️</button>
   <div id="panneau" class="carte">
     <p id="etat"></p>
-    <div class="gr"><button id="bPasser" class="fort">⏭ Passer cette photo</button><button id="bBloquer">🚫 Bloquer cette personne</button></div>
+    <div class="gr"><button id="bPasser" class="fort">⏭ Passer cette photo</button><button id="bBloquer">🚫 Bloquer cette personne</button><button id="bTour">🔄 Tourner l'image</button></div>
     <h2>Essayer</h2>
     <div class="gr"><button id="bMoi">🧶 Faux « moi »</button><button id="bRose">🌹 Petit cadeau</button><button id="bGros">🎁 Gros cadeau</button><button id="bLikes">❤️ Likes</button></div>
     <h2>Réglages</h2>
@@ -96,7 +96,7 @@ const lire = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.g
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 /* ================= Réglages ================= */
-const S = lire('meme-reglages', { voix: true, son: true, cadeaux: true, avance: true, tous: false, faits: 0, bloques: [] });
+const S = lire('meme-reglages', { voix: true, son: true, cadeaux: true, avance: true, tour: 0, tous: false, faits: 0, bloques: [] });
 const garder = () => ecrire('meme-reglages', S);
 // La connexion est la même que celle de folie.html : une clé déjà collée là-bas resert ici.
 const CFG = lire('stfolie-conn', { user: 'saint.tabarnouche', key: '' });
@@ -118,17 +118,29 @@ const cDessous = $('dessous'), cGl = $('gl'), cDessus = $('dessus');
 const g0 = cDessous.getContext('2d'), g2 = cDessus.getContext('2d');
 const gl = cGl.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
 
+// Sens de l'image. L'iPhone couché : la page reste debout par rapport au téléphone, comme une app verrouillée.
+// S.tour (bouton « Tourner l'image ») redresse un live que TikTok diffuse sur le côté.
+function sens() {
+  const mobile = matchMedia('(pointer: coarse)').matches, a = mobile && innerWidth > innerHeight ? (window.orientation ?? screen.orientation?.angle ?? 90) : 0;
+  return (((S.tour || 0) - a) % 360 + 360) % 360;
+}
 function taille() {
-  W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+  const w = innerWidth, h = innerHeight, q = sens(), couche = q % 180 !== 0, st = $('stage').style;
+  W = couche ? h : w; H = couche ? w : h; st.width = W + 'px'; st.height = H + 'px';
+  st.transform = q === 90 ? `translateX(${w}px) rotate(90deg)` : q === 180 ? `translate(${w}px,${h}px) rotate(180deg)` : q === 270 ? `translateY(${h}px) rotate(-90deg)` : '';
+  DPR = Math.min(2, devicePixelRatio || 1);
   for (const c of [cDessous, cGl, cDessus]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
   ech = W / IW;
-  if (W / H > .62) ech = H * .74 / IH * 1.12;      // écran large : Mémé reste entière
-  ox = (W - IW * ech) / 2; oy = H * .108; rueY = H * .745;
+  const large = W / H > .8;                          // image couchée : Mémé au centre, consigne à gauche, pas de rue
+  if (large) ech = H * .97 / 1290; else if (W / H > .62) ech = H * .83 / IH;
+  ox = (W - IW * ech) / 2; oy = H * (large ? .03 : .108); rueY = large ? H + 20 : H * .745;
+  $('stage').classList.toggle('large', large);
   $('compte').style.top = Y(330) + 'px'; $('turbo').style.top = Y(330) + 32 + 'px'; $('file').style.top = Y(235) + 'px';
   $('nom').style.top = Y(905) + 'px'; $('toast').style.top = Y(60) + 'px';
-  $('invite').style.top = (rueY + 8) + 'px';
+  $('invite').style.top = large ? '38%' : (rueY + 8) + 'px'; $('invite').style.maxWidth = large ? Math.max(150, ox - 24) + 'px' : '';
 }
 addEventListener('resize', taille);
+addEventListener('orientationchange', () => setTimeout(taille, 250));
 
 /* ================= Mémé (WebGL) ================= */
 const FS = `#version 300 es
@@ -193,6 +205,8 @@ void main(){
   // lueur du poêle
   float l=.5+.5*sin(uT*5.3+sin(uT*3.1)*2.); float g=exp(-pow(length((p-vec2(60.,700.))/vec2(420.,520.)),2.));
   r.rgb*=1.+g*(l*.16-.04)*vec3(1.,.8,.5)+g*(l*.16-.04)*vec3(.2,0.,0.);
+  float cote=smoothstep(0.,170.,max(-p.x,p.x-1024.)); r=mix(r,vec4(.09,.05,.035,1.),p.x<0.||p.x>1024.?max(cote,.25):0.);
+  if(p.x<0.||p.x>1024.) r.a=1.;
   float haut=smoothstep(-190.,40.,p.y); r.rgb*=mix(.35,1.,haut);
   sortie=r;
 }`;
@@ -548,6 +562,7 @@ $('gear').onclick = () => { $('pUser').value = CFG.user; $('pCle').value = CFG.k
 $('bFermer').onclick = () => $('panneau').classList.remove('on');
 const passer = () => { if (cours) { $('nom').classList.add('off'); suivant(); } $('panneau').classList.remove('on'); };
 $('bPasser').onclick = passer;
+$('bTour').onclick = () => { S.tour = ((S.tour || 0) + 90) % 360; garder(); taille(); };
 $('bBloquer').onclick = () => { if (!cours) return; const id = cours.id; S.bloques.push(id); garder(); corde = corde.filter(c => c.p.id !== id); marcheurs = marcheurs.filter(m => m.p.id !== id); passer(); };
 $('bMoi').onclick = () => faux(); $('bRose').onclick = () => faux('gift', { pieces: 1 }); $('bGros').onclick = () => faux('gift', { pieces: 200 }); $('bLikes').onclick = () => aime(100);
 $('bVider').onclick = () => { file = []; majFile(); }; $('bZero').onclick = () => { S.faits = 0; garder(); majCompte(); };
