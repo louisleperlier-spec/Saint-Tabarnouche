@@ -1,0 +1,11 @@
+{
+  "name": "Le doorman en tabarnouche",
+  "short_name": "Doorman Saint-T",
+  "start_url": "/club.html",
+  "scope": "/club.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10183a",
+  "theme_color": "#10183a",
+  "icons": [{ "src": "/club/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
