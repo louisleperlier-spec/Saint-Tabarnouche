@@ -39,6 +39,7 @@
     <div id="bas"><b></b><span></span></div>
     <div id="gros" hidden></div>
   </section>
+  <div id="attente" hidden><button id="bLance">Lancer la course</button><button id="bEfface" hidden>Effacer les étapes gagnées</button></div>
   <i id="dot"></i><button id="gear" aria-label="Réglages">⚙️</button>
   <div id="panneau" class="carte" hidden>
     <p id="etat-tk"></p>
@@ -64,7 +65,8 @@
     <label for="dUser">Pseudo TikTok</label><input id="dUser" autocapitalize="off" autocorrect="off">
     <label for="dCle">Clé Euler Stream (une seule fois)</label><input id="dCle" type="password" autocapitalize="off" autocorrect="off">
     <p id="cle-note">C'est la même clé que pour le doorman et le train. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p>
-    <button id="dGo" class="fort">Partir la course</button>
+    <button id="dGo" class="fort">Brancher mon live</button>
+    <p class="mini">Tout le monde reste à 0 jusqu'à ce que tu touches « Lancer la course ».</p>
     <button id="dDemo">Essayer avec du faux monde</button>
     <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
   </div>
