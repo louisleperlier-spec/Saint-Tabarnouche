@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Le Grand Prix de Saint-Tabarnouche</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1a55">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Course Saint-T">
+<link rel="apple-touch-icon" href="course/icone-180.png">
+<link rel="icon" href="course/icone-180.png">
+<link rel="manifest" href="course.webmanifest">
+<link rel="preload" href="course/bowlby.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="course/jeu.css">
+</head>
+<body>
+<main id="scene" aria-label="Le Grand Prix de Saint-Tabarnouche, jeu du live">
+  <canvas id="toile"></canvas>
+  <section id="hud">
+    <div id="haut">
+      <div id="tableau">
+        <div id="t-course">
+          <div class="l1"><img id="t-img" alt=""><b id="t-nom"></b><i id="t-etat">en tête</i><strong id="t-temps"></strong></div>
+          <div id="t-ligne"></div>
+        </div>
+        <div id="t-podium" hidden><h2 id="p-titre"></h2><ol id="p-etapes"></ol><p id="p-sous"></p><ul id="p-gens"></ul></div>
+        <p id="t-grand"><span id="g-t"></span><b id="g-d"></b></p>
+        <div id="t-cta"><span id="cta-e"><i>💬</i><b></b></span><span id="cta-c"><i>❤️</i><b></b></span></div>
+      </div>
+      <div id="alerte" hidden><img class="ph" alt=""><div><p></p><p class="g"><img alt=""><b></b></p></div></div>
+      <div id="invite" hidden><img class="ph" alt=""><span></span></div>
+    </div>
+    <ul id="dons"></ul>
+    <ol id="rang"></ol>
+    <div id="flot"></div>
+    <div id="bas"><b></b><span></span></div>
+    <div id="gros" hidden></div>
+  </section>
+  <i id="dot"></i><button id="gear" aria-label="Réglages">⚙️</button>
+  <div id="panneau" class="carte" hidden>
+    <p id="etat-tk"></p>
+    <div class="gr"><button id="bCalme"></button><button id="bPause"></button><button id="bTour">Tourner l'image</button></div>
+    <h3>Qui court</h3>
+    <div class="gr"><button id="bVilles">Coins du Québec</button><button id="bPays">Pays</button></div>
+    <p class="mini">Changer remet la soirée à zéro.</p>
+    <h3>Le son</h3>
+    <div class="gr"><button id="bVoix"></button><button id="bBavard"></button><button id="bMusique"></button><button id="bSon"></button></div>
+    <h3>La soirée</h3>
+    <div class="gr"><button id="bEtape">Finir l'étape</button><button id="bFinale">Couronner le grand vainqueur</button><button id="bMinuit">Essayer minuit</button><button id="bNeuf">Remettre à zéro</button></div>
+    <h3>Le monde</h3><ul id="liste"></ul>
+    <h3>Essayer (noms TEST)</h3><div class="gr" id="essais"></div>
+    <h3>Connexion TikTok</h3>
+    <label for="pUser">Pseudo TikTok</label><input id="pUser" autocapitalize="off" autocorrect="off">
+    <label for="pCle">Clé Euler Stream</label><input id="pCle" type="password" autocapitalize="off" autocorrect="off">
+    <div class="gr bas"><button id="bReco" class="fort">Enregistrer et rebrancher</button><button id="bFermer">Fermer</button></div>
+  </div>
+  <div id="depart" class="carte">
+    <h2>Le Grand Prix de Saint-Tabarnouche</h2>
+    <p>Les gens écrivent d'où ils viennent et leur coureur avance. Le présentateur crie toute la course. Tout roule sur ton cellulaire.</p>
+    <div class="gr" id="dJeu"><button data-j="villes">Coins du Québec</button><button data-j="pays">Pays</button></div>
+    <label for="dUser">Pseudo TikTok</label><input id="dUser" autocapitalize="off" autocorrect="off">
+    <label for="dCle">Clé Euler Stream (une seule fois)</label><input id="dCle" type="password" autocapitalize="off" autocorrect="off">
+    <p id="cle-note">C'est la même clé que pour le doorman et le train. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p>
+    <button id="dGo" class="fort">Partir la course</button>
+    <button id="dDemo">Essayer avec du faux monde</button>
+    <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
+  </div>
+</main>
+<script src="course/jeu.js"></script>
+</body>
+</html>
