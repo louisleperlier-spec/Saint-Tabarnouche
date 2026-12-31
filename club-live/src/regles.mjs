@@ -6,7 +6,7 @@ export const REGLAGES = {
   CHANCE: 0.58,            // chance de base de rentrer
   COUPS: 25,               // coups de panache avant les portes ouvertes
   PORTES: 60, MINUIT: 180, // secondes
-  ENTRER_ENSEIGNE: 10, GARANTIE: 30, MOIS: 100, BOSS: 1000, BOSS_DUREE: 300,
+  ENTRER_ENSEIGNE: 5, GARANTIE: 30, MOIS: 100, BOSS: 1000, BOSS_DUREE: 300,
   FILE_MAX: 200, LONGUEUR: 70
 };
 const THEMES = [
@@ -68,8 +68,8 @@ export class Club {
   cadeau(cle, nom, pieces, n = 1, photo = '') {
     if (!this.cadeaux) return; const v = Math.max(1, pieces * n), garanti = v >= REGLAGES.GARANTIE;
     this.agacement = Math.max(0, this.agacement - 6);
-    if (this.client?.cle === cle && !this.phase.startsWith('verdict')) { this.client.cadeau = true; if (garanti) this.client.garanti = true; }
-    else { let x = this.file.find(f => f.cle === cle); if (!x) x = this.ajoute({ cle, nom, texte: "J'ai un cadeau pour toé !", photo, prio: 2 }); x.prio = Math.max(2, x.prio) + v; x.cadeau = true; x.garanti ||= garanti; this.range(); }
+    if (this.client?.cle === cle && !this.phase.startsWith('verdict')) { this.client.cadeau = true; this.client.pieces = (this.client.pieces || 0) + v; if (garanti) this.client.garanti = true; }
+    else { let x = this.file.find(f => f.cle === cle); if (!x) x = this.ajoute({ cle, nom, texte: "J'ai un cadeau pour toé !", photo, prio: 2 }); x.prio = Math.max(2, x.prio) + v; x.cadeau = true; x.pieces = (x.pieces || 0) + v; x.garanti ||= garanti; this.range(); }
     if (v >= REGLAGES.ENTRER_ENSEIGNE) this.enseigne = nom;
     if (v >= REGLAGES.MOIS) this.mois = { cle, nom, photo };
     if (v >= REGLAGES.BOSS) { const reste = this.boss?.cle === cle ? this.boss.reste : 0; this.boss = { cle, nom, reste: reste + REGLAGES.BOSS_DUREE, vote: null }; }
