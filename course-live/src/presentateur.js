@@ -1,0 +1,28 @@
+// Le présentateur : Ti-Guy Gueulard, moustache, chapeau à oreilles, veston à carreaux, micro, debout sur une canne de sirop.
+import { THREE, mat, boule, boite, cyl, pose, groupe, toile, Membre, vers } from './formes.js';
+import { morceau, fond, PEINT } from './coureur.js';
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export class Presentateur {
+  constructor() {
+    const g = this.g = new THREE.Group(), canne = toile(1024, 256, (x, w, h) => { x.fillStyle = '#f7ead0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c4231c'; x.fillRect(0, 0, w, 46); x.fillRect(0, h - 46, w, 46); x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 2; i++) { const X = w * (0.25 + i * 0.5); x.fillStyle = '#7a1420'; x.font = '400 62px "Bowlby One", sans-serif'; x.fillText('SAINT-T', X, h * 0.44); x.font = '400 27px "Bowlby One", sans-serif'; x.fillText('SIROP DE STADE', X, h * 0.68); } });
+    const metal = mat('#c9d2e0', 0.3, { metalness: 0.7 }); const cote = pose(new THREE.CylinderGeometry(0.78, 0.78, 0.8, 36, 1, true), new THREE.MeshStandardMaterial({ map: canne.t, roughness: 0.45 }), 0, 0.42, 0); cote.rotation.y = -Math.PI / 2 - 0.1; g.add(cote); for (const y of [0.02, 0.84]) { const t = pose(new THREE.TorusGeometry(0.78, 0.045, 10, 40), metal, 0, y, 0); t.rotation.x = Math.PI / 2; g.add(t); } g.add(pose(cyl(0.78, 0.78, 0.04, 36), metal, 0, 0.82, 0));
+    const h = this.h = new THREE.Group(); h.position.y = 0.86; g.add(h);
+    const carreaux = toile(256, 256, (x, w) => { x.fillStyle = '#d0302a'; x.fillRect(0, 0, w, w); x.fillStyle = '#1a0a1488'; for (let i = 0; i < 4; i++) { x.fillRect(i * 64, 0, 32, w); x.fillRect(0, i * 64, w, 32); } }).t; const veste = new THREE.MeshStandardMaterial({ map: carreaux, roughness: 0.8 });
+    h.add(new THREE.Mesh(fond([morceau(cyl(0.15, 0.13, 0.62, 14), '#2b3350', -0.17, 0.4, 0), morceau(cyl(0.15, 0.13, 0.62, 14), '#2b3350', 0.17, 0.4, 0), morceau(boite(0.26, 0.17, 0.42, 0.07), '#5b3a22', -0.18, 0.09, 0.05), morceau(boite(0.26, 0.17, 0.42, 0.07), '#5b3a22', 0.18, 0.09, 0.05), morceau(boite(0.3, 0.5, 0.05, 0.02), '#fff6e2', 0, 1.16, 0.245), morceau(boule(1, 10), '#f2a413', -0.09, 1.36, 0.28, 0.1, 0.065, 0.05), morceau(boule(1, 10), '#f2a413', 0.09, 1.36, 0.28, 0.1, 0.065, 0.05), morceau(cyl(0.13, 0.14, 0.16, 12), '#eab58a', 0, 1.46, 0)]), PEINT), pose(boite(0.78, 0.82, 0.48, 0.18), veste, 0, 1.05, 0));
+    const t = this.tete = new THREE.Group(); t.position.set(0, 1.5, 0); h.add(t); const P = '#eab58a', F = '#6b4226', L = '#e9d9bd';
+    const T = [morceau(boite(0.78, 0.7, 0.68, 0.26, 4), P, 0, 0.36, 0.02), morceau(boule(1, 14), '#e59a7a', 0, 0.36, 0.4, 0.1, 0.09, 0.1), morceau(boule(1, 18), F, 0, 0.6, -0.02, 0.45, 0.36, 0.42), morceau(boite(0.8, 0.24, 0.16, 0.08), L, 0, 0.66, 0.33), morceau(boule(1, 12), '#ffd23d', 0, 0.68, 0.42, 0.075, 0.075, 0.03)];
+    for (const s of [-1, 1]) T.push(morceau(boite(0.14, 0.46, 0.34, 0.07), L, 0.43 * s, 0.3, 0, 1, 1, 1, 0, 0, 0.14 * s), morceau(boule(1, 14), '#ffffff', 0.17 * s, 0.45, 0.32, 0.105, 0.12, 0.06), morceau(boule(1, 12), '#1a120e', 0.16 * s, 0.445, 0.37, 0.055, 0.07, 0.03), morceau(boule(1, 14), '#3a2214', 0.13 * s, 0.235, 0.385, 0.18, 0.075, 0.07, 0, 0, -0.32 * s), morceau(boule(1, 10), '#3a2214', 0.3 * s, 0.28, 0.35, 0.07, 0.05, 0.05), morceau(boite(0.2, 0.055, 0.06, 0.02), '#3a2214', 0.17 * s, 0.59, 0.37, 1, 1, 1, 0, 0, 0.2 * s));
+    t.add(new THREE.Mesh(fond(T), PEINT)); this.bouche = pose(boule(1, 16), mat('#6d1a1a', 0.7), 0, 0.12, 0.35, 0.13, 0.02, 0.05); t.add(this.bouche);
+    const b = { l1: 0.4, l2: 0.38, r1: 0.13, r2: 0.115, r3: 0.095, m1: veste }; this.bg = new Membre(h, b); this.bd = new Membre(h, b); this.mains = [0, 1].map(() => { const m = pose(boule(1, 14), mat('#f6cba6', 0.6), 0, 0, 0, 0.13); h.add(m); return m; });
+    const mi = this.micro = groupe(pose(cyl(0.05, 0.04, 0.3, 14), mat('#1c1c26', 0.4)), pose(boule(1, 18), mat('#f2a413', 0.9), 0, 0.21, 0, 0.125)); h.add(mi);
+    this.k = { g: V(-0.5, 1, 0.3), d: V(0.3, 1.4, 0.4) }; this.t = 0; this.parle = 0; this.cri = 0; this.montre = 0;
+  }
+  // parle : secondes de voix restantes ; cri : grand moment (bras en l'air)
+  pas(dt, niveau = 0) {
+    this.t += dt; const T = this.t, s = Math.sin; this.parle = Math.max(0, this.parle - dt); this.cri = Math.max(0, this.cri - dt); const p = this.parle > 0, C = this.cri > 0;
+    const y = C ? Math.abs(s(T * 8)) * 0.2 : p ? Math.abs(s(T * 6)) * 0.05 : Math.abs(s(T * 2)) * 0.015; this.h.position.y = 0.86 + y; this.h.rotation.y = vers(this.h.rotation.y, p ? -0.15 + s(T * 1.7) * 0.25 : -0.5 + s(T * 0.6) * 0.3, 5, dt); this.h.rotation.z = s(T * (C ? 9 : 3)) * (C ? 0.06 : 0.02);
+    const g = C ? [-0.55, 2.35 + s(T * 13) * 0.1, 0.1] : p ? [-0.85 + s(T * 2.6) * 0.12, 1.35 + s(T * 4.1) * 0.25, 0.35] : [-0.55, 0.82, 0.2], d = [0.2, 1.42, 0.56]; for (const [v, b, k] of [[this.k.g, g, 11], [this.k.d, d, 11]]) v.set(vers(v.x, b[0], k, dt), vers(v.y, b[1], k, dt), vers(v.z, b[2], k, dt));
+    this.bg.plie(V(-0.38, 1.32, 0), this.k.g, V(-0.8, -0.5, -0.3)); this.bd.plie(V(0.38, 1.32, 0), this.k.d, V(0.8, -0.8, 0)); this.mains[0].position.copy(this.bg.po.position); this.mains[1].position.copy(this.bd.po.position); this.micro.position.copy(this.mains[1].position).add(V(-0.03, 0.05, 0.04)); this.micro.rotation.set(-0.35, 0, 0.35);
+    const o = p ? Math.max(0.15, Math.min(1, niveau || 0.35 + 0.6 * Math.abs(s(T * 15) * s(T * 6.1)))) : 0.05; this.bouche.scale.y = vers(this.bouche.scale.y, 0.02 + o * 0.13, 30, dt); this.bouche.position.y = 0.13 - o * 0.06; this.tete.rotation.set(C ? -0.25 : -0.05 + o * -0.1, s(T * 1.3) * 0.15, s(T * 4) * (p ? 0.05 : 0.01));
+  }
+}

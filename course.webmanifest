@@ -1,0 +1,11 @@
+{
+  "name": "Le Grand Prix de Saint-Tabarnouche",
+  "short_name": "Course Saint-T",
+  "start_url": "/course.html",
+  "scope": "/course.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b1a55",
+  "theme_color": "#1b1a55",
+  "icons": [{ "src": "/course/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
