@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Le doorman en tabarnouche</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#10183a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Doorman Saint-T">
+<link rel="apple-touch-icon" href="club/icone-180.png">
+<link rel="icon" href="club/icone-180.png">
+<link rel="manifest" href="club.webmanifest">
+<link rel="preload" href="club/bowlby.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="club/jeu.css">
+</head>
+<body>
+<main id="scene" aria-label="Le doorman en tabarnouche, jeu du live">
+  <canvas id="toile"></canvas>
+  <section id="hud">
+    <div id="haut">
+      <h1 id="titre">Pourquoi tu rentrerais ?</h1>
+      <div id="comptes"><span class="oui">Entrés <b id="n-oui">0</b></span><span class="non">Revirés <b id="n-non">0</b></span><span id="minuit" hidden></span></div>
+      <div id="humeur"><i id="h-b"></i><span id="h-t">Patience du doorman</span><em id="h-a">Tapote pour le calmer</em></div>
+      <div id="coups"><i id="c-b"></i><span id="c-t"></span></div>
+    </div>
+    <div id="bulle" hidden><p id="b-nom"><img id="b-photo" alt="" hidden><b></b><i id="b-tag"></i></p><p id="b-texte"></p></div>
+    <div id="replique" hidden><p></p></div>
+    <ul id="cadeaux"></ul>
+    <div id="tampon" hidden></div>
+    <div id="merci" hidden></div>
+    <div id="file"><span>Ensuite</span><div id="f-l"></div><b id="f-n"></b></div>
+    <div id="gros" hidden></div>
+  </section>
+  <div id="pouces" hidden><button id="p-oui">Rentre</button><button id="p-non">Dehors</button></div>
+  <i id="dot"></i><button id="gear" aria-label="Réglages">⚙️</button>
+  <div id="panneau" class="carte" hidden>
+    <p id="etat-tk"></p>
+    <div class="gr"><button id="bCalme"></button><button id="bPause"></button><button id="bManuel"></button><button id="bTour">Tourner l'image</button></div>
+    <h3>Le son</h3>
+    <div class="gr"><button id="bVoix"></button><button id="bLecture"></button><button id="bMusique"></button><button id="bSon"></button></div>
+    <h3>La soirée</h3>
+    <div class="gr"><button id="bPortes">Portes ouvertes 60 s</button><button id="bMinuit">Essayer le décompte de minuit</button><button id="bNeuf">Remettre à zéro</button></div>
+    <h3>La file</h3><ul id="liste"></ul>
+    <h3>Essayer (noms TEST)</h3><div class="gr" id="essais"></div>
+    <h3>Connexion TikTok</h3>
+    <label for="pUser">Pseudo TikTok</label><input id="pUser" autocapitalize="off" autocorrect="off">
+    <label for="pCle">Clé Euler Stream</label><input id="pCle" type="password" autocapitalize="off" autocorrect="off">
+    <div class="gr bas"><button id="bReco" class="fort">Enregistrer et rebrancher</button><button id="bFermer">Fermer</button></div>
+  </div>
+  <div id="depart" class="carte">
+    <h2>Le doorman en tabarnouche</h2>
+    <p>Les gens écrivent pourquoi ils devraient rentrer. Gros-Gilles décide. Tout roule sur ton cellulaire.</p>
+    <label for="dUser">Pseudo TikTok</label><input id="dUser" autocapitalize="off" autocorrect="off">
+    <label for="dCle">Clé Euler Stream (une seule fois)</label><input id="dCle" type="password" autocapitalize="off" autocorrect="off">
+    <p id="cle-note">C'est la même clé que pour le train et Mémé tricote. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p>
+    <button id="dGo" class="fort">Ouvrir le club</button>
+    <button id="dDemo">Essayer avec du faux monde</button>
+    <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
+  </div>
+</main>
+<script src="club/jeu.js"></script>
+</body>
+</html>
