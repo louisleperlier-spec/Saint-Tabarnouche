@@ -7,7 +7,7 @@ test('refusé : coup de panache et humeur qui monte', () => { let n = 0; const c
 test('une seule place par personne, la phrase se met à jour', () => { const c = new Club(); c.chat('z', 'Z', 'premier'); c.pas(0.1); c.pas(0.1); c.chat('a', 'A', 'allo toi'); c.chat('a', 'A', 'autre raison'); assert.equal(c.file.length, 1); assert.equal(c.file[0].texte, 'autre raison'); });
 test('cadeaux : avance, garantie, client du mois, boss', () => {
   const c = new Club({ hasard: () => 0.99 }); for (const k of 'xyz') c.chat(k, k, 'allo le monde'); c.cadeau('z', 'z', 1); assert.equal(c.file[0].cle, 'z'); c.cadeau('g', 'Gab', 30); assert.equal(c.file[0].cle, 'g'); assert.equal(c.enseigne, 'Gab');
-  jusqua(c, 'verdict'); assert.equal(c.phase, 'verdict-oui'); c.cadeau('m', 'Max', 100); assert.equal(c.mois.nom, 'Max'); c.cadeau('b', 'Boss', 1000); assert.equal(c.boss.nom, 'Boss');
+  jusqua(c, 'verdict'); assert.equal(c.phase, 'verdict-oui'); c.cadeau('p', 'Pat', 1); assert.equal(c.enseigne, 'Gab'); c.cadeau('p', 'Pat', 5); assert.equal(c.enseigne, 'Pat'); c.cadeau('m', 'Max', 100); assert.equal(c.mois.nom, 'Max'); c.cadeau('b', 'Boss', 1000); assert.equal(c.boss.nom, 'Boss');
 });
 test('le boss décide avec OUI ou NON', () => { for (const [mot, p] of [['oui', 'verdict-oui'], ['NON !', 'verdict-non']]) { const c = new Club({ hasard: () => mot === 'oui' ? 0.99 : 0 }); c.boss = { cle: 'b', nom: 'B', reste: 300, vote: null }; c.chat('a', 'A', 'allo toi'); jusqua(c, 'parle'); assert.equal(c.chat('b', 'B', mot), 'boss'); jusqua(c, 'verdict'); assert.equal(c.phase, p); } });
 test('cadeaux coupés : aucun effet', () => { const c = new Club(); c.calme(); c.cadeau('a', 'A', 1000); assert.equal(c.file.length, 0); assert.equal(c.boss, null); });

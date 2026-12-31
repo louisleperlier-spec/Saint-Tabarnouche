@@ -13,7 +13,7 @@ export class Scene {
     this.boule = pose(boule(1, 24), mat('#eef5ff', 0.9), 0, 0, 0); this.boule.visible = false; s.add(this.boule);
     this.cam = new THREE.PerspectiveCamera(32, 0.5, 0.5, 60); this.secousse = 0; this.t = 0; this.client = null; this.taille(1, 1);
   }
-  taille(w, h) { this.w = w; this.h = h; this.r.setSize(w, h, false); const c = this.cam, a = w / h; c.aspect = a; const large = 6.2, tan = Math.tan(c.fov * Math.PI / 360); this.dist = Math.max(large / (2 * tan * a), 9.6 / (2 * tan)); const haut = 2 * tan * this.dist; this.vise = haut * (0.71 - 0.5) + 0.05; c.updateProjectionMatrix(); } // les pieds à 71 % de la hauteur, au-dessus du chat TikTok
+  taille(w, h, bas = this.bas || 0.26) { this.bas = bas; this.w = w; this.h = h; this.r.setSize(w, h, false); const c = this.cam, a = w / h; c.aspect = a; const large = 6.2, tan = Math.tan(c.fov * Math.PI / 360); this.dist = Math.max(large / (2 * tan * a), 5.5 / Math.max(0.3, 0.71 - bas) / (2 * tan)); const haut = 2 * tan * this.dist; this.vise = haut * (0.71 - 0.5) + 0.05; c.updateProjectionMatrix(); } // les pieds à 71 % de la hauteur, au-dessus du chat TikTok
   qualite(ms) { if (ms > 30 && this.pr > 1) { this.pr = Math.max(1, this.pr - 0.35); this.r.setPixelRatio(this.pr); this.taille(this.w, this.h); } }
   evt(e, club) {
     const g = this.gilles, d = this.decor;
