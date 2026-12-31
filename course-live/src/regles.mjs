@@ -5,14 +5,18 @@ export const REGLAGES = {
   MESSAGE: 10, PAUSE_MESSAGE: 2, COEUR: 1, ABONNE: 300, PARTAGE: 150, // mètres
   ATTENTE: 25, // un cadeau d'une personne sans équipe attend ce temps, puis va au dernier
   // [pièces, mètres, turbo ×, durée du turbo]
+  MICRO: 2000, TOUR: 300, // présentateur : pièces (en un ou plusieurs cadeaux), secondes au micro
   CADEAUX: [[1, 500, 1, 0], [5, 2500, 1, 0], [30, 10000, 2, 30], [100, 25000, 3, 45], [1000, 100000, 5, 60]]
 };
 export const palier = p => REGLAGES.CADEAUX.filter(c => p >= c[0]).at(-1) || REGLAGES.CADEAUX[0];
 // Un cadeau entre deux paliers donne au prorata du palier en dessous (10 pièces = 5 000 m).
 export const metresCadeau = p => { const c = palier(p); return Math.round(c[1] * Math.max(1, p) / c[0]); };
+// Ce qu'un présentateur invité écrit s'affiche en gros et se fait lire : les mots grossiers, liens et numéros ne passent pas.
+const INTERDITS = /(n[i1]gg|n[eè]gre|\bp[eé]d[eé]s?\b|tapette|tarlouze|gouine|salope|\bput(e|ain)s?\b|encul|nazi|hitler|swastik|fuck|bitch|porn|p[eé]nis|vagin|\bbites?\b|\bsexe?\b|\bnud(e|es)\b|\bviol(er|eur|é)?\b|connard|suicid|me tuer|te tuer|terroris|\bkkk\b|https?:|www\.|\.com\b|\b\d{3}[ .-]?\d{3}[ .-]?\d{4}\b)/i;
+export const permis = t => !INTERDITS.test(t) && !INTERDITS.test(t.replace(/[\s._*-]+/g, '').replace(/https?:/g, ''));
 export class Course {
   constructor({ jeu = 'villes', hasard = Math.random, reprise = null } = {}) {
-    this.hasard = hasard; this.evts = []; this.cadeaux = true; this.pause = false; this.etape = 1; this.gens = new Map(); this.attente = new Map(); this.t = 0; this.epreuve = EPREUVES[0].id; this.voulue = null; this.fixe = null; this.don = null; this.pret(jeu); if (reprise) this.reprend(reprise); this.lance();
+    this.hasard = hasard; this.evts = []; this.cadeaux = true; this.pause = false; this.etape = 1; this.gens = new Map(); this.attente = new Map(); this.t = 0; this.epreuve = EPREUVES[0].id; this.voulue = null; this.fixe = null; this.don = null; this.cumuls = new Map(); this.micro = null; this.file = []; this.pret(jeu); if (reprise) this.reprend(reprise); this.lance();
   }
   pret(jeu) { this.jeu = JEUX[jeu] ? jeu : 'villes'; this.def = JEUX[this.jeu].equipes; this.mot = JEUX[this.jeu].mot; this.equipes = this.def.map((d, i) => ({ id: d.id, nom: d.nom, def: d, i, m: 0, total: 0, etapes: 0, x: 1, xReste: 0, elan: 0, trot: 1.5, vu: 0 })); this.par = new Map(this.equipes.map(e => [e.id, e])); }
   change(jeu) { this.pret(jeu); this.gens.clear(); this.attente.clear(); this.etape = 1; this.lance(); this.evt('jeu'); }
@@ -38,7 +42,7 @@ export class Course {
     const e = this.par.get(g.eq), v = Math.round(m * e.x * (this.sprint ? 2 : 1)); if (this.phase !== 'course') { e.avance = (e.avance || 0) + v; g.avance = (g.avance || 0) + v; } else { e.m += v; g.m += v; e.elan += v; } e.total += v; g.total += v; return v;
   }
   chat(cle, nom, texte, photo) {
-    const g = this.qui(cle, nom, photo), id = trouve(texte, this.def);
+    const g = this.qui(cle, nom, photo), id = trouve(texte, this.def); this.dit(cle, texte);
     if (id && id !== g.eq) { const neuf = !g.eq; g.eq = id; const e = this.par.get(id), a = this.attente.get(cle); this.attente.delete(cle); g.dernier = this.t; this.donne(g, REGLAGES.MESSAGE, 'message'); this.evt('rejoint', { g, e, neuf }); if (a) { const v = this.donne(g, a.m, a.quoi); this.evt('metres', { g, e, m: v, quoi: a.quoi, v: a.v }); } return 'rejoint'; }
     if (!g.eq) { if (this.t - g.invite > 12) { g.invite = this.t; this.evt('invite', { g }); } return 'invite'; }
     if (this.t - g.dernier < REGLAGES.PAUSE_MESSAGE) return 'trop vite'; if (this.phase === 'attente') return 'attente'; g.dernier = this.t; this.evt('metres', { g, e: this.par.get(g.eq), m: this.donne(g, REGLAGES.MESSAGE, 'message'), quoi: 'message' }); return 'message';
@@ -49,17 +53,25 @@ export class Course {
   gros(g, m, quoi, x = {}) { const v = this.donne(g, m, quoi, x); this.evt(v ? 'metres' : 'promesse', { g, e: this.par.get(g.eq), m: v || m, quoi, ...x }); }
   cadeau(cle, nom, pieces, n = 1, photo) {
     if (!this.cadeaux) return; const g = this.qui(cle, nom, photo), v = Math.max(1, pieces) * Math.max(1, n), c = palier(v);
-    g.pieces = (g.pieces || 0) + v; if (!this.don || g.pieces >= this.don.pieces) this.don = g; this.gros(g, metresCadeau(v), 'cadeau', { v }); if (c[2] > 1) { if (g.eq && this.phase === 'course') this.turbo(this.par.get(g.eq), c[2], c[3], g); else g.turbo = [c[2], c[3]]; }
+    this.compteMicro(g, v); g.pieces = (g.pieces || 0) + v; if (!this.don || g.pieces >= this.don.pieces) this.don = g; this.gros(g, metresCadeau(v), 'cadeau', { v }); if (c[2] > 1) { if (g.eq && this.phase === 'course') this.turbo(this.par.get(g.eq), c[2], c[3], g); else g.turbo = [c[2], c[3]]; }
   }
+  // ---- le présentateur invité : chaque tranche de 2 000 pièces donne un tour au micro ; s'il est pris, on attend son tour
+  compteMicro(g, v) {
+    const T = REGLAGES.MICRO, avant = this.cumuls.get(g.cle)?.v || 0, t = avant + v, n = Math.floor(t / T); this.cumuls.set(g.cle, { nom: g.nom, v: t % T }); if (!n) { if (t >= T / 4 && Math.floor(t / 500) > Math.floor(avant / 500)) this.evt('presque', { g, reste: T - t }); return; }
+    const m = [this.micro, ...this.file].find(x => x?.cle === g.cle), s = n * REGLAGES.TOUR; if (m) { m.reste += s; if (g.photo) m.photo = g.photo; this.evt('microplus', { g, m }); return; }
+    const x = { cle: g.cle, nom: g.nom, photo: g.photo, reste: s, dernier: -99 }; this.file.push(x); if (this.micro) this.evt('microfile', { g, rang: this.file.length });
+  }
+  dit(cle, texte) { const m = this.micro; if (!m || m.cle !== cle || this.t - m.dernier < 3) return; const t = String(texte).replace(/\s+/g, ' ').trim().slice(0, 90); if (!t || !permis(t)) return; m.dernier = this.t; this.evt('parole', { m, texte: t }); }
+  rendMicro() { if (!this.micro) return; const m = this.micro; this.micro = null; this.evt('microfin', { m, suite: this.file.length > 0 }); }
   turbo(e, x, s, g) { e.x = Math.max(e.xReste > 0 ? e.x : 1, x); e.xReste = Math.min(180, e.xReste + s); this.evt('turbo', { e, g, x: e.x }); }
   calme() { this.cadeaux = !this.cadeaux; if (!this.cadeaux) for (const e of this.equipes) { e.x = 1; e.xReste = 0; } }
-  oublie(cle) { this.gens.delete(cle); this.attente.delete(cle); }
+  oublie(cle) { this.gens.delete(cle); this.attente.delete(cle); this.cumuls.delete(cle); this.file = this.file.filter(m => m.cle !== cle); if (this.micro?.cle === cle) this.rendMicro(); }
   supporters(cles = 3) { return [...this.gens.values()].filter(g => g.total > 0 && g.eq).sort((a, b) => b.total - a.total).slice(0, cles); }
   tableau() { return [...this.equipes].sort((a, b) => b.etapes - a.etapes || b.total - a.total); }
 
   // ---- le temps
   pas(dt) {
-    if (this.pause || dt <= 0) return; this.t += dt; if (this.phase === 'attente') return; this.reste -= dt;
+    if (this.pause || dt <= 0) return; this.t += dt; if (!this.micro && this.file.length) { this.micro = this.file.shift(); this.evt('micro', { m: this.micro }); } if (this.phase === 'attente') return; if (this.micro && (this.micro.reste -= dt) <= 0) this.rendMicro(); this.reste -= dt;
     for (const [k, a] of this.attente) { const g = this.gens.get(k); if (!g) { this.attente.delete(k); continue; } if (g.eq && g.turbo && this.phase === 'course') { this.turbo(this.par.get(g.eq), ...g.turbo, g); g.turbo = null; } a.t += dt; if (a.t > REGLAGES.ATTENTE && this.phase === 'course') { this.attente.delete(k); if (a.quoi === 'coeur' || a.quoi === 'message') continue; const e = this.rang.at(-1); e.m += a.m; e.total += a.m; e.elan += a.m; if (g.turbo) { this.turbo(e, ...g.turbo, g); g.turbo = null; } this.evt('dernier', { g, e, m: a.m }); } }
     if (this.phase !== 'course') { if (this.reste <= 0) { this.epreuve = this.suivante(); this.voulue = null; if (this.phase === 'fete') this.neuf(); else this.etape++; this.lance(); this.apres(); this.evt('depart'); } return; }
     for (const g of this.gens.values()) if (g.turbo && g.eq) { this.turbo(this.par.get(g.eq), ...g.turbo, g); g.turbo = null; }
@@ -76,6 +88,6 @@ export class Course {
   finale() { if (this.phase === 'fete') return; const e = this.tableau()[0]; this.sprint = false; this.phase = 'fete'; this.reste = REGLAGES.FETE; this.gagnant = e; this.evt('finale', { e }); }
   neuf() { this.etape = 1; for (const e of this.equipes) { e.etapes = 0; e.total = 0; } for (const g of this.gens.values()) g.total = 0; }
 
-  sauve() { return { jeu: this.jeu, etape: this.etape, epreuve: this.epreuve, fixe: this.fixe, eq: this.equipes.map(e => [e.id, e.etapes, Math.round(e.total)]), gens: [...this.gens.values()].filter(g => g.eq).sort((a, b) => b.total - a.total).slice(0, 400).map(g => [g.cle, g.nom, g.eq, Math.round(g.total), g.suivi ? 1 : 0]) }; }
-  reprend(r) { if (r.jeu !== this.jeu && JEUX[r.jeu]) this.pret(r.jeu); this.etape = r.etape || 1; if (EPREUVE[r.epreuve]) this.epreuve = r.epreuve; if (EPREUVE[r.fixe]) this.fixe = r.fixe; for (const [id, n, t] of r.eq || []) { const e = this.par.get(id); if (e) { e.etapes = n; e.total = t; } } for (const [c, n, q, t, s] of r.gens || []) if (this.par.has(q)) Object.assign(this.qui(c, n), { eq: q, total: t, suivi: !!s }); }
+  sauve() { return { jeu: this.jeu, etape: this.etape, epreuve: this.epreuve, fixe: this.fixe, cumuls: [...this.cumuls].filter(c => c[1].v), micro: [this.micro, ...this.file].filter(Boolean).map(m => ({ ...m, dernier: -99 })), eq: this.equipes.map(e => [e.id, e.etapes, Math.round(e.total)]), gens: [...this.gens.values()].filter(g => g.eq).sort((a, b) => b.total - a.total).slice(0, 400).map(g => [g.cle, g.nom, g.eq, Math.round(g.total), g.suivi ? 1 : 0]) }; }
+  reprend(r) { if (r.jeu !== this.jeu && JEUX[r.jeu]) this.pret(r.jeu); this.etape = r.etape || 1; if (EPREUVE[r.epreuve]) this.epreuve = r.epreuve; if (EPREUVE[r.fixe]) this.fixe = r.fixe; this.cumuls = new Map(r.cumuls || []); this.file = r.micro || []; for (const [id, n, t] of r.eq || []) { const e = this.par.get(id); if (e) { e.etapes = n; e.total = t; } } for (const [c, n, q, t, s] of r.gens || []) if (this.par.has(q)) Object.assign(this.qui(c, n), { eq: q, total: t, suivi: !!s }); }
 }

@@ -5,6 +5,7 @@ export function regle(r) { S = r; if (ctx) { const t = ctx.currentTime; sortie.g
 const charge = id => fetch(`course/voix/${id}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { tampons[id] = b; });
 export function reveille(jeu = 'villes') {
   if (!ctx) {
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} // iPhone : la première lecture doit partir d'un toucher
     ctx = new (window.AudioContext || window.webkitAudioContext)(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; const fin = ctx.createGain(); fin.gain.value = 0.8; c.connect(fin).connect(ctx.destination); [sortie, musique, foule, voix] = [0, 0, 0, 0].map(() => { const g = ctx.createGain(); g.connect(c); return g; }); foule.gain.value = 0; mesure = ctx.createAnalyser(); mesure.fftSize = 512; voix.connect(mesure);
     bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; regle(S);
     charge('foule').then(() => { const s = ctx.createBufferSource(); s.buffer = tampons.foule; s.loop = true; s.connect(foule); s.start(ctx.currentTime); }).catch(() => {});
@@ -21,14 +22,22 @@ export function annonce(id, rang = 1, vie = 4, fin = null) {
   if (encours && rang >= 4 && encours.rang < rang) coupe(); if (rang === 1 && (encours || attente.length)) return false; attente.push({ id, rang, meurt: t + vie, fin }); attente.sort((a, b) => b.rang - a.rang); if (attente.length > 3) attente.length = 3; return true;
 }
 function coupe() { if (!encours) return; const { s, g } = encours; try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); s.stop(ctx.currentTime + 0.15); } catch {} encours = null; }
-export const tais = () => { attente.length = 0; coupe(); };
+export const tais = () => { attente.length = 0; aLire = null; taisLecture(); coupe(); };
 // À appeler à chaque image : lance la prochaine réplique. Rend celle qui commence, s'il y en a une.
 export function avance() {
   if (!ok()) return null; const t = ctx.currentTime; if (encours && t >= encours.finit) { encours = null; } for (let i = attente.length - 1; i >= 0; i--) if (attente[i].meurt < t) attente.splice(i, 1);
-  let neuf = null; if (!encours) { const i = attente.findIndex(a => tampons[a.id]); if (i >= 0) { const a = attente.splice(i, 1)[0], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tampons[a.id]; s.connect(g).connect(voix); s.start(t); encours = { ...a, s, g, finit: t + s.buffer.duration + 0.12 }; neuf = { id: a.id, d: s.buffer.duration, rang: a.rang }; } }
-  const v = encours ? 0.45 : 1; foule.gain.setTargetAtTime(S.son ? ambiance * v : 0, t, 0.15); musique.gain.setTargetAtTime(S.musique ? 0.17 * (encours ? 0.55 : 1) : 0, t, 0.12); return neuf;
+  lecture(); if (lu && attente[0]?.rang >= 4) taisLecture(); let neuf = null; if (!encours && !lu) { const i = attente.findIndex(a => tampons[a.id]); if (i >= 0) { const a = attente.splice(i, 1)[0], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tampons[a.id]; s.connect(g).connect(voix); s.start(t); encours = { ...a, s, g, finit: t + s.buffer.duration + 0.12 }; neuf = { id: a.id, d: s.buffer.duration, rang: a.rang }; } }
+  const v = encours || lu ? 0.45 : 1; foule.gain.setTargetAtTime(S.son ? ambiance * v : 0, t, 0.15); musique.gain.setTargetAtTime(S.musique ? 0.17 * (encours || lu ? 0.55 : 1) : 0, t, 0.12); return neuf;
 }
-let ambiance = 0.35; export const chaleur = v => { ambiance = v; }; export const occupe = () => !!encours || attente.length > 0;
+// La voix du téléphone lit ce que le présentateur invité écrit. Elle attend la fin d'une réplique enregistrée, et les répliques l'attendent.
+let lu = null, aLire = null; export const lit = () => !!lu;
+export function lis(texte) { if (S.voix && 'speechSynthesis' in window) aLire = { texte, t: performance.now() }; }
+function lecture() {
+  if (lu && performance.now() - lu > 9000) taisLecture(); if (!aLire || lu || encours) return; const { texte, t } = aLire; aLire = null; const net = texte.replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim(); if (!net || document.hidden || performance.now() - t > 8000) return;
+  const u = new SpeechSynthesisUtterance(net), v = speechSynthesis.getVoices(), c = v.find(x => /^fr[-_]CA/i.test(x.lang)) || v.find(x => /^fr/i.test(x.lang)); u.lang = 'fr-CA'; if (c) u.voice = c; u.rate = 1.12; u.pitch = 1.15; const n = lu = performance.now(); u.onend = u.onerror = () => { if (lu === n) lu = null; }; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function taisLecture() { lu = null; try { speechSynthesis.cancel(); } catch {} }
+let ambiance = 0.35; export const chaleur = v => { ambiance = v; }; export const occupe = () => !!encours || !!lu || attente.length > 0;
 const D = new Uint8Array(512); export function niveau() { if (!encours || !mesure) return 0; mesure.getByteTimeDomainData(D); let m = 0; for (let i = 0; i < 512; i += 4) m = Math.max(m, Math.abs(D[i] - 128)); return Math.min(1, m / 75); }
 function note(f, t, d, vol = 0.15, type = 'triangle', glisse = 0, vers = sortie, coupe = 0) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (glisse) o.frequency.exponentialRampToValueAtTime(f * glisse, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); if (coupe) { const b = ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = coupe; o.connect(b).connect(g); } else o.connect(g); g.connect(vers); o.start(t); o.stop(t + d + 0.02); }
 function souffle(t, d, vol, f, q = 0.8, vers = sortie) { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(vers); s.start(t, Math.random() * 0.4); s.stop(t + d); }

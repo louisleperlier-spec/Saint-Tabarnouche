@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readFileSync } from 'node:fs';
-import { Course, REGLAGES, metresCadeau } from './src/regles.mjs'; import { VILLES, PAYS, trouve } from './src/equipes.mjs'; import { LIGNES } from './src/repliques.mjs';
+import { Course, REGLAGES, metresCadeau, permis } from './src/regles.mjs'; import { VILLES, PAYS, trouve } from './src/equipes.mjs'; import { LIGNES } from './src/repliques.mjs';
 const roule = (c, s, f = () => {}) => { for (let i = 0; i < s * 10; i++) { c.pas(0.1); f(c); } }; const types = c => c.evts.map(e => e.type);
 test('villes trouvées dans le chat', () => { for (const [t, id] of [['Montréal', 'mtl'], ['allez MTL !!', 'mtl'], ['je viens de St-Jérôme', 'lau'], ["Val-d'Or", 'abi'], ['Saint-Jean', 'lon'], ['lac saint-jean', 'sag'], ['Sept-Îles', 'cot'], ['ville de québec', 'qc'], ['Mont-Laurier', 'lau'], ['Trois Rivières', 'trv'], ['Ste-Marie', 'bea'], ['🇫🇷', 'vis'], ['Saint-Tabarnouche', 'stt'], ['Lévis!', 'lev'], ['salut la gang', null], ['', null], ['tremblement', null]]) assert.equal(trouve(t, VILLES), id, t); });
 test('pays trouvés, même avec un drapeau', () => { for (const [t, id] of [['Sénégal', 'p-sn'], ["cote d'ivoire", 'p-ci'], ['🇭🇹🇭🇹', 'p-ht'], ['Québec', 'p-qc'], ['ALGERIE', 'p-dz'], ['allo', null]]) assert.equal(trouve(t, PAYS), id, t); });
@@ -28,3 +28,10 @@ test('une activité par étape, et on peut choisir la prochaine', () => {
 });
 test('le meilleur cadeau de l\'étape est retenu', () => { const c = new Course(); c.chat('a', 'A', 'Laval'); c.cadeau('a', 'A', 5); c.cadeau('b', 'B', 1); assert.equal(c.don.nom, 'A'); c.cadeau('b', 'B', 30); assert.equal(c.don.nom, 'B'); c.lance(); assert.equal(c.don, null); });
 test('un cadeau en attente garde sa valeur quand la personne choisit', () => { const c = new Course(); c.cadeau('k', 'Kev', 5); c.cadeau('k', 'Kev', 1); c.chat('k', 'Kev', 'Laval'); const e = c.evts.filter(x => x.type === 'metres').at(-1); assert.equal(e.v, 6); assert.equal(e.m, 3000); });
+test('2 000 pièces, même en plusieurs cadeaux, donnent le micro ; les autres attendent leur tour', () => {
+  const c = new Course(), dits = () => c.evts.filter(e => e.type === 'parole').map(e => e.texte); c.chat('a', 'A', 'Laval'); c.cadeau('a', 'A', 1000); c.cadeau('a', 'A', 999); roule(c, 1); assert.equal(c.micro, null); c.cadeau('a', 'A', 1); roule(c, 1); assert.equal(c.micro.nom, 'A');
+  c.chat('b', 'B', 'allo'); assert.equal(dits().length, 0); c.chat('a', 'A', 'go go go'); c.chat('a', 'A', 'trop vite'); assert.deepEqual(dits(), ['go go go']); roule(c, 4); c.chat('a', 'A', 'va sur www.truc.com'); assert.equal(dits().length, 1); assert.ok(!permis('f u c k'));
+  c.cadeau('b', 'B', 2000); roule(c, 1); assert.equal(c.micro.nom, 'A'); const d = new Course({ reprise: JSON.parse(JSON.stringify(c.sauve())) }); roule(d, 1); assert.equal(d.micro.nom, 'A'); assert.equal(d.file[0].nom, 'B'); assert.ok(d.micro.reste < 296);
+  roule(c, 300); assert.equal(c.micro.nom, 'B'); c.cadeau('b', 'B', 2000); assert.ok(c.micro.reste > 590); c.oublie('b'); assert.equal(c.micro, null); roule(c, 1); assert.equal(c.micro, null);
+});
+test('avant le départ, le temps au micro ne descend pas', () => { const c = new Course(); c.attends(); c.cadeau('a', 'A', 2000); roule(c, 100); assert.equal(c.micro.reste, REGLAGES.TOUR); });
