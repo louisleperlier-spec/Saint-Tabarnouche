@@ -22,3 +22,9 @@ test("avant le départ : tout le monde reste à 0, puis les cadeaux comptent", (
   c.part(); assert.equal(c.phase, 'course'); assert.equal(c.reste, REGLAGES.ETAPE); assert.ok(c.par.get('qc').m >= 10000); assert.ok(c.par.get('lav').m < 4); roule(c, 1); assert.equal(c.par.get('qc').x, 2); c.jaime('a', 'A', 50); assert.ok(c.par.get('lav').m > 50); c.abonne('b', 'B'); assert.ok(c.gens.get('b').suivi);
 });
 test('remettre à zéro efface aussi les cadeaux en réserve', () => { const c = new Course(); c.attends(); c.chat('a', 'A', 'Laval'); c.cadeau('a', 'A', 100); c.attends(true); c.part(); assert.ok(c.equipes.every(e => e.m < 4 && e.x === 1)); });
+test('une activité par étape, et on peut choisir la prochaine', () => {
+  const c = new Course(), vu = []; for (let i = 0; i < 8; i++) { vu.push(c.epreuve); if (i === 6) c.choisit('surf'); roule(c, REGLAGES.ETAPE + REGLAGES.PODIUM + 0.3, k => { if (k.phase === 'attente') throw 0; }); while (c.phase !== 'course') c.pas(0.1); }
+  assert.equal(new Set(vu.slice(0, 7)).size, 7); assert.equal(vu[7], 'surf'); const d = new Course(); d.attends(); d.choisit('ski'); assert.equal(d.epreuve, 'ski'); d.part(); assert.equal(d.epreuve, 'ski'); assert.equal(new Course({ reprise: d.sauve() }).epreuve, 'ski');
+});
+test('le meilleur cadeau de l\'étape est retenu', () => { const c = new Course(); c.chat('a', 'A', 'Laval'); c.cadeau('a', 'A', 5); c.cadeau('b', 'B', 1); assert.equal(c.don.nom, 'A'); c.cadeau('b', 'B', 30); assert.equal(c.don.nom, 'B'); c.lance(); assert.equal(c.don, null); });
+test('un cadeau en attente garde sa valeur quand la personne choisit', () => { const c = new Course(); c.cadeau('k', 'Kev', 5); c.cadeau('k', 'Kev', 1); c.chat('k', 'Kev', 'Laval'); const e = c.evts.filter(x => x.type === 'metres').at(-1); assert.equal(e.v, 6); assert.equal(e.m, 3000); });

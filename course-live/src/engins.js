@@ -1,0 +1,15 @@
+// Ce que chaque coureur a sous lui ou devant lui, selon l'activité. L'avant est vers +z, comme le coureur.
+import { THREE, boite, boule, cyl } from './formes.js'; import { morceau, fond, PEINT } from './coureur.js';
+const demi = () => new THREE.TorusGeometry(0.16, 0.035, 8, 14, Math.PI * 1.15), long = (w, h, l, r) => boite(w, h, l, r, 3);
+export const ballon = () => { const L = [morceau(boule(1, 18), '#ffffff', 0, 0, 0, 0.2)]; for (const [x, y, z] of [[0, 1, 0], [0, -1, 0], [0.9, 0.44, 0], [-0.9, 0.44, 0], [0, 0.44, 0.9], [0, 0.44, -0.9], [0.63, -0.44, 0.63], [-0.63, -0.44, 0.63], [0.63, -0.44, -0.63], [-0.63, -0.44, -0.63]]) L.push(morceau(boule(1, 8), '#1c1426', x * 0.155, y * 0.155, z * 0.155, 0.068)); return fond(L); };
+export function engin(id, A, B) {
+  if (id === 'foot') return ballon();
+  if (id === 'skidoo') return fond([
+    morceau(long(0.6, 0.34, 0.95, 0.15), A, 0, 0.42, 0.42), morceau(long(0.5, 0.2, 0.5, 0.09), A, 0, 0.36, 0.86, 1, 1, 1, 0.25), morceau(long(0.62, 0.1, 0.7, 0.04), B, 0, 0.44, 0.42), morceau(long(0.42, 0.24, 1.0, 0.1), '#1c1426', 0, 0.6, -0.32), morceau(long(0.46, 0.22, 1.35, 0.1), '#2b2b38', 0, 0.16, -0.25), morceau(long(0.3, 0.12, 0.2, 0.05), '#e33a2e', 0, 0.62, -0.82),
+    morceau(long(0.5, 0.34, 0.05, 0.02), '#9fe0ff', 0, 0.78, 0.6, 1, 1, 1, -0.5), morceau(cyl(0.03, 0.03, 0.7, 8), '#1c1426', 0, 0.98, 0.34, 1, 1, 1, 0, 0, Math.PI / 2), ...[-1, 1].flatMap(s => [morceau(long(0.15, 0.05, 0.95, 0.025), B, 0.34 * s, 0.05, 0.75), morceau(cyl(0.03, 0.03, 0.34, 8), '#8d93b8', 0.3 * s, 0.2, 0.75, 1, 1, 1, 0, 0, 0.3 * s), morceau(boule(1, 10), '#fff3b0', 0.14 * s, 0.46, 1.06, 0.08), morceau(long(0.16, 0.06, 0.8, 0.03), '#1c1426', 0.3 * s, 0.24, 0.05)])]);
+  if (id === 'snow') return fond([morceau(long(0.4, 0.07, 1.3, 0.03), A, 0, 0.05, 0), morceau(long(0.41, 0.075, 0.24, 0.03), B, 0, 0.05, 0.45), morceau(long(0.41, 0.075, 0.24, 0.03), B, 0, 0.05, -0.45), ...[-1, 1].map(s => morceau(long(0.38, 0.06, 0.34, 0.03), A, 0, 0.1, 0.74 * s, 1, 1, 1, -0.4 * s))]);
+  if (id === 'surf') return fond([morceau(boule(1, 22), B, 0, 0.06, 0.05, 0.31, 0.06, 1.2), morceau(long(0.09, 0.07, 1.9, 0.03), A, 0, 0.09, 0.05), morceau(boule(1, 14), A, 0, 0.07, 0.95, 0.2, 0.06, 0.32), morceau(long(0.03, 0.2, 0.2, 0.012), A, 0, 0.18, -0.95)]);
+  if (id === 'ski') return fond([-1, 1].flatMap(s => [morceau(long(0.15, 0.05, 1.7, 0.02), A, 0.19 * s, 0.04, 0.08), morceau(long(0.15, 0.05, 0.32, 0.02), B, 0.19 * s, 0.1, 1.02, 1, 1, 1, -0.5), morceau(cyl(0.02, 0.02, 1.15, 8), '#2b2b38', 0.5 * s, 0.68, -0.32, 1, 1, 1, -1.05), morceau(cyl(0.08, 0.08, 0.02, 12), B, 0.5 * s, 0.42, -0.74, 1, 1, 1, -1.05 + Math.PI / 2)]));
+  if (id === 'tob') return fond([...[-1, 0, 1].map(s => morceau(long(0.21, 0.06, 1.75, 0.025), s ? '#c98a4b' : '#dba463', 0.215 * s, 0.08, 0)), morceau(demi(), '#c98a4b', 0, 0.23, 0.86, 1, 1, 5.6, 0, -Math.PI / 2, 0), morceau(long(0.54, 0.12, 0.95, 0.05), A, 0, 0.15, -0.28), morceau(long(0.55, 0.125, 0.16, 0.05), B, 0, 0.15, -0.28), morceau(long(0.68, 0.05, 0.1, 0.02), '#8a5527', 0, 0.12, 0.5)]);
+  return null;
+}

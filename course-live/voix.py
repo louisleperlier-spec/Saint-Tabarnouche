@@ -2,7 +2,7 @@
 Usage : python3 voix.py dossier. Voix : ElevenLabs « Pascal », eleven_v4, ton crié.
 Les coupes : parmi tous les silences, on garde la suite qui colle le mieux à la longueur de chaque texte."""
 import re, subprocess, sys, json, pathlib
-ici = pathlib.Path(__file__).parent; src = pathlib.Path(sys.argv[1]); sortie = ici.parent / 'course/voix'; sortie.mkdir(parents=True, exist_ok=True); durees = {}
+ici = pathlib.Path(__file__).parent; src = pathlib.Path(sys.argv[1]); sortie = ici.parent / 'course/voix'; sortie.mkdir(parents=True, exist_ok=True); durees = json.loads((ici / 'src/durees.json').read_text())
 def duree(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(f)], capture_output=True, text=True).stdout)
 def attendu(t): return 0.25 + 0.058 * len(re.sub(r'[ !?.,]', '', t.replace('BUUUUUT', ''))) + 0.16 * len(re.findall('[!?,]', t)) + (0.9 if 'BUUUUUT' in t else 0)
 for i, lot in enumerate(json.loads((src / 'lots.json').read_text())):
