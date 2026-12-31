@@ -1,5 +1,5 @@
 // Un coureur par équipe : un seul maillage peint pour le corps, des bras et des jambes qui pivotent, une cape aux couleurs de l'équipe.
-import { THREE, boule, boite, cyl, toile, vers } from './formes.js';
+import { THREE, boule, boite, cyl, toile, vers } from './formes.js'; import { engin } from './engins.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export function graine(s) { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507) ^ Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
@@ -48,7 +48,7 @@ const NX = 5, NY = 7;
 export class Coureur {
   constructor(e) {
     const d = e.def, r = graine('c-' + d.id), un = l => l[Math.floor(r() * l.length)], peau = un(PEAU), chev = un(CHEV), [A, B] = [d.drapeau ? (d.c.find(c => c !== '#ffffff') || d.c[0]) : d.c[0], d.c[1]], clair = B, bas = un(['#2b3350', '#3a2f55', '#30463f', '#27293a']), botte = un(['#f4efe4', '#ffcf4d', '#ff6a4d', '#7fe0ff']);
-    this.g = new THREE.Group(); const c = this.corps = new THREE.Group(); this.g.add(c); this.phase = r() * 6; this.t = r() * 9; this.vit = 1; this.joie = 0; this.eclat = 0; this.pas_ = 9.5 + r() * 1.6;
+    this.g = new THREE.Group(); const tout = this.tout = new THREE.Group(), c = this.corps = new THREE.Group(); this.g.add(tout); tout.add(c); this.AB = [A, B === A ? '#ffffff' : B]; this.mode = 'course'; this.engins = {}; this.haut = 0; this.air = 0; this.grand = 1; this.geant = 0; this.phase = r() * 6; this.t = r() * 9; this.vit = 1; this.joie = 0; this.eclat = 0; this.pas_ = 9.5 + r() * 1.6;
     const L = [morceau(boite(0.66, 0.72, 0.42, 0.16), A, 0, 1.12, 0), morceau(boite(0.6, 0.24, 0.4, 0.1), bas, 0, 0.82, 0), morceau(cyl(0.12, 0.14, 0.14, 12), peau, 0, 1.5, 0), morceau(boite(0.67, 0.13, 0.44, 0.05), clair, 0, 1.18, 0)], nCorps = L.length; L.push(morceau(boite(0.7, 0.64, 0.62, 0.24, 4), peau, 0, 1.86, 0.02));
     for (const s of [-1, 1]) L.push(morceau(b8(), '#ffffff', 0.15 * s, 1.9, 0.31, 0.1, 0.12, 0.05), morceau(b8(), '#1a120e', 0.14 * s, 1.89, 0.35, 0.052, 0.07, 0.03), morceau(b8(), peau, 0.36 * s, 1.85, 0, 0.07, 0.1, 0.08), morceau(boite(0.16, 0.045, 0.05, 0.02), chev, 0.15 * s, 2.06, 0.33, 1, 1, 1, 0, 0, 0.18 * s));
     L.push(morceau(b8(), '#7a2420', 0, 1.68, 0.32, 0.15, 0.075, 0.04), morceau(boite(0.2, 0.05, 0.05, 0.015), '#ffffff', 0, 1.725, 0.34), morceau(b8(), peau, 0, 1.8, 0.35, 0.06, 0.05, 0.05));
@@ -69,14 +69,28 @@ export class Coureur {
     const h = this.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: aura, color: A, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(3.6, 4, 1); h.position.y = 1.2; this.g.add(h);
     this.g.rotation.y = Math.PI; this.pas(0.01);
   }
+  // Change d'activité : skidoo, planche, skis, ballon… Chaque engin est bâti une seule fois.
+  epreuve(id) { this.mode = id; for (const k in this.engins) this.engins[k].visible = k === id; if (!this.engins[id]) { const g = engin(id, ...this.AB); if (g) { this.engins[id] = new THREE.Mesh(g, PEINT); this.tout.add(this.engins[id]); } } }
+  // Assis, penché ou en équilibre : remplace la course à pied. Au podium, tout le monde est debout.
+  tient(dt, debout) {
+    const s = Math.sin, t = this.t, c = this.corps, e = this.engins[this.mode], T = this.tout, v = Math.min(1, this.vit); if (e) e.visible = !debout; T.scale.setScalar(this.grand = vers(this.grand, (this.geant = Math.max(0, this.geant - dt)) > 0 ? this.taille || 1.5 : 1, 6, dt));
+    if (debout || this.mode === 'course') { T.position.y = vers(T.position.y, 0, 12, dt); T.rotation.set(0, 0, 0); this.ombre.material.opacity = 1; this.ombre.scale.setScalar(1); return; }
+    T.position.y = this.haut; const balance = s(t * 1.7 + this.pas_ * 9) * v, air = this.air; this.ombre.position.y = 0.02 + (this.sol || 0); this.ombre.scale.set(1, 1.5, 1);
+    if (this.mode === 'foot') { T.rotation.set(0, 0, 0); T.position.y = 0; const k = 0.72 + Math.max(0, s(this.phase)) * 0.3 * v; e.position.set(s(this.phase * 0.5) * 0.14, 0.2, k); e.rotation.x += dt * 9 * v; e.visible = !(this.sansBalle > 0); this.sansBalle = Math.max(0, (this.sansBalle || 0) - dt); return; }
+    T.rotation.x = -(this.pente || 0); T.rotation.z = balance * { skidoo: 0.09, snow: 0.2, surf: 0.17, ski: 0.17, tob: 0.08 }[this.mode]; T.rotation.y = this.mode === 'skidoo' || this.mode === 'tob' ? balance * -0.08 : balance * -0.22; if (air > 0 && this.vrille && (this.mode === 'snow' || this.mode === 'ski')) T.rotation.y += this.vrille * Math.PI * 2 * air * air * (3 - 2 * air);
+    const P = { skidoo: [0.02, 0.12, 0, -1.25, 1.25, 0.12, -1.15, 0.05], snow: [-0.02, 0.2, 0.85, -0.62, 1.0, 0.22, -0.2, 1.25], surf: [-0.02, 0.18, 0.8, -0.7, 1.1, 0.24, -0.25, 1.35], ski: [-0.06, 0.5, 0, -0.85, 1.25, 0, 0.35, 0.3], tob: [-0.6, -0.18, 0, -1.42, 0.12, 0.06, -1.0, 0.25] }[this.mode], secoue = s(t * 23 + this.pas_) * v * (this.mode === 'skidoo' ? 0.018 : 0.008);
+    c.position.set(0, P[0] + secoue, this.mode === 'skidoo' ? -0.3 : this.mode === 'tob' ? -0.35 : 0); c.rotation.set(P[1] - air * 0.2, P[2], -balance * 0.08); this.jambes.forEach(([a, b], i) => { const k = i ? 1 : -1; a.rotation.set(P[3], 0, k * P[5]); b.rotation.x = P[4]; });
+    const leve = (this.mode === 'tob' && (s(t * 0.6 + this.pas_ * 5) > 0.55 || air > 0.05)) || air > 0.15 && this.mode !== 'skidoo'; this.bras.forEach((m, i) => { const k = i ? 1 : -1; m.rotation.x = vers(m.rotation.x, leve ? -2.7 + s(t * 11 + i) * 0.25 : P[6], 9, dt); m.rotation.z = vers(m.rotation.z, k * (leve ? 0.35 : P[7] + s(t * 3.1 + i) * 0.12), 9, dt); });
+  }
   // vit : 1 = course normale, 0 = arrêté ; joie : bras en l'air ; eclat : lumière autour (cadeau, turbo)
   pas(dt) {
     this.t += dt; const v = this.vit, s = Math.sin, c = this.corps; this.phase += dt * this.pas_ * (0.35 + 0.65 * Math.min(1.6, v)) * (v > 0.05 ? 1 : 0); const p = this.phase, amp = Math.min(1, v), J = this.joie;
-    c.position.y = Math.abs(s(p)) * 0.13 * amp + (J ? Math.abs(s(this.t * 7)) * 0.32 * J : 0); c.rotation.x = 0.16 * amp; c.rotation.y = s(p) * 0.09 * amp; c.rotation.z = s(this.t * 7) * 0.06 * J;
-    this.jambes.forEach(([a, b], i) => { const q = p + (i ? Math.PI : 0); a.rotation.x = -s(q) * 0.95 * amp - 0.12 * amp; b.rotation.x = (0.35 + 0.95 * Math.max(0, Math.cos(q))) * amp; });
+    c.position.z = 0; c.position.y = Math.abs(s(p)) * 0.13 * amp + (J ? Math.abs(s(this.t * 7)) * 0.32 * J : 0); c.rotation.x = 0.16 * amp; c.rotation.y = s(p) * 0.09 * amp; c.rotation.z = s(this.t * 7) * 0.06 * J;
+    this.jambes.forEach(([a, b], i) => { const q = p + (i ? Math.PI : 0); a.rotation.z = 0; a.rotation.x = -s(q) * 0.95 * amp - 0.12 * amp; b.rotation.x = (0.35 + 0.95 * Math.max(0, Math.cos(q))) * amp; });
     this.bras.forEach((m, i) => { const q = p + (i ? 0 : Math.PI), k = i ? 1 : -1; m.rotation.x = vers(m.rotation.x, J ? -1.85 + s(this.t * 14 + i) * 0.35 : -s(q) * 0.95 * amp + 0.1, J ? 14 : 40, dt); m.rotation.z = k * (J ? 0.55 : 0.14); });
-    const a = this.cape.geometry.attributes.position, vol = 0.25 + 0.75 * Math.min(1.3, v); let n = 0;
-    for (let j = 0; j <= NY; j++) { const w = j / NY, an = 0.25 + vol * 0.62 * w; for (let i = 0; i <= NX; i++) { const u = i / NX - 0.5, o = s(p * 1.1 - w * 4 + u * 1.6) * 0.07 * w * vol; a.setXYZ(n++, -u * (0.72 + 0.5 * w), 1.5 - w * 1.12 * Math.cos(an * 0.75), -0.26 - w * 1.05 * s(an * 0.75) - o - (0.25 - u * u) * 0.12); } } a.needsUpdate = true; if (this.t % 0.12 < dt) this.cape.geometry.computeVertexNormals();
+    this.tient(dt, this.debout);
+    const a = this.cape.geometry.attributes.position, vol = 0.25 + 0.75 * Math.min(1.3, v), assis = !this.debout && (this.mode === 'skidoo' || this.mode === 'tob'), cl = assis ? 0.66 : this.mode === 'course' || this.mode === 'foot' || this.debout ? 1 : 0.8; let n = 0;
+    for (let j = 0; j <= NY; j++) { const w = j / NY, an = (assis ? 0.62 : 0.25) + vol * 0.62 * w; for (let i = 0; i <= NX; i++) { const u = i / NX - 0.5, o = s(p * 1.1 - w * 4 + u * 1.6) * 0.07 * w * vol; a.setXYZ(n++, -u * (0.72 + 0.5 * w), 1.5 - w * cl * 1.12 * Math.cos(an * 0.75), -0.26 - w * cl * 1.05 * s(an * 0.75) - o - (0.25 - u * u) * 0.12); } } a.needsUpdate = true; if (this.t % 0.12 < dt) this.cape.geometry.computeVertexNormals();
     this.eclat = vers(this.eclat, this.cibleEclat || 0, 4, dt); this.aura.material.opacity = this.eclat * (0.6 + s(this.t * 12) * 0.12); this.aura.visible = this.eclat > 0.03;
   }
   jette() { this.g.removeFromParent(); this.g.traverse(o => { if (o.geometry && !o.geometry.userData.garde) o.geometry.dispose(); }); this.cape.material.map.dispose(); }
