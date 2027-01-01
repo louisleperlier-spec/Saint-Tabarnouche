@@ -19,5 +19,9 @@ export const ACTIVITES = {
   'snow-1': "Regardez-moi cette planche ! C'est du grand style !", 'snow-2': "Un saut immense ! Il touche presque aux étoiles !", 'surf-1': "Il est debout sur la vague ! Quel équilibre !", 'surf-2': "L'eau est à deux degrés, et il sourit quand même !", 'ski-1': "Quel virage ! Les genoux fléchis, comme un champion !", 'ski-2': "Il descend comme une fusée ! Freinez pas !", 'tob-1': "Pas de freins, pas de volant, pas de problème !", 'tob-2': "Le toboggan file, et la tuque est partie !",
   'don-1': "Une rose, et ton équipe avance de cinq cents mètres !", 'don-2': "Les cadeaux donnent le turbo ! Regarde la liste, à gauche !", 'don-3': "Quelle générosité ! La foule scande ton nom !"
 };
-export const LIGNES = [...Object.entries(GENERAL), ...Object.entries(ACTIVITES), ...VILLES.flatMap(e => Object.entries(e.dit).map(([k, t]) => [`${e.id}-${k}`, t])), ...PAYS.flatMap(e => Object.entries(e.dit).map(([k, t]) => [`${e.id}-${k}`, t]))];
+// La course des pays : un cœur vaut dix mètres, les pays montent de niveau, et le pays du jour est couronné à minuit.
+export const MONDE = {
+  tape3: "Tape l'écran ! Chaque cœur, c'est dix mètres !", 'don-4': "Une rose, et ton pays avance de cinq kilomètres !", niveau1: "Ton pays monte de niveau ! Regardez-moi ça !", ailes: "Oh ! Il lui pousse des ailes dorées !", panache: "Un panache doré ! C'est un orignal de course !", jour1: "Le pays du jour sera couronné ce soir, à minuit !", perso1: "Tu montes de niveau ! Lâche pas, continue de taper !"
+};
+export const LIGNES = [...Object.entries(MONDE), ...Object.entries(GENERAL), ...Object.entries(ACTIVITES), ...VILLES.flatMap(e => Object.entries(e.dit).map(([k, t]) => [`${e.id}-${k}`, t])), ...PAYS.flatMap(e => Object.entries(e.dit).map(([k, t]) => [`${e.id}-${k}`, t]))];
 export const TEXTE = Object.fromEntries(LIGNES);
