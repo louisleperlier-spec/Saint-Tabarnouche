@@ -41,6 +41,9 @@
     <div class="gr"><button id="bCalme"></button><button id="bPause"></button><button id="bManuel"></button><button id="bTour">Tourner l'image</button></div>
     <h3>Le son</h3>
     <div class="gr"><button id="bVoix"></button><button id="bLecture"></button><button id="bMusique"></button><button id="bSon"></button></div>
+    <div class="gr"><label class="bouton" id="lMus" for="fMus">Choisir ma musique</label><button id="bMus" hidden>Enlever ma musique</button></div>
+    <input type="file" id="fMus" accept="audio/*,.m4a,.mp3" hidden>
+    <p class="mini" id="mus-note">Ta chanson joue en boucle et reste dans ton téléphone.</p>
     <h3>La soirée</h3>
     <div class="gr"><button id="bPortes">Portes ouvertes 60 s</button><button id="bMinuit">Essayer le décompte de minuit</button><button id="bNeuf">Remettre à zéro</button></div>
     <h3>La file</h3><ul id="liste"></ul>
@@ -57,6 +60,8 @@
     <label for="dCle">Clé Euler Stream (une seule fois)</label><input id="dCle" type="password" autocapitalize="off" autocorrect="off">
     <p id="cle-note">C'est la même clé que pour le train et Mémé tricote. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p>
     <button id="dGo" class="fort">Ouvrir le club</button>
+    <label class="bouton" id="dMus" for="fMus">Choisir ma musique</label>
+    <p class="mini" id="dmus-note" hidden></p>
     <button id="dDemo">Essayer avec du faux monde</button>
     <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
   </div>

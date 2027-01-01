@@ -19,6 +19,7 @@ export class Scene {
     const c = e.e && this.coureurs.get(e.e.id);
     if (e.type === 'jeu') { this.equipes(course); this.ep = null; } if (e.type === 'metres' && c) c.pousse = Math.max(c.pousse || 0, e.quoi === 'cadeau' ? 3 : e.m > 100 ? 1.6 : 0.5); if (e.type === 'dernier' && c) c.pousse = 3; if (e.type === 'metres' && c && e.quoi === 'cadeau' && e.v >= 5) { c.geant = e.v >= 100 ? 9 : 6; c.taille = e.v >= 100 ? 1.75 : 1.4; }
     if (e.type === 'metres' && c && this.ep === 'foot' && ['cadeau', 'abonne', 'partage'].includes(e.quoi) && this.stade.terrain.tire(c.g.position.x, c.g.position.z - 0.8)) c.sansBalle = 1.3;
+    if (e.type === 'micro' && course.phase === 'course') this.plan('dos'); // le nouveau présentateur doit être bien visible
     if (e.type === 'gagne') { this.plan('face'); this.stade.confettis(0, 2.5, TETE); this.secousse = 0.4; this.stade.ambiance = 0.5; } if (e.type === 'finale') { this.plan('face'); this.stade.artifice = 40; this.stade.confettis(0, 2.5, TETE); } if (e.type === 'depart' || e.type === 'attends') { this.plan('dos'); }
     if (e.type === 'metres' && e.quoi === 'cadeau' && e.v >= 100) { this.stade.confettis(c.g.position.x, 2.5, c.g.position.z); this.secousse = 0.3; if (course.phase === 'course' && !course.sprint) { this.plan('heros'); this.heros = c; } }
   }
@@ -38,7 +39,8 @@ export class Scene {
     S.pas(dt, this.vit * 9);
     // caméra
     const P = this.pos, B = this.but, s = Math.sin(this.t * 0.3), k = Math.min(1, this.depuis / 6), h = this.mode === 'heros' ? (this.heros || this.coureurs.get(un.id)).g.position : this.coureurs.get(un.id).g.position; const et = this.w / this.h > 0.62 ? 1 : 0;
-    let c, b; if (this.mode === 'dos') { c = [s * 0.8 - 0.2, 6.5 - (sprint ? 1.2 : 0), 8.3 - (sprint ? 1.6 : 0)]; b = [s * 0.15 + 0.25, 1.35, TETE + 2.2]; } else if (this.mode === 'face') { c = enCourse ? [-1.0 + k * 1.2, 2.7 + k * 0.8, TETE - 7.6] : [Math.sin(this.depuis * 0.35) * 1.6, 2.6, TETE - 5.6 - k * 0.8]; b = [0.35, enCourse ? 1.5 : 1.75, TETE + 2]; } else { c = [h.x - 1.5 + k * 0.9, 2.6, h.z + 4.6]; b = [h.x + 0.35, 1.45, h.z - 1]; }
+    let c, b; if (this.mode === 'dos') { c = [s * 0.8 - 0.2, 6.5 - (sprint ? 1.2 : 0), 8.3 - (sprint ? 1.6 : 0)]; b = [s * 0.15 + 0.25, 1.35, TETE + 2.2]; } else if (this.mode === 'face') { c = enCourse ? [-1.0 + k * 1.2, 2.7 + k * 0.8, TETE - 7.6] : [Math.sin(this.depuis * 0.35) * 1.6, 2.6, TETE - 5.6 - k * 0.8]; b = [0.35, enCourse ? 1.5 : 1.75, TETE + 2]; } else { const H = this.heros || this.coureurs.get(un.id), G = H.geant > 0 ? H.taille || 1 : 1, r = 1 + (G - 1) * 1.5; c = [h.x + (-1.5 + k * 0.9) * r, 2.6 * G, h.z + 4.6 * r]; b = [h.x + 0.35, 1.45 * G, h.z - 1]; // un géant : on recule pour le voir en entier
+    }
     if (et) { c[1] -= 1; } const q = this.coupe ? 1e6 : 3; this.coupe = false; P.set(vers(P.x, c[0], q, dt), vers(P.y, c[1], q, dt), vers(P.z, c[2], q, dt)); B.set(vers(B.x, b[0], q, dt), vers(B.y, b[1], q, dt), vers(B.z, b[2], q, dt)); this.secousse = Math.max(0, this.secousse - dt); const j = this.secousse * 0.25; this.cam.position.set(P.x + (Math.random() - 0.5) * j, P.y + (Math.random() - 0.5) * j, P.z); this.cam.lookAt(B);
     const sens = this.mode === 'face' ? -1 : 1; S.sens = -sens; this.cle.position.set(-5 * sens, 9, B.z + 9 * sens); this.cle.target.position.copy(B); this.contre.position.set(7, 4, B.z - 9 * sens); this.contre.target.position.copy(B); S.dome.position.set(0, 0, P.z);
     this.pres.pas(dt, niveau); if (!this.muet) this.r.render(this.s, this.cam);
