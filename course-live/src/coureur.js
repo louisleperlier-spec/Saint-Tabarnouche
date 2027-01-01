@@ -32,6 +32,22 @@ export function dessineEquipe(x, w, h, e, nom = false) {
     if (d.t === 'cd') { R(c[0], 0, 0, 1, 1); x.lineCap = 'butt'; for (const [k, l] of [['#ffd83a', 0.3], [c[1], 0.2]]) { x.strokeStyle = k; x.lineWidth = Math.min(w, h) * l; x.beginPath(); x.moveTo(-w * 0.1, h * 1.08); x.lineTo(w * 1.1, -h * 0.08); x.stroke(); } etoile(x, w * 0.22, h * 0.2, Math.min(w, h) * 0.15, '#ffd83a'); }
     if (d.t === 'bj') { R(c[1], 0, 0, 1, 0.5); R(c[2], 0, 0.5, 1, 0.5); R(c[0], 0, 0, 0.4, 1); }
     if (d.t === 'pt') { R(c[1], 0, 0, 1, 1); R(c[0], 0, 0, 0.4, 1); const s = Math.min(w, h); rond(x, w * 0.4, h / 2, s * 0.2, '#ffd83a'); x.fillStyle = '#fff'; x.fillRect(w * 0.4 - s * 0.09, h / 2 - s * 0.1, s * 0.18, s * 0.2); x.fillStyle = '#dc2a2a'; x.fillRect(w * 0.4 - s * 0.05, h / 2 - s * 0.06, s * 0.1, s * 0.12); }
+    const s = Math.min(w, h), or = '#ffd83a';
+    if (d.t === 'gp') { R('#1c1c1c', 0, 0, 1, 1); R('#1f4fc0', 0, 0, 1, 0.26); etoile(x, w * 0.5, h * 0.62, s * 0.33, or, 14); rond(x, w * 0.5, h * 0.62, s * 0.17, or); x.fillStyle = c[0]; x.fillRect(w * 0.49, h * 0.5, w * 0.02, h * 0.3); for (const k of [0.25, 0.5, 0.75]) etoile(x, w * k, h * 0.13, s * 0.06, or); }
+    if (d.t === 'mq') { R(c[0], 0, 0, 1, 0.5); R(c[1], 0, 0.5, 1, 0.5); x.fillStyle = c[2]; x.beginPath(); x.moveTo(0, 0); x.lineTo(w * 0.5, h / 2); x.lineTo(0, h); x.fill(); }
+    if (d.t === 're') { R(c[0], 0, 0, 1, 1); x.strokeStyle = c[1]; x.lineWidth = s * 0.05; for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) { x.beginPath(); x.moveTo(w / 2, h * 0.52); x.lineTo(w / 2 + Math.sin(a) * w, h * 0.52 - Math.cos(a) * h); x.stroke(); } x.fillStyle = c[2]; x.beginPath(); x.moveTo(0, h); x.lineTo(w / 2, h * 0.45); x.lineTo(w, h); x.fill(); }
+    if (d.t === 'tg') { for (let i = 0; i < 5; i++) R(i % 2 ? c[1] : c[0], 0, i / 5, 1, 0.21); R(c[2], 0, 0, 0.42, 0.6); etoile(x, w * 0.21, h * 0.31, s * 0.2, '#ffffff'); }
+    if (d.t === 'bf') { R(c[0], 0, 0, 1, 0.5); R(c[1], 0, 0.5, 1, 0.5); etoile(x, w / 2, h / 2, s * 0.22, or); }
+    if (d.t === 'ne') { c.forEach((k, i) => R(k, 0, i / 3, 1, 0.34)); rond(x, w / 2, h / 2, s * 0.13, c[0]); }
+    if (d.t === 'cg') { R(c[1], 0, 0, 1, 1); x.fillStyle = c[0]; x.beginPath(); x.moveTo(0, 0); x.lineTo(w * 0.66, 0); x.lineTo(0, h); x.fill(); x.fillStyle = c[2]; x.beginPath(); x.moveTo(w, h); x.lineTo(w * 0.34, h); x.lineTo(w, 0); x.fill(); }
+    if (d.t === 'mg') { R('#ffffff', 0, 0, 0.34, 1); R(c[0], 0.33, 0, 0.67, 0.5); R(c[1], 0.33, 0.5, 0.67, 0.5); }
+    if (d.t === 'eg') { R(c[0], 0, 0, 1, 0.34); R('#ffffff', 0, 0.33, 1, 0.34); R(c[1], 0, 0.66, 1, 0.34); x.fillStyle = '#c9962a'; x.beginPath(); x.ellipse(w / 2, h / 2, s * 0.06, s * 0.13, 0, 0, 7); x.ellipse(w / 2, h * 0.48, s * 0.13, s * 0.05, 0, 0, 7); x.fill(); }
+    if (d.t === 'lb') { R(c[0], 0, 0, 1, 1); R(c[1], 0, 0.25, 1, 0.5); x.fillStyle = '#12894a'; for (const [y, l] of [[0.3, 0.1], [0.42, 0.17], [0.54, 0.24]]) { x.beginPath(); x.moveTo(w / 2, h * (y - 0.02)); x.lineTo(w / 2 + s * l, h * (y + 0.13)); x.lineTo(w / 2 - s * l, h * (y + 0.13)); x.fill(); } x.fillRect(w * 0.48, h * 0.64, w * 0.04, h * 0.09); }
+    if (d.t === 'tr') { R(c[0], 0, 0, 1, 1); lune(x, w * 0.4, h / 2, s * 0.26, c[1], () => c[0]); etoile(x, w * 0.4 + s * 0.3, h / 2, s * 0.12, c[1]); }
+    if (d.t === 'br') { R(c[0], 0, 0, 1, 1); x.fillStyle = c[1]; x.beginPath(); x.moveTo(w / 2, h * 0.1); x.lineTo(w * 0.92, h / 2); x.lineTo(w / 2, h * 0.9); x.lineTo(w * 0.08, h / 2); x.fill(); rond(x, w / 2, h / 2, s * 0.2, '#1f3f9c'); x.strokeStyle = '#ffffff'; x.lineWidth = s * 0.04; x.beginPath(); x.arc(w / 2, h / 2 + s * 0.22, s * 0.27, -2.2, -0.95); x.stroke(); }
+    if (d.t === 'mx') { c.forEach((k, i) => R(k, i / 3, 0, 0.34, 1)); rond(x, w / 2, h / 2, s * 0.13, '#8a5a2a'); rond(x, w / 2, h * 0.47, s * 0.07, '#5aa04a'); }
+    if (d.t === 'us') { for (let i = 0; i < 9; i++) R(i % 2 ? '#ffffff' : c[0], 0, i / 9, 1, 0.12); R(c[1], 0, 0, 0.45, 0.556); for (let i = 0; i < 9; i++) etoile(x, w * (0.09 + (i % 3) * 0.135), h * (0.1 + Math.floor(i / 3) * 0.175), s * 0.07, '#ffffff'); }
+    if (d.t === 'gb') { R(c[0], 0, 0, 1, 1); for (const [k, l] of [['#ffffff', 0.22], [c[1], 0.09]]) { x.strokeStyle = k; x.lineWidth = s * l; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, h); x.moveTo(w, 0); x.lineTo(0, h); x.stroke(); } for (const [k, l] of [['#ffffff', 0.32], [c[1], 0.19]]) { x.fillStyle = k; x.fillRect(w / 2 - s * l / 2, 0, s * l, h); x.fillRect(0, h / 2 - s * l / 2, w, s * l); } }
     if (d.t === 'es') { R(c[0], 0, 0, 1, 1); R(c[1], 0, 0.25, 1, 0.5); const s = Math.min(w, h); x.fillStyle = c[0]; x.fillRect(w * 0.3 - s * 0.08, h / 2 - s * 0.1, s * 0.16, s * 0.2); }
   } else {
     const [a, b] = e.c; R(a, 0, 0, 1, 1); x.save(); x.globalAlpha = 0.95; rond(x, w / 2, h * (nom ? 0.42 : 0.5), Math.min(w, h) * 0.39, b); x.restore();
@@ -43,6 +59,15 @@ function lys(x, cx, cy, s, c) { x.fillStyle = c; x.save(); x.translate(cx, cy); 
 function erable(x, cx, cy, s, c) { const P = [[0, -1], [0.18, -0.62], [0.42, -0.74], [0.32, -0.24], [0.62, -0.5], [0.68, -0.32], [0.98, -0.36], [0.86, -0.06], [1, 0.06], [0.5, 0.44], [0.56, 0.64], [0.06, 0.56], [0.06, 1]]; x.fillStyle = c; x.beginPath(); for (const [a, b] of P) x.lineTo(cx + a * s, cy + b * s); for (const [a, b] of [...P].reverse()) x.lineTo(cx - a * s, cy + b * s); x.fill(); }
 export const image = (e, w = 96, h = 64) => { const c = document.createElement('canvas'); c.width = w; c.height = h; dessineEquipe(c.getContext('2d'), w, h, e); return c.toDataURL('image/png'); };
 
+// Ce que les niveaux donnent : couronne au niveau 3, ailes au 6, panache d'orignal au 10.
+export const TENUES = { couronne: 3, ailes: 6, panache: 10 }; let bijoux;
+const dore = () => new THREE.MeshStandardMaterial({ color: '#ffcb3d', roughness: 0.35, metalness: 0.25, emissive: '#d98a08', emissiveIntensity: 0.55 });
+function tenues() {
+  const C = [morceau(cyl(0.34, 0.31, 0.17, 20), '#ffffff', 0, 0, 0)], A = [], P = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; C.push(morceau(new THREE.ConeGeometry(0.09, 0.26, 6), '#ffffff', Math.sin(a) * 0.29, 0.19, Math.cos(a) * 0.29), morceau(boule(1, 8), '#ffffff', Math.sin(a) * 0.29, 0.34, Math.cos(a) * 0.29, 0.05)); }
+  for (const [n, L, d] of [[9, 1.55, 0], [7, 0.95, 0.035]]) for (let i = 0; i < n; i++) { const a = 1.35 - i / (n - 1) * 1.6, l = L * (1 - 0.055 * i * (9 / n)), r = 0.12 + i * 0.01; A.push(morceau(boule(1, 10), '#ffffff', Math.cos(a) * (r + l / 2), Math.sin(a) * (r + l / 2), d, l / 2, 0.1, 0.03, 0, 0, a)); } A.push(morceau(boule(1, 12), '#ffffff', 0.18, 0.1, 0.02, 0.26, 0.3, 0.08));
+  for (const s of [-1, 1]) { P.push(morceau(cyl(0.05, 0.07, 0.34, 8), '#ffffff', 0.34 * s, 0.05, 0, 1, 1, 1, 0, 0, -1.1 * s), morceau(boule(1, 12), '#ffffff', 0.68 * s, 0.24, 0, 0.28, 0.17, 0.06, 0, 0, 0.45 * s)); for (let i = 0; i < 5; i++) { const a = 0.15 + i * 0.42; P.push(morceau(new THREE.ConeGeometry(0.06, 0.36, 8), '#ffffff', s * (0.68 + Math.cos(a) * 0.36), 0.26 + Math.sin(a) * 0.3, 0, 1, 1, 1, 0, 0, s * (a - Math.PI / 2))); } }
+  const g = l => { const q = fond(l); q.userData.garde = true; return q; }; return { couronne: g(C), ailes: g(A), panache: g(P), m: dore() };
+}
 let ombre, aura; const degrade = (a, b) => toile(64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, w); }).t;
 const NX = 5, NY = 7;
 export class Coureur {
@@ -69,6 +94,12 @@ export class Coureur {
     const h = this.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: aura, color: A, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(3.6, 4, 1); h.position.y = 1.2; this.g.add(h);
     this.g.rotation.y = Math.PI; this.pas(0.01);
   }
+  // Le niveau de l'équipe se voit sur son coureur. Rend le nom de la tenue qui vient d'arriver.
+  niveau(n) {
+    if (this.niv === n) return null; const avant = this.niv || 0; this.niv = n; bijoux ||= tenues(); const c = this.corps, met = (k, f) => { const o = new THREE.Mesh(bijoux[k], bijoux.m); f(o); c.add(o); return o; };
+    if (n >= TENUES.couronne && !this.couronne) this.couronne = met('couronne', o => o.position.set(0, 2.3, 0)); if (n >= TENUES.ailes && !this.ailes) this.ailes = [-1, 1].map(s => met('ailes', o => { o.position.set(0.14 * s, 1.38, -0.3); o.scale.set(0.6 * s, 0.66, 0.66); })); if (n >= TENUES.panache && !this.panache) this.panache = met('panache', o => o.position.set(0, 2.2, -0.05));
+    if (this.couronne) this.couronne.visible = n >= TENUES.couronne; for (const a of this.ailes || []) a.visible = n >= TENUES.ailes; if (this.panache) this.panache.visible = n >= TENUES.panache; return avant && Object.keys(TENUES).reverse().find(k => n >= TENUES[k] && avant < TENUES[k]) || null;
+  }
   // Change d'activité : skidoo, planche, skis, ballon… Chaque engin est bâti une seule fois.
   epreuve(id) { this.mode = id; for (const k in this.engins) this.engins[k].visible = k === id; if (!this.engins[id]) { const g = engin(id, ...this.AB); if (g) { this.engins[id] = new THREE.Mesh(g, PEINT); this.tout.add(this.engins[id]); } } }
   // Assis, penché ou en équilibre : remplace la course à pied. Au podium, tout le monde est debout.
@@ -88,7 +119,7 @@ export class Coureur {
     c.position.z = 0; c.position.y = Math.abs(s(p)) * 0.13 * amp + (J ? Math.abs(s(this.t * 7)) * 0.32 * J : 0); c.rotation.x = 0.16 * amp; c.rotation.y = s(p) * 0.09 * amp; c.rotation.z = s(this.t * 7) * 0.06 * J;
     this.jambes.forEach(([a, b], i) => { const q = p + (i ? Math.PI : 0); a.rotation.z = 0; a.rotation.x = -s(q) * 0.95 * amp - 0.12 * amp; b.rotation.x = (0.35 + 0.95 * Math.max(0, Math.cos(q))) * amp; });
     this.bras.forEach((m, i) => { const q = p + (i ? 0 : Math.PI), k = i ? 1 : -1; m.rotation.x = vers(m.rotation.x, J ? -1.85 + s(this.t * 14 + i) * 0.35 : -s(q) * 0.95 * amp + 0.1, J ? 14 : 40, dt); m.rotation.z = k * (J ? 0.55 : 0.14); });
-    this.tient(dt, this.debout);
+    this.tient(dt, this.debout); if (this.ailes) this.ailes.forEach((a, i) => { const k = i ? 1 : -1; a.rotation.y = k * (0.25 + s(this.t * 6.5) * 0.28); a.rotation.z = k * s(this.t * 6.5 - 0.6) * 0.1; });
     const a = this.cape.geometry.attributes.position, vol = 0.25 + 0.75 * Math.min(1.3, v), assis = !this.debout && (this.mode === 'skidoo' || this.mode === 'tob'), cl = assis ? 0.66 : this.mode === 'course' || this.mode === 'foot' || this.debout ? 1 : 0.8; let n = 0;
     for (let j = 0; j <= NY; j++) { const w = j / NY, an = (assis ? 0.62 : 0.25) + vol * 0.62 * w; for (let i = 0; i <= NX; i++) { const u = i / NX - 0.5, o = s(p * 1.1 - w * 4 + u * 1.6) * 0.07 * w * vol; a.setXYZ(n++, -u * (0.72 + 0.5 * w), 1.5 - w * cl * 1.12 * Math.cos(an * 0.75), -0.26 - w * cl * 1.05 * s(an * 0.75) - o - (0.25 - u * u) * 0.12); } } a.needsUpdate = true; if (this.t % 0.12 < dt) this.cape.geometry.computeVertexNormals();
     this.eclat = vers(this.eclat, this.cibleEclat || 0, 4, dt); this.aura.material.opacity = this.eclat * (0.6 + s(this.t * 12) * 0.12); this.aura.visible = this.eclat > 0.03;

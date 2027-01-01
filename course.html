@@ -23,8 +23,9 @@
     <div id="haut">
       <div id="tableau">
         <div id="t-course">
-          <div class="l1"><img id="t-img" alt=""><b id="t-nom"></b><i id="t-etat">en tête</i><strong id="t-temps"></strong></div>
-          <div id="t-ligne"></div>
+          <div id="fil"><p></p></div>
+          <div class="l1"><span id="t-dr"><img id="t-img" alt=""><em id="t-niv"></em></span><b id="t-nom"></b><i id="t-etat">en tête</i><u id="t-fin">FIN</u><strong id="t-temps"></strong></div>
+          <div id="t-top"><i id="top-t"></i><ol id="top-l"></ol></div>
         </div>
         <div id="t-podium" hidden><h2 id="p-titre"></h2><ol id="p-etapes"></ol><p id="p-sous"></p><ul id="p-gens"></ul></div>
         <p id="t-grand"><span id="g-t"></span><b id="g-d"></b></p>
@@ -39,6 +40,7 @@
     <div id="parole" hidden><p><img class="ph" alt=""><b></b></p><q></q></div>
     <div id="flot"></div>
     <div id="bas"><b></b><span></span></div>
+    <div id="perso" hidden><b></b><div><img class="ph" alt=""><i></i></div><p></p><span></span></div>
     <div id="gros" hidden></div>
   </section>
   <div id="attente" hidden><button id="bLance">Lancer la course</button><button id="bEfface" hidden>Effacer les étapes gagnées</button></div>
@@ -47,7 +49,7 @@
     <p id="etat-tk"></p>
     <div class="gr"><button id="bCalme"></button><button id="bPause"></button><button id="bTour">Tourner l'image</button></div>
     <h3>Qui court</h3>
-    <div class="gr"><button id="bVilles">Coins du Québec</button><button id="bPays">Pays</button></div>
+    <div class="gr"><button id="bVilles">Coins du Québec</button><button id="bPays">Pays</button><button id="bBi"></button></div>
     <p class="mini">Changer remet la soirée à zéro.</p>
     <h3>Les activités</h3>
     <div class="gr" id="acts"></div>
@@ -74,8 +76,8 @@
   </div>
   <div id="depart" class="carte">
     <h2>Le Grand Prix de Saint-Tabarnouche</h2>
-    <p>Les gens écrivent d'où ils viennent et leur coureur avance. Le présentateur crie toute la course. Tout roule sur ton cellulaire.</p>
-    <div class="gr" id="dJeu"><button data-j="villes">Coins du Québec</button><button data-j="pays">Pays</button></div>
+    <p>Les gens écrivent leur pays et tapent l'écran pour le faire avancer. Les pays montent de niveau, et le pays du jour est couronné à minuit. Tout roule sur ton cellulaire.</p>
+    <div class="gr" id="dJeu"><button data-j="pays">Pays</button><button data-j="villes">Coins du Québec</button></div>
     <label for="dUser">Pseudo TikTok</label><input id="dUser" autocapitalize="off" autocorrect="off">
     <label for="dCle">Clé Euler Stream (une seule fois)</label><input id="dCle" type="password" autocapitalize="off" autocorrect="off">
     <p id="cle-note">C'est la même clé que pour le doorman et le train. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p>

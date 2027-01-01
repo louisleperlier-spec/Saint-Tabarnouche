@@ -4,6 +4,7 @@ const cone = (r, h, n = 9) => new THREE.ConeGeometry(r, h, n), mod = (a, b) => (
 // ciel : du haut vers l'horizon ; monts : [arrière, avant] ; brume, sol des côtés, soleil, contre-jour, aurore, étoiles
 export const AMBIANCES = {
   course: { nom: 'Rue principale', ciel: ['#070d2e', '#16306e', '#3a5fa8', '#ffc27a'], monts: ['#2c4580', '#1b2c5c'], brume: '#4a6296', cote: '#d5e3fa', cle: '#ffe0b0', force: 2.0, contre: '#7fb0ff', etoiles: 1, neige: 1 },
+  piste: { nom: 'Grand stade', stade: 1, ciel: ['#0b0a30', '#2a1a78', '#6a34b8', '#c9a2ff'], monts: ['#4a3a9a', '#2f2a78'], brume: '#5a3aa8', cote: '#4536a0', cle: '#fff0d6', force: 2.3, contre: '#c98aff', etoiles: 1 },
   skidoo: { nom: 'Forêt boréale', ciel: ['#03131f', '#07323c', '#0f5a5a', '#5fd0a0'], monts: ['#0f4550', '#08303a'], brume: '#1d5a62', cote: '#bcdcea', cle: '#d8fff0', force: 1.9, contre: '#5affc0', etoiles: 1, aurore: 1, neige: 1 },
   foot: { nom: 'Stade', stade: 1, ciel: ['#0a0b33', '#27207a', '#8a3fa0', '#ff8f7a'], monts: ['#4a3a9a', '#2f2a78'], brume: '#6a45a8', cote: '#4536a0', cle: '#fff0d6', force: 2.3, contre: '#ff8ad8', etoiles: 1, aurore: 0.4 },
   snow: { nom: 'Snowpark', ciel: ['#1a0638', '#5a1282', '#d02a92', '#ffb04a'], monts: ['#7a2a9a', '#3f1468'], brume: '#a03a96', cote: '#e2c8f4', cle: '#ffd9f0', force: 2.1, contre: '#4ae0ff', etoiles: 0.5, neige: 1 },

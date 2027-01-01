@@ -35,3 +35,8 @@ test('2 000 pièces, même en plusieurs cadeaux, donnent le micro ; les autres a
   roule(c, 300); assert.equal(c.micro.nom, 'B'); c.cadeau('b', 'B', 2000); assert.ok(c.micro.reste > 590); c.oublie('b'); assert.equal(c.micro, null); roule(c, 1); assert.equal(c.micro, null);
 });
 test('avant le départ, le temps au micro ne descend pas', () => { const c = new Course(); c.attends(); c.cadeau('a', 'A', 2000); roule(c, 100); assert.equal(c.micro.reste, REGLAGES.TOUR); });
+test('la course des pays : gros chiffres, piste rouge, niveaux qui montent et se gardent', () => {
+  const c = new Course({ jeu: 'pays', hasard: () => 0 }); assert.equal(c.epreuve, 'piste'); assert.equal(c.suivante(), 'piste'); c.chat('a', 'A', 'Togo'); const e = c.par.get('p-tg'); assert.equal(e.m, 100); c.jaime('a', 'A', 30); assert.equal(e.m, 400); assert.ok(types(c).includes('perso')); c.cadeau('a', 'A', 1); assert.equal(e.m, 5400); c.abonne('a', 'A'); assert.equal(e.m, 11400); assert.equal(e.niv, 1);
+  c.cadeau('a', 'A', 30); assert.equal(e.niv, 3); assert.ok(types(c).includes('niveau')); const d = new Course({ reprise: JSON.parse(JSON.stringify(c.sauve())) }); assert.equal(d.par.get('p-tg').niv, 3); assert.equal(d.gens.get('a').coeurs, 30); assert.equal(d.epreuve, 'piste'); c.choisit('ski'); assert.equal(c.suivante(), 'ski'); c.choisit('piste'); assert.equal(c.suivante(), 'piste'); c.neuf(); assert.equal(e.niv, 1);
+});
+test('les nouveaux pays se trouvent, et les deux Congo restent séparés', () => { for (const [t, id] of [['congo', 'p-cd'], ['Congo Brazzaville', 'p-cg'], ['🇹🇬', 'p-tg'], ['Burkina', 'p-bf'], ['niger', 'p-ne'], ['971', 'p-gp'], ['La Réunion', 'p-re'], ['USA', 'p-us'], ['Égypte', 'p-eg']]) assert.equal(trouve(t, PAYS), id, t); });

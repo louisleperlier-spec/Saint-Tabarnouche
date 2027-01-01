@@ -8,4 +8,6 @@ export const EPREUVES = [
   { id: 'ski', nom: 'Ski', court: 'Ski', dessin: '⛷️', sol: 'neige', depart: 'Tout schuss !', saut: [0.4, 0.45] },
   { id: 'tob', nom: 'Toboggan', court: 'Toboggan', dessin: '🛷', sol: 'neige', depart: 'Accrochez-vous !', saut: [0.5, 0.6] }
 ];
-export const EPREUVE = Object.fromEntries(EPREUVES.map(e => [e.id, e]));
+// La piste rouge du stade : la course des pays, toujours la même d'une étape à l'autre.
+export const PISTE = { id: 'piste', nom: 'Course des pays', court: 'Course', dessin: '🏃', sol: 'glace', depart: 'Partez !' };
+export const EPREUVE = Object.fromEntries([...EPREUVES, PISTE].map(e => [e.id, e]));
