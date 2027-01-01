@@ -1,4 +1,5 @@
 // Le live arrive directement dans la page par Euler Stream, sans ordi. Même connexion (même clé, même mémoire) que le doorman, la course et le train.
+import { prepare, enBoucle, brancheMusique, brancheSons, sonDeDon, donJoue } from '../../course-live/src/ma-musique.js';
 import { pseudo, cleUser, texteChat, DejaVus, CompteurCadeaux } from '../../train-live/tiktok.mjs';
 const photo = d => { const u = d.user || d, p = u.profilePictureMedium || u.profilePicture || u.avatarThumb || {}, x = [].concat(p.urls || p.url || p.urlList || []); return String(x.find(y => /^https:/.test(y)) || ''); };
 // Traduit un message d'Euler ({ messages: [{ type: 'WebcastChatMessage', data }] }) en événements simples.
@@ -26,4 +27,4 @@ export class Live {
     ws.onclose = e => { if (n !== this.gen) return; const fatal = [4400, 4401, 4403].includes(e.code), s = e.code === 4429 ? 60 : ouvertA && Date.now() - ouvertA > 20000 ? 2 : 15; this.etat(e.code === 4404 ? 'wait' : '', `Pas branché : ${POURQUOI[e.code] || `connexion perdue (${e.code})`}${fatal ? '. Vérifie plus bas.' : `. Nouvel essai dans ${s} s.`}`); if (!fatal) this.minuterie = setTimeout(() => this.branche(cfg), s * 1000); };
   }
 }
-globalThis.Live = Live;
+Object.assign(globalThis, { Live, prepare, enBoucle, brancheMusique, brancheSons, sonDeDon, donJoue });
