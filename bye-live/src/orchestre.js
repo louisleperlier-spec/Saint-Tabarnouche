@@ -19,9 +19,9 @@ class Orchestre{
   if(this.cymb&&s===0){this.cymb=false;this.choc(t,.3,1.1,6500,'highpass')}
   if(note){const x=O.AIR[m][s];if(x){this.violon(t,x,this.notes>24?.3:.24);if(this.notes>60)this.violon(t,x-O.TIERCE[(x-62)%12],.15)}this.notes=Math.max(0,this.notes-(this.notes>80?2:1));this.jouees++}
   if(!this.ac)return;
-  // le pied qui tape et la basse : toujours là, tout doucement
-  if(s%4===0){this.pied(t,.34);this.basse(t,ac[0]-(s===4&&m%2?5:0),.3)}if(s===3||s===7)this.pied(t,.12);
-  if(joue('c')){const v=[.3,.1,.2,.16][s&3];this.choc(t,v,.045,2900,'bandpass');this.choc(t+.012,v*.6,.03,4300,'bandpass');if(s===7)this.choc(t+this.pas/2,.16,.03,3600,'bandpass')}
+  // rien ne joue quand le chat ne fait rien ; la basse accompagne seulement l'accordéon et la fanfare, sans coup de pied
+  if(s%4===0&&(joue('a')||joue('f')))this.basse(t,ac[0]-(s===4&&m%2?5:0)+12,.1);
+  if(joue('c')){const v=[.8,.28,.55,.42][s&3];this.choc(t,v,.045,2900,'bandpass');this.choc(t+.012,v*.6,.03,4300,'bandpass');if(s===7)this.choc(t+this.pas/2,.4,.03,3600,'bandpass')}
   if(joue('a')&&(s===2||s===6||s===3))for(const x of ac)this.accordeon(t,x+12,s===3?.06:.1);
   if(joue('f')){if(s===0||s===3||s===6)for(const x of ac)this.cuivre(t,x+12,s===6?this.pas*1.7:this.pas*1.2,.075);if(s===4)this.choc(t,.3,.14,1900,'highpass')}}
  env(t,v,a,d){const g=this.ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0006,t+d);g.connect(this.bus);return g}
@@ -31,7 +31,6 @@ class Orchestre{
  accordeon(t,m,v){const d=this.pas*1.1,g=this.env(t,v,.02,d),k=this.filtre('lowpass',2600,.7,g);this.osc('square',m,t,d,k,-9);this.osc('sawtooth',m,t,d,k,10)}
  cuivre(t,m,d,v){const g=this.env(t,v,.025,d+.06),k=this.filtre('lowpass',700,1,g);k.frequency.setValueAtTime(700,t);k.frequency.linearRampToValueAtTime(2900,t+.06);this.osc('sawtooth',m,t,d+.06,k);this.osc('sawtooth',m,t,d+.06,k,6)}
  basse(t,m,v){const d=this.pas*2.6;this.osc('triangle',m-12,t,d,this.env(t,v,.01,d))}
- pied(t,v){const g=this.env(t,v,.003,.13),o=this.osc('sine',50,t,.13,g);o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(70,t+.09);this.choc(t,v*.3,.03,1200,'bandpass')}
  choc(t,v,d,f,type){const s=this.ac.createBufferSource();s.buffer=this.bruit;s.connect(this.filtre(type,f,type==='bandpass'?3:.7,this.env(t,v,.002,d)));s.start(t,Math.random()*.1,d+.02);if(d>.4)s.loop=true}
 }
 {const D=[50,54,57],G=[43,47,50],A=[45,49,52],B=[47,50,54];
