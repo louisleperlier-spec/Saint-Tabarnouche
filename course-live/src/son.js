@@ -1,5 +1,5 @@
 // Voix du présentateur (enregistrée), foule, musique et bruits. Une seule voix à la fois : la réplique la plus importante gagne.
-import { LIGNES } from './repliques.mjs'; import { prepare, enBoucle } from './ma-musique.js';
+import { LIGNES } from './repliques.mjs'; import { prepare, enBoucle, sonDeDon, donJoue } from './ma-musique.js';
 let perso = null, piste = null, ctx, sortie, musique, foule, voix, mesure, bruit, S = { son: true, musique: true, voix: true, vol: 1 }, tampons = {}, encours = null, pas = 0, prochain = 0; const attente = [];
 export function regle(r) { S = r; if (ctx) { const t = ctx.currentTime; sortie.gain.setTargetAtTime(S.son ? 0.5 : 0, t, 0.05); musique.gain.setTargetAtTime(S.musique ? 0.17 : 0, t, 0.05); voix.gain.setTargetAtTime(S.voix ? 1.35 : 0, t, 0.05); if (!S.voix) attente.length = 0; } }
 const charge = id => fetch(`course/voix/${id}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { tampons[id] = b; });
@@ -27,7 +27,7 @@ export const tais = () => { attente.length = 0; aLire = null; taisLecture(); cou
 export function avance() {
   if (!ok()) return null; const t = ctx.currentTime; if (encours && t >= encours.finit) { encours = null; } for (let i = attente.length - 1; i >= 0; i--) if (attente[i].meurt < t) attente.splice(i, 1);
   lecture(); if (lu && attente[0]?.rang >= 4) taisLecture(); let neuf = null; if (!encours && !lu) { const i = attente.findIndex(a => tampons[a.id]); if (i >= 0) { const a = attente.splice(i, 1)[0], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tampons[a.id]; s.connect(g).connect(voix); s.start(t); encours = { ...a, s, g, finit: t + s.buffer.duration + 0.12 }; neuf = { id: a.id, d: s.buffer.duration, rang: a.rang }; } }
-  const v = encours || lu ? 0.45 : 1; foule.gain.setTargetAtTime(S.son ? ambiance * v : 0, t, 0.15); musique.gain.setTargetAtTime(S.musique ? 0.17 * (encours || lu ? 0.55 : 1) : 0, t, 0.12); return neuf;
+  const v = encours || lu ? 0.45 : 1; foule.gain.setTargetAtTime(S.son ? ambiance * v : 0, t, 0.15); musique.gain.setTargetAtTime(S.musique ? 0.17 * (encours || lu || donJoue(ctx) ? 0.45 : 1) : 0, t, 0.12); return neuf;
 }
 // La voix du téléphone lit ce que le présentateur invité écrit. Elle attend la fin d'une réplique enregistrée, et les répliques l'attendent.
 let lu = null, aLire = null; export const lit = () => !!lu;
@@ -49,6 +49,9 @@ export async function maMusique(octets) {
 }
 export const aMaMusique = () => !!perso;
 export function battre(sprint, fete) { if (!ok() || !S.musique) { prochain = 0; return; } if (perso) { piste ||= enBoucle(ctx, perso, musique); return; } const T = ctx.currentTime, d = 60 / (sprint ? 152 : 128) / 4; if (prochain < T) prochain = T + 0.05; while (prochain < T + 0.25) { const i = pas++, k = i % 16, m = Math.floor(i / 16) % 4, t = prochain, [b, a] = ACC[m]; if (k % 4 === 0) note(140, t, 0.18, 0.9, 'sine', 0.35, musique); if (k === 4 || k === 12) souffle(t, 0.14, 0.75, 1600, 0.8, musique); if (k % 2) souffle(t, 0.04, 0.22, 8000, 1, musique); if (k % 4 === 2 || k % 8 === 7) note(hz(b), t, d * 1.7, 0.55, 'sawtooth', 0, musique, 500); if (k % 2 === 0) note(hz(a[ORG[k / 2]] + (sprint ? 12 : 0)), t, d * 1.5, 0.16, 'square', 0, musique, 2200); if ((sprint || fete || Math.floor(i / 64) % 2) && MEL[k]) note(hz(MEL[k] + [0, 0, 3, 2][m] - (m === 1 ? 3 : 0)), t, d * 1.8, 0.17, 'sawtooth', 0, musique, 2800); prochain += d; } }
+export const contexte = () => ctx;
+// Un cadeau : le son choisi par l'animateur, sinon la petite fanfare.
+export const don = i => { if (ok() && S.son && !sonDeDon(ctx, sortie, i)) bruits.cadeau(); };
 const T = f => (...a) => { if (ok() && S.son) f(ctx.currentTime, ...a); };
 export const bruits = {
   // un petit bruit de fond pour chaque activité, appelé aux deux secondes

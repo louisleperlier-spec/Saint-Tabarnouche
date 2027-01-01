@@ -57,6 +57,11 @@
     <div class="gr"><label class="bouton" id="lMus" for="fMus">Choisir ma musique</label><button id="bMus" hidden>Enlever ma musique</button></div>
     <input type="file" id="fMus" accept="audio/*,.m4a,.mp3" hidden>
     <p class="mini" id="mus-note">Ta chanson joue en boucle et reste dans ton téléphone.</p>
+    <h3>Mes sons de dons</h3>
+    <ul id="sons"></ul>
+    <div class="gr"><label class="bouton" id="lSons" for="fSons">Ajouter des sons</label></div>
+    <input type="file" id="fSons" accept="audio/*,.m4a,.mp3,.wav,video/mp4,video/quicktime" multiple hidden>
+    <p class="mini" id="sons-note"></p>
     <h3>La soirée</h3>
     <div class="gr"><button id="bEtape">Finir l'étape</button><button id="bFinale">Couronner le grand vainqueur</button><button id="bMinuit">Essayer minuit</button><button id="bNeuf">Remettre à zéro</button></div>
     <div id="gMicro" hidden><h3>Au micro</h3><p id="mic-note"></p><div class="gr"><button id="bMicro">Reprendre le micro</button></div></div>
@@ -78,6 +83,8 @@
     <p class="mini">Tout le monde reste à 0 jusqu'à ce que tu touches « Lancer la course ».</p>
     <label class="bouton" id="dMus" for="fMus">Choisir ma musique</label>
     <p class="mini" id="dmus-note" hidden></p>
+    <label class="bouton" id="dSons" for="fSons">Ajouter mes sons de dons</label>
+    <p class="mini" id="dsons-note" hidden></p>
     <button id="dDemo">Essayer avec du faux monde</button>
     <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
   </div>
