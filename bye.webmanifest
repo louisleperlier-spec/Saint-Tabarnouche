@@ -1,0 +1,11 @@
+{
+  "name": "Le Bye bye de Saint-Tabarnouche",
+  "short_name": "Bye bye Saint-T",
+  "start_url": "/bye.html",
+  "scope": "/bye.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5e0d14",
+  "theme_color": "#5e0d14",
+  "icons": [{ "src": "/bye/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
