@@ -1,5 +1,5 @@
 // Musique et bruits fabriqués ici, voix du doorman enregistrée, phrase du chat lue par la voix du téléphone.
-import { IDS } from './repliques.mjs'; import { prepare, enBoucle } from '../../course-live/src/ma-musique.js';
+import { IDS } from './repliques.mjs'; import { prepare, enBoucle, sonDeDon, donJoue } from '../../course-live/src/ma-musique.js';
 let perso = null, piste = null, ctx, sortie, musique, bruit, S = { son: true, musique: true, voix: true, lecture: true }, tampons = {}, voixFin = 0, pas = 0, prochain = 0, fete = false, lit = 0;
 export function regle(r) { S = r; if (ctx) { sortie.gain.value = S.son ? 0.55 : 0; musique.gain.cancelScheduledValues(0); musique.gain.value = S.musique ? 0.2 : 0; } if (!S.lecture) tais(); }
 export function reveille() {
@@ -26,7 +26,10 @@ const BASSE = [45, 45, 0, 45, 48, 0, 48, 50, 41, 41, 0, 41, 43, 0, 43, 40], RIFF
 // La musique choisie par l'animateur joue à la place du beat, et baisse quand quelqu'un parle.
 export async function maMusique(octets) { if (piste) { try { piste.stop(); } catch {} piste = null; } perso = null; prochain = 0; if (octets) perso = await prepare(ctx, octets); return true; }
 export const aMaMusique = () => !!perso;
-export function battre(f) { fete = f; if (!ok() || !S.musique) { prochain = 0; return; } if (perso) { piste ||= enBoucle(ctx, perso, musique); musique.gain.setTargetAtTime(ctx.currentTime < voixFin || parleEncore() ? 0.1 : 0.2, ctx.currentTime, 0.12); return; } const T = ctx.currentTime, d = 60 / 122 / 4; if (prochain < T) prochain = T + 0.05; while (prochain < T + 0.25) { const i = pas++, k = i % 16, m = Math.floor(i / 16) % 4, t = prochain; if (i % 4 === 0) note(150, t, 0.17, 0.9, 'sine', 0.32, musique); if (i % 4 === 2) souffle(t, 0.05, fete ? 0.5 : 0.12, 7000, 1, musique); if (i % 8 === 4) souffle(t, 0.13, fete ? 0.6 : 0.2, 1700, 0.8, musique); const b = BASSE[(k + (m > 1 ? 8 : 0)) % 16]; if (b) note(hz(b - 12), t, d * 1.6, 0.5, 'sawtooth', 0, musique, fete ? 900 : 260); if (fete && RIFF[k] && m !== 3) note(hz(RIFF[k] + (m === 1 ? 3 : 0)), t, d * 1.4, 0.22, 'square', 0, musique, 2600); prochain += d; } }
+export function battre(f) { fete = f; if (!ok() || !S.musique) { prochain = 0; return; } if (perso) { piste ||= enBoucle(ctx, perso, musique); musique.gain.setTargetAtTime(ctx.currentTime < voixFin || parleEncore() || donJoue(ctx) ? 0.1 : 0.2, ctx.currentTime, 0.12); return; } const T = ctx.currentTime, d = 60 / 122 / 4; if (prochain < T) prochain = T + 0.05; while (prochain < T + 0.25) { const i = pas++, k = i % 16, m = Math.floor(i / 16) % 4, t = prochain; if (i % 4 === 0) note(150, t, 0.17, 0.9, 'sine', 0.32, musique); if (i % 4 === 2) souffle(t, 0.05, fete ? 0.5 : 0.12, 7000, 1, musique); if (i % 8 === 4) souffle(t, 0.13, fete ? 0.6 : 0.2, 1700, 0.8, musique); const b = BASSE[(k + (m > 1 ? 8 : 0)) % 16]; if (b) note(hz(b - 12), t, d * 1.6, 0.5, 'sawtooth', 0, musique, fete ? 900 : 260); if (fete && RIFF[k] && m !== 3) note(hz(RIFF[k] + (m === 1 ? 3 : 0)), t, d * 1.4, 0.22, 'square', 0, musique, 2600); prochain += d; } }
+export const contexte = () => ctx;
+// Un cadeau : le son choisi par l'animateur, sinon la petite fanfare.
+export const don = i => { if (ok() && S.son && !sonDeDon(ctx, sortie, i)) bruits.cadeau(); };
 const T = f => (...a) => { if (ok() && S.son) f(ctx.currentTime, ...a); };
 export const bruits = {
   oui: T(t => [523, 659, 784, 1047].forEach((f, i) => note(f, t + i * 0.08, 0.35, 0.14))), non: T(t => { note(196, t, 0.28, 0.16, 'square', 0.9); note(147, t + 0.22, 0.5, 0.18, 'square', 0.8); }),
