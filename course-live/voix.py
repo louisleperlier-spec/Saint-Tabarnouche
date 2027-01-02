@@ -1,5 +1,5 @@
 """Découpe les enregistrements du présentateur (l0.mp3 … + lots.json, voir lots.mjs) en une réplique par fichier.
-Usage : python3 voix.py dossier. Voix : ElevenLabs « Pascal », eleven_v4, ton crié.
+Usage : python3 voix.py dossier. Voix ElevenLabs, eleven_v4, ton crié : Ti-Guy = « Pascal », Ginette (g-) = « Julie », annonceur anglais (en-) = « David - Sports Arena Announcer ».
 Les coupes : parmi tous les silences, on garde la suite qui colle le mieux à la longueur de chaque texte."""
 import re, subprocess, sys, json, pathlib
 ici = pathlib.Path(__file__).parent; src = pathlib.Path(sys.argv[1]); sortie = ici.parent / 'course/voix'; sortie.mkdir(parents=True, exist_ok=True); durees = json.loads((ici / 'src/durees.json').read_text())
