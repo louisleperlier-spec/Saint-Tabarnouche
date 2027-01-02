@@ -1,0 +1,8 @@
+{
+  "name": "grizzly-en-tabarnouche",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "build": "node build.mjs" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.170.0", "@fontsource/londrina-solid": "^5.0.0", "@fontsource/barlow-condensed": "^5.0.0" }
+}
