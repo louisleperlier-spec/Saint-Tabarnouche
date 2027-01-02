@@ -1,0 +1,11 @@
+{
+  "name": "Tape avec tes pieds",
+  "short_name": "Pieds Saint-T",
+  "start_url": "/pieds.html",
+  "scope": "/pieds.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#150a3a",
+  "theme_color": "#150a3a",
+  "icons": [{ "src": "/pieds/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
