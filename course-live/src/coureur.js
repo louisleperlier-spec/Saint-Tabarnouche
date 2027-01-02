@@ -10,6 +10,16 @@ export function morceau(geo, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, r
 }
 export const fond = l => { const g = mergeGeometries(l); g.computeBoundingSphere(); return g; };
 export const PEINT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+// Les skins : un motif lumineux qui coule sur le corps. Le visage garde ses couleurs, un peu teintées.
+const TEMPS = { value: 0 }; export const bouge = dt => { TEMPS.value += dt; };
+const STYLES = { glace: ['#2f9be0', '#8fe6ff', 0.92, 0.55, 0.12, 0.2, '#a8ecff'], lave: ['#1d0805', '#ff4a05', 0.97, 0.45, 0.5, 0.1, '#ff7a1e'], galaxie: ['#160844', '#c23dff', 0.97, 0.7, 0.25, 0.3, '#c46bff'], or: ['#f2a50c', '#ffd84a', 0.95, 0.8, 0.2, 0.45, '#ffe14d'], zombie: ['#6fae3c', '#8cff3a', 0.45, 1.25, 0.9, 0, '#8cff3a'] }, habits = {};
+function habit(id, tete) {
+  const k = id + tete; if (habits[k]) return habits[k]; const [base, lueur, force, seuil, rug, met] = STYLES[id], m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rug, metalness: met });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uT: TEMPS, uBase: { value: new THREE.Color(base) }, uLueur: { value: new THREE.Color(lueur) }, uForce: { value: force }, uSeuil: { value: seuil }, uTete: { value: tete ? 1 : 0 }, uVisage: { value: id === 'zombie' ? 0.62 : 0.16 } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPos = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos; uniform float uT, uForce, uSeuil, uTete, uVisage; uniform vec3 uBase, uLueur;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat te = uTete * step(1.5, vPos.y); diffuseColor.rgb = mix(diffuseColor.rgb, uBase * mix(1.0, 0.35 + diffuseColor.r * 0.65, te), mix(uForce, uVisage, te));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat q = sin(vPos.x * 9.0 + sin(vPos.y * 7.0 + uT * 1.6) * 1.7) + sin(vPos.y * 10.0 - uT * 2.2 + vPos.z * 6.0); totalEmissiveRadiance += uLueur * (smoothstep(uSeuil, uSeuil + 0.55, q) * 1.15 + 0.1) * (1.0 - te);'); };
+  return habits[k] = m;
+}
 const PEAU = ['#f6cba6', '#eab58a', '#cf9264', '#a56a42', '#6f4429', '#fadcc4'], CHEV = ['#2a1a14', '#6b3d1f', '#c9812f', '#e6c069', '#a33a1f', '#3b3b46'];
 const b8 = () => boule(1, 14);
 
@@ -100,6 +110,11 @@ export class Coureur {
     if (n >= TENUES.couronne && !this.couronne) this.couronne = met('couronne', o => o.position.set(0, 2.3, 0)); if (n >= TENUES.ailes && !this.ailes) this.ailes = [-1, 1].map(s => met('ailes', o => { o.position.set(0.14 * s, 1.38, -0.3); o.scale.set(0.6 * s, 0.66, 0.66); })); if (n >= TENUES.panache && !this.panache) this.panache = met('panache', o => o.position.set(0, 2.2, -0.05));
     if (this.couronne) this.couronne.visible = n >= TENUES.couronne; for (const a of this.ailes || []) a.visible = n >= TENUES.ailes; if (this.panache) this.panache.visible = n >= TENUES.panache; return avant && Object.keys(TENUES).reverse().find(k => n >= TENUES[k] && avant < TENUES[k]) || null;
   }
+  // skin : glace, lave, galaxie, or, zombie ou rien. Les légendaires ont des étoiles qui tournent autour.
+  met(id) {
+    if (this.skin === id) return; this.skin = id; const t = [this.m], r = [...this.bras, ...this.jambes.flat()]; for (const o of t) o.material = id ? habit(id, true) : PEINT; for (const o of r) o.material = id ? habit(id, false) : PEINT; this.aura.material.color.set(id ? STYLES[id][6] : this.AB[0]);
+    const leg = id && id !== 'zombie'; if (leg && !this.astres) this.astres = Array.from({ length: 6 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: aura, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.corps.add(s); return s; }); for (const s of this.astres || []) { s.visible = !!leg; if (leg) s.material.color.set(STYLES[id][6]); }
+  }
   // Change d'activité : skidoo, planche, skis, ballon… Chaque engin est bâti une seule fois.
   epreuve(id) { this.mode = id; for (const k in this.engins) this.engins[k].visible = k === id; if (!this.engins[id]) { const g = engin(id, ...this.AB); if (g) { this.engins[id] = new THREE.Mesh(g, PEINT); this.tout.add(this.engins[id]); } } }
   // Assis, penché ou en équilibre : remplace la course à pied. Au podium, tout le monde est debout.
@@ -119,10 +134,12 @@ export class Coureur {
     c.position.z = 0; c.position.y = Math.abs(s(p)) * 0.13 * amp + (J ? Math.abs(s(this.t * 7)) * 0.32 * J : 0); c.rotation.x = 0.16 * amp; c.rotation.y = s(p) * 0.09 * amp; c.rotation.z = s(this.t * 7) * 0.06 * J;
     this.jambes.forEach(([a, b], i) => { const q = p + (i ? Math.PI : 0); a.rotation.z = 0; a.rotation.x = -s(q) * 0.95 * amp - 0.12 * amp; b.rotation.x = (0.35 + 0.95 * Math.max(0, Math.cos(q))) * amp; });
     this.bras.forEach((m, i) => { const q = p + (i ? 0 : Math.PI), k = i ? 1 : -1; m.rotation.x = vers(m.rotation.x, J ? -1.85 + s(this.t * 14 + i) * 0.35 : -s(q) * 0.95 * amp + 0.1, J ? 14 : 40, dt); m.rotation.z = k * (J ? 0.55 : 0.14); });
+    if (this.mange) this.bras.forEach((m, i) => { m.rotation.x = -1.5 + s(this.t * 5 + i * 2) * 0.16; m.rotation.z = (i ? 1 : -1) * 0.02; }); if (this.mange) { c.rotation.z = s(p * 0.5) * 0.16; c.rotation.x = 0.22; }
+    if (this.skin && this.skin !== 'zombie') this.astres.forEach((o, i) => { const a = this.t * 2.6 + i * 1.047, k = 0.24 + 0.12 * s(this.t * 7 + i * 2); o.position.set(Math.cos(a) * 0.95, 0.6 + ((this.t * 0.5 + i / 6) % 1) * 1.9, Math.sin(a) * 0.95); o.scale.set(k, k, 1); });
     this.tient(dt, this.debout); if (this.ailes) this.ailes.forEach((a, i) => { const k = i ? 1 : -1; a.rotation.y = k * (0.25 + s(this.t * 6.5) * 0.28); a.rotation.z = k * s(this.t * 6.5 - 0.6) * 0.1; });
     const a = this.cape.geometry.attributes.position, vol = 0.25 + 0.75 * Math.min(1.3, v), assis = !this.debout && (this.mode === 'skidoo' || this.mode === 'tob'), cl = assis ? 0.66 : this.mode === 'course' || this.mode === 'foot' || this.debout ? 1 : 0.8; let n = 0;
     for (let j = 0; j <= NY; j++) { const w = j / NY, an = (assis ? 0.62 : 0.25) + vol * 0.62 * w; for (let i = 0; i <= NX; i++) { const u = i / NX - 0.5, o = s(p * 1.1 - w * 4 + u * 1.6) * 0.07 * w * vol; a.setXYZ(n++, -u * (0.72 + 0.5 * w), 1.5 - w * cl * 1.12 * Math.cos(an * 0.75), -0.26 - w * cl * 1.05 * s(an * 0.75) - o - (0.25 - u * u) * 0.12); } } a.needsUpdate = true; if (this.t % 0.12 < dt) this.cape.geometry.computeVertexNormals();
-    this.eclat = vers(this.eclat, this.cibleEclat || 0, 4, dt); this.aura.material.opacity = this.eclat * (0.6 + s(this.t * 12) * 0.12); this.aura.visible = this.eclat > 0.03;
+    this.eclat = vers(this.eclat, Math.max(this.cibleEclat || 0, this.skin ? 0.6 : 0), 4, dt); this.aura.material.opacity = this.eclat * (0.6 + s(this.t * 12) * 0.12); this.aura.visible = this.eclat > 0.03;
   }
   jette() { this.g.removeFromParent(); this.g.traverse(o => { if (o.geometry && !o.geometry.userData.garde) o.geometry.dispose(); }); this.cape.material.map.dispose(); }
 }
