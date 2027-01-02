@@ -132,5 +132,5 @@ const DECOR={
  tarif(P){mur(P,'#a9cdf0');sol(P,'#8e97a8');pancarte(P,'DOUANE · TARIFS',0,5.45,-5.5,5,1,'#26305c','#fff','#d3232f');for(const s of[-1,1]){bx(P,1.9,2.9,1.2,s*2.9,1.45,-4.9,'#fff',.06);for(let i=0;i<3;i++)bx(P,1.94,.34,1.24,s*2.9,.5+i*.95,-4.9,'#d3232f',.04)}for(let i=0;i<8;i++)bx(P,.72,.26,.2,-2.6+i*.74,2.2,-4,i%2?'#fff':'#e2303a',.04)}
 };
 function coeur(P,s){const m=mat('#ff5d8f');for(const k of[-1,1]){const c=bx(P,s*1.1,s*1.9,s*.6,k*s*.38,0,0,m,s*.3);c.rotation.z=k*.78}}
-window.PP={T,perso,visiteur,CAST,DECOR,C,ecrit,mat};
+window.PP={T,perso,visiteur,CAST,DECOR,C,ecrit,mat,bx,sph,cyl,tor};
 })();

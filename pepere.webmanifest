@@ -1,0 +1,11 @@
+{
+  "name": "Les expressions à Pépère",
+  "short_name": "Pépère",
+  "start_url": "/pepere.html",
+  "scope": "/pepere.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1a44",
+  "theme_color": "#0c1a44",
+  "icons": [{ "src": "/pepere/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
