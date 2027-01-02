@@ -1,0 +1,11 @@
+{
+  "name": "Le grizzly en tabarnouche",
+  "short_name": "Grizzly Saint-T",
+  "start_url": "/grizzly.html",
+  "scope": "/grizzly.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1434",
+  "theme_color": "#0c1434",
+  "icons": [{ "src": "/grizzly/icone-512.png", "sizes": "512x512", "type": "image/png" }]
+}
