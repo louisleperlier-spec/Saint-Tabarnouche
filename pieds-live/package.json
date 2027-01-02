@@ -1,0 +1,8 @@
+{
+  "name": "tape-avec-tes-pieds",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "build": "node build.mjs" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.170.0", "@fontsource/titan-one": "^5.0.0", "@fontsource/baloo-2": "^5.0.0" }
+}

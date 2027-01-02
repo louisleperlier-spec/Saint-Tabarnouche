@@ -1,0 +1,9 @@
+// Les chansons de l'animateur : gardées dans le téléphone, jamais envoyées nulle part.
+const base = () => new Promise((ok, non) => { const r = indexedDB.open('pieds', 1); r.onupgradeneeded = () => { r.result.createObjectStore('noms'); r.result.createObjectStore('sons'); }; r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); });
+const fait = (d, t, v) => new Promise((ok, non) => { t.oncomplete = () => { d.close(); ok(v?.result); }; t.onerror = t.onabort = () => { d.close(); non(t.error); }; });
+export async function liste() { try { const d = await base(), t = d.transaction('noms'), r = t.objectStore('noms').getAll(); return (await fait(d, t, r)) || []; } catch { return []; } }
+export async function garde(x, octets) { const d = await base(), t = d.transaction(['noms', 'sons'], 'readwrite'); t.objectStore('noms').put(x, x.id); t.objectStore('sons').put(octets, x.id); return fait(d, t); }
+export async function enleve(id) { const d = await base(), t = d.transaction(['noms', 'sons'], 'readwrite'); t.objectStore('noms').delete(id); t.objectStore('sons').delete(id); return fait(d, t); }
+export async function octets(id) { const d = await base(), t = d.transaction('sons'), r = t.objectStore('sons').get(id); const o = await fait(d, t, r); if (!o) throw new Error('chanson perdue'); return o; }
+// La chanson déjà choisie pour la course et le doorman.
+export async function ancienne() { try { const l = await indexedDB.databases?.(); if (l && !l.some(x => x.name === 'course')) return null; const d = await new Promise((ok, non) => { const r = indexedDB.open('course', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => ok(r.result); r.onerror = () => non(r.error); }); const t = d.transaction('m'), r = t.objectStore('m').get('musique'); return await fait(d, t, r); } catch { return null; } }
