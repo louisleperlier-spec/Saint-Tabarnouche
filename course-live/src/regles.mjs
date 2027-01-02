@@ -13,6 +13,7 @@ export const MONDE = { ...REGLAGES, ETAPE: 180, MESSAGE: 100, COEUR: 10, ABONNE:
 export const reglages = jeu => jeu === 'pays' ? MONDE : { ...REGLAGES, X: 1 };
 // Les niveaux. Un pays monte avec tous ses mètres de la soirée ; une personne, avec ses cœurs.
 export const niveauEquipe = (total, X = 1) => Math.min(30, 1 + Math.floor(Math.pow(Math.max(0, total) / X / 2000, 1 / 1.6) + 1e-9));
+export const seuilEquipe = (n, X = 1) => 2000 * X * Math.pow(Math.max(0, n - 1), 1.6);
 export const COEURS = [30, 100, 250, 500, 900, 1500, 2500, 4000, 6000, 9000];
 export const niveauGens = c => 1 + COEURS.filter(x => c >= x).length;
 export const palier = p => REGLAGES.CADEAUX.filter(c => p >= c[0]).at(-1) || REGLAGES.CADEAUX[0];
@@ -31,7 +32,7 @@ export class Course {
   // Les activités tournent d'une étape à l'autre. voulue : celle que l'animateur demande pour la prochaine ; fixe : toujours la même.
   suivante() { return this.voulue || this.fixe || EPREUVES[(EPREUVES.findIndex(e => e.id === this.epreuve) + 1) % EPREUVES.length].id; }
   choisit(id) { if (!EPREUVE[id]) return; this.fixe = id === PISTE.id ? id : null; if (this.fixe && this.phase !== 'attente') { this.voulue = null; return; } if (this.phase === 'attente') { this.epreuve = id; this.voulue = null; } else this.voulue = this.voulue === id ? null : id; }
-  lance() { this.don = null; this.phase = 'course'; this.reste = this.R.ETAPE; this.chef = null; this.sprint = false; for (const e of this.equipes) { e.m = this.hasard() * 3; e.trot = (1.2 + this.hasard()) * this.R.X; e.x = 1; e.xReste = 0; e.elan = 0; } for (const g of this.gens.values()) { g.m = 0; g.pieces = 0; } this.classe(); }
+  lance() { this.don = null; this.phase = 'course'; this.reste = this.R.ETAPE; this.chef = null; this.sprint = false; for (const e of this.equipes) { e.niv0 = e.niv; e.m = this.hasard() * 3; e.trot = (1.2 + this.hasard()) * this.R.X; e.x = 1; e.xReste = 0; e.elan = 0; } for (const g of this.gens.values()) { g.m = 0; g.pieces = 0; } this.classe(); }
   // Avant le départ : tout le monde est à 0 et choisit son équipe. Rien n'avance tant que l'animateur ne lance pas la course.
   attends(zero = false) { if (zero) { this.neuf(); this.attente.clear(); for (const e of this.equipes) e.avance = 0; for (const g of this.gens.values()) { g.avance = 0; g.turbo = null; } } this.lance(); for (const e of this.equipes) e.m = 0; this.classe(); this.phase = 'attente'; this.gagnant = null; this.evts.length = 0; this.evt('attends'); }
   part() { if (this.phase !== 'attente') return; this.pause = false; this.lance(); this.apres(); this.evt('depart'); }
