@@ -138,8 +138,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
 #depart h1{font:900 28px "Nunito",system-ui,sans-serif;margin:0 0 6px}#depart p{color:#cfe7ff;font-size:14px;line-height:1.4;margin:6px 0 12px}
 #depart input[type=text],#depart input[type=password]{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:0;margin:4px 0 10px;font:600 16px system-ui,sans-serif}
 #depart label.c{display:flex;gap:10px;align-items:center;margin:8px 0}#depart label.c input{transform:scale(1.4)}
+.bt{display:block;text-align:center;border-radius:12px;padding:12px;margin:4px 0;font:800 15px system-ui,sans-serif;color:#fff;background:#1555a5;cursor:pointer}#depart .bt{margin-top:12px;background:rgba(255,255,255,.16)}.mn{font-size:13px;color:#cfe7ff;margin:4px 0}
 #dGo{width:100%;border:0;border-radius:16px;padding:16px;margin-top:10px;font:900 20px "Nunito",system-ui,sans-serif;background:#ffd23a;color:#1d2b55;cursor:pointer}
 </style>
+<input type="file" id="fMus" accept="audio/*,.m4a,.mp3" hidden>
 <button id="gear" title="Réglages">⚙️</button>
 <div id="ctl">
  <h3>🛂 Commandes de la douane</h3>
@@ -147,6 +149,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
  <div id="ctlVerdicts" class="row"><button class="vA" data-v="approved">✅ Accepté</button><button class="vR" data-v="refused">⛔ Refusé</button><button class="vP" data-v="prison">🔒 Prison</button></div>
  <button id="ctlAuto">🤖 Verdict auto</button>
  <button id="ctlVoix">🔊 Voix</button>
+ <button id="ctlMus">🎵 Musique</button>
+ <label class="bt" id="lMus" for="fMus">Choisir ma musique</label><button id="bMus" hidden>Enlever ma musique</button>
+ <p class="mn" id="mus-note">Ta chanson joue en boucle et reste dans ton téléphone.</p>
  <div class="row"><button id="ctlTest">➕ Candidat test</button><button id="ctlNuke">☢️ Nuke</button></div>
  <div class="row"><input id="ctlGoalN" type="number" value="10000" step="1000" min="100"><button id="ctlGoal">Objectif likes</button></div>
  <input id="ctlUser" type="text" placeholder="pseudo TikTok" autocapitalize="off" autocorrect="off">
@@ -164,9 +169,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
  <label>Clé Euler Stream<input id="dKey" type="password" placeholder="colle ta clé ici"></label>
  <label class="c"><input id="dVoix" type="checkbox"> Voix du douanier</label>
  <label class="c"><input id="dAuto" type="checkbox"> Le douanier décide tout seul (verdict auto)</label>
+ <label class="c"><input id="dMusOui" type="checkbox"> Musique</label>
  <button id="dGo">OUVRIR LA DOUANE</button>
+ <label class="bt" id="dMus" for="fMus">Choisir ma musique</label><p class="mn" id="dmus-note" hidden></p>
  <p><a href="lives.html" style="color:#ffd23a;display:inline-block;padding:10px 0">Changer de live</a></p>
 </div></div>
+<script src="douane/musique.js"></script>
 <script>window.EMBAUCHE=new URLSearchParams(location.search).get('mode')==='embauche';</script>
 <script src="douane/three.min.js"></script>
 <script src="douane/douane.js"></script>
@@ -331,7 +339,7 @@ if(DEMO){
    une fois et reste dans ce navigateur seulement (localStorage).
    ===================================================================== */
 const Q=new URLSearchParams(location.search);
-const CFG=Object.assign({user:'saint.tabarnouche',key:'',voix:true,auto:false,autoSec:7},JSON.parse(localStorage.getItem('stdouane-conn')||'{}'));
+const CFG=Object.assign({user:'saint.tabarnouche',key:'',voix:true,musique:true,auto:false,autoSec:7},JSON.parse(localStorage.getItem('stdouane-conn')||'{}'));
 if(!CFG.key){try{const f=JSON.parse(localStorage.getItem('stfolie-conn')||'{}');if(f.key)CFG.key=f.key;if(f.user&&!localStorage.getItem('stdouane-conn'))CFG.user=f.user;}catch{}}
 if(Q.get('user'))CFG.user=Q.get('user').replace(/^@/,'');
 function saveCfg(){localStorage.setItem('stdouane-conn',JSON.stringify(CFG));}
@@ -381,11 +389,12 @@ let autoT=0;
 function autoTick(){clearTimeout(autoT);if(!CFG.auto)return;autoT=setTimeout(()=>{if(current&&!busy){const r=Math.random();verdict(r<.6?'approved':r<.92?'refused':'prison');}autoTick();},Math.max(3,CFG.autoSec)*1000);}
 
 /* Panneau ⚙️ et écran de départ */
-function refreshCtl(){$('ctlUser').value=CFG.user;$('ctlKey').value=CFG.key;$('ctlVoix').textContent='🔊 Voix : '+(tts?'OUI':'NON');$('ctlAuto').textContent='🤖 Verdict auto : '+(CFG.auto?'OUI':'NON');$('ctlVerdicts').style.display=CFG.auto?'none':'';}
+function refreshCtl(){$('ctlUser').value=CFG.user;$('ctlKey').value=CFG.key;$('ctlVoix').textContent='🔊 Voix : '+(tts?'OUI':'NON');$('ctlMus').textContent='🎵 Musique : '+(MUSIQUE.oui?'OUI':'NON');$('ctlAuto').textContent='🤖 Verdict auto : '+(CFG.auto?'OUI':'NON');$('ctlVerdicts').style.display=CFG.auto?'none':'';}
 $('gear').onclick=e=>{e.stopPropagation();$('ctl').classList.toggle('open');refreshCtl();};
 $('ctlClose').onclick=()=>$('ctl').classList.remove('open');
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>verdict(b.dataset.v));
 $('ctlVoix').onclick=()=>{handle({type:'command',command:'tts',value:!tts});CFG.voix=tts;saveCfg();refreshCtl();};
+$('ctlMus').onclick=()=>{MUSIQUE.oui=!MUSIQUE.oui;CFG.musique=MUSIQUE.oui;saveCfg();refreshCtl();};
 $('ctlAuto').onclick=()=>{CFG.auto=!CFG.auto;saveCfg();autoTick();refreshCtl();toast(CFG.auto?'🤖 Le douanier décide tout seul':'🖐️ Tu donnes les verdicts');};
 $('ctlSave').onclick=()=>{CFG.user=$('ctlUser').value.trim().replace(/^@/,'')||'saint.tabarnouche';CFG.key=$('ctlKey').value.trim();saveCfg();connect();};
 $('ctlNuke').onclick=()=>handle({type:'command',command:'nuke'});
@@ -394,14 +403,16 @@ $('ctlGoal').onclick=()=>handle({type:'command',command:'goal',value:Number($('c
 $('ctlTest').onclick=()=>handle({type:'chat',user:'test'+Math.floor(Math.random()*999),nickname:'test',comment:'Dans cette ville on glisse en traîneau pour aller travailler'});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='a')verdict('approved');if(k==='r')verdict('refused');if(k==='p')verdict('prison');if(k==='t'){$('ctlAuto').click();}});
 function go(){
-  CFG.user=$('dUser').value.trim().replace(/^@/,'')||'saint.tabarnouche';CFG.key=$('dKey').value.trim();CFG.voix=$('dVoix').checked;CFG.auto=$('dAuto').checked;saveCfg();
-  $('depart').remove();
+  CFG.user=$('dUser').value.trim().replace(/^@/,'')||'saint.tabarnouche';CFG.key=$('dKey').value.trim();CFG.voix=$('dVoix').checked;CFG.musique=MUSIQUE.oui=$('dMusOui').checked;CFG.auto=$('dAuto').checked;saveCfg();
+  $('depart').remove();MUSIQUE.part();
   try{SON_DON.play().then(()=>{SON_DON.pause();SON_DON.currentTime=0;}).catch(()=>{});}catch{}
   if(CFG.voix){tts=true;speak('La douane de Saint-Tabarnouche est ouverte!');}
   lockAwake();connect();autoTick();
 }
-if(DEMO||Q.has('direct')){$('depart').remove();tts=CFG.voix&&!DEMO?tts:false;connect();if(!DEMO)autoTick();}
-else{$('dUser').value=CFG.user;$('dKey').value=CFG.key;$('dVoix').checked=!!CFG.voix;$('dAuto').checked=!!CFG.auto;$('dGo').onclick=go;}
+MUSIQUE.branche({oui:CFG.musique,baisse:()=>('speechSynthesis' in window&&speechSynthesis.speaking)||!SON_DON.paused,change(){CFG.musique=true;saveCfg();if($('dMusOui'))$('dMusOui').checked=true;refreshCtl();}});
+addEventListener('pointerdown',()=>MUSIQUE.reveille());
+if(DEMO||Q.has('direct')){addEventListener('pointerdown',()=>MUSIQUE.part(),{once:true});$('depart').remove();tts=CFG.voix&&!DEMO?tts:false;connect();if(!DEMO)autoTick();}
+else{$('dUser').value=CFG.user;$('dKey').value=CFG.key;$('dVoix').checked=!!CFG.voix;$('dMusOui').checked=!!CFG.musique;$('dAuto').checked=!!CFG.auto;$('dGo').onclick=go;}
 render();
 </script>
 </body>
