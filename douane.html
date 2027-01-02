@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="fr-CA">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Douane de Noël — Saint-Tabarnouche</title>
 <style>
 @font-face{font-family:"Nunito";font-weight:900;src:url(douane/nunito-900.woff2) format("woff2")}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:"Nunito","Arial Black",system-ui,sans-serif;font-weight:900}
-#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;overflow:hidden;background:#b9c6ea}
+#stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;overflow:hidden;background:#b9c6ea}
 #scene{position:absolute;inset:0;width:1080px;height:1920px}
 .o{-webkit-text-stroke:8px #111;paint-order:stroke fill;color:#fff}
 .pill{position:absolute;border-radius:40px;box-shadow:0 0 0 5px #111,0 10px 24px rgba(0,0,0,.35);display:flex;align-items:center;gap:14px;white-space:nowrap}
@@ -154,6 +154,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
  <button id="ctlSave">📡 Enregistrer et reconnecter</button>
  <button id="ctlReset" style="background:#333">Tout remettre à zéro</button>
  <button id="ctlClose" style="background:#444">Fermer</button>
+ <p><a href="lives.html" style="color:#ffd23a;display:inline-block;padding:10px 0">Changer de live</a></p>
  <p style="font-size:12px;color:#9fb3d9;margin:6px 0 0">Clavier : A accepté · R refusé · P prison · T verdict auto</p>
 </div>
 <div id="depart"><div class="box">
@@ -164,6 +165,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;font-f
  <label class="c"><input id="dVoix" type="checkbox"> Voix du douanier</label>
  <label class="c"><input id="dAuto" type="checkbox"> Le douanier décide tout seul (verdict auto)</label>
  <button id="dGo">OUVRIR LA DOUANE</button>
+ <p><a href="lives.html" style="color:#ffd23a;display:inline-block;padding:10px 0">Changer de live</a></p>
 </div></div>
 <script>window.EMBAUCHE=new URLSearchParams(location.search).get('mode')==='embauche';</script>
 <script src="douane/three.min.js"></script>

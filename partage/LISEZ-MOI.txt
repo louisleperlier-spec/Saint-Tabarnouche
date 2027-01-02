@@ -1,0 +1,26 @@
+LES 3 LIVES TIKTOK
+
+La douane     : le chat écrit « Dans cette ville… », le douanier accepte, refuse ou met en prison.
+Le grizzly    : il cogne chez le monde du chat. Une bonne phrase, sinon il les mange.
+Les pieds     : le monde met son cellulaire à terre et tape du pied sur la musique.
+
+CE QU'IL Y A DANS LE DOSSIER
+1-version-Saint-T    les lives comme ils passent à Saint-Tabarnouche (nom, décor et chansons)
+2-version-neutre     les mêmes lives sans le nom ni les logos, pour y mettre ton univers
+
+LES METTRE EN LIGNE (une seule fois, sur un ordi)
+Ouvrir les fichiers directement ne suffit pas : le son et le chat ont besoin d'une vraie adresse web.
+1. Décompresse le dossier.
+2. Va sur https://app.netlify.com/drop et glisse dedans le dossier « 2-version-neutre » (ou l'autre).
+3. Tu reçois une adresse. Ouvre-la sur ton téléphone : c'est la page qui regroupe les 3 lives.
+
+LES BRANCHER SUR TON LIVE
+1. Crée ton compte sur https://www.eulerstream.com et copie TA clé. Aucune clé n'est fournie.
+2. Sur la page des 3 lives, mets ton pseudo TikTok et ta clé, puis « Enregistrer pour les 3 lives ».
+3. Démarre ton live, partage ton écran, ouvre un des 3 lives.
+« Essayer » montre chaque live avec du faux monde, sans clé.
+En live, la roue ⚙️ ouvre les réglages : musique, sons, pause, changer de live.
+
+À SAVOIR
+- Si tu joues ta propre musique, prends des chansons que tu as le droit d'utiliser.
+- TikTok peut limiter un live où un jeu roule tout seul. Sois là, parle et montre-toi.

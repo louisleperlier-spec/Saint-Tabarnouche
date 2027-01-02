@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Les 3 lives de Saint-Tabarnouche</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c1434">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lives Saint-T">
+<link rel="apple-touch-icon" href="grizzly/icone-180.png">
+<link rel="icon" href="grizzly/icone-180.png">
+<link rel="manifest" href="lives.webmanifest">
+<style>
+@font-face { font-family: "Londrina Solid"; src: url(grizzly/londrina.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Titan One"; src: url(pieds/titan.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Nunito"; src: url(douane/nunito-900.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+:root { --nuit: #0c1434; --creme: #fff4dc; --encre: #1b0f0a; --or: #ffc22e; --doux: #b9c4ea; }
+* { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+html { background: var(--nuit); -webkit-text-size-adjust: 100%; }
+body { max-width: 560px; margin: auto; padding: calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 32px); color: #fff; font: 400 16px/1.45 system-ui, sans-serif; }
+h1 { font: 900 40px/1 "Londrina Solid", sans-serif; color: var(--creme); text-wrap: balance; }
+header p { margin: 8px 0 20px; color: var(--doux); }
+ul { list-style: none; padding: 0; display: grid; gap: 18px; }
+.live { display: block; position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; color: #fff; text-decoration: none; background: #1a2450; }
+.live img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.live b { position: absolute; inset: auto 0 0; padding: 44px 16px 13px; background: linear-gradient(transparent, #060a1ee6 62%); font-weight: 400; font-size: 29px; line-height: 1.05; }
+.live:active { transform: scale(.985); } a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--or); outline-offset: 3px; }
+.douane b { font-family: "Nunito", sans-serif; font-weight: 900; } .grizzly b { font: 900 35px/1 "Londrina Solid", sans-serif; } .pieds b { font-family: "Titan One", sans-serif; }
+.sous { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin: 6px 2px 0; } .sous p { color: var(--doux); font-size: 15px; line-height: 1.35; }
+.sous a { flex: none; color: var(--or); font-weight: 600; padding: 12px 0; }
+form { margin-top: 28px; padding: 18px; border-radius: 18px; background: var(--creme); color: var(--encre); }
+h2 { font: 900 27px/1 "Londrina Solid", sans-serif; } form p { margin: 6px 0; font-size: 15px; } form a { color: #a81b15; }
+label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 15px; } input { width: 100%; font: 600 16px system-ui, sans-serif; padding: 12px; border: 2px solid #c9b78f; border-radius: 10px; background: #fff; color: var(--encre); }
+button { width: 100%; min-height: 48px; margin-top: 14px; border: 0; border-radius: 10px; background: #c4231c; color: #fff; font: 700 17px system-ui, sans-serif; } #etat { font-weight: 600; }
+#installer { margin-top: 20px; color: var(--doux); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .live:active { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Les 3 lives de Saint-Tabarnouche</h1>
+  <p>Touche celui que tu veux partir ce soir.</p>
+</header>
+<main>
+  <ul>
+    <li><a class="live douane" href="douane.html"><img src="lives/douane.jpg" alt="" width="780" height="488"><b>La douane de Noël</b></a>
+      <div class="sous"><p>Le chat écrit « Dans cette ville… » et le douanier décide qui entre.</p><a href="douane.html?demo" aria-label="Essayer la douane">Essayer</a></div></li>
+    <li><a class="live grizzly" href="grizzly.html"><img src="lives/grizzly.jpg" alt="" width="780" height="488"><b>Le grizzly en tabarnouche</b></a>
+      <div class="sous"><p>Il cogne chez le monde du chat. Une bonne phrase, sinon il les mange.</p><a href="grizzly.html?demo" aria-label="Essayer le grizzly">Essayer</a></div></li>
+    <li><a class="live pieds" href="pieds.html"><img src="lives/pieds.jpg" alt="" width="780" height="488"><b>Tape avec tes pieds</b></a>
+      <div class="sous"><p>Le monde met son cellulaire à terre et tape du pied sur la musique.</p><a href="pieds.html?demo" aria-label="Essayer les pieds">Essayer</a></div></li>
+  </ul>
+  <form id="conn" autocomplete="off">
+    <h2>Connexion TikTok</h2>
+    <p id="etat" role="status"></p>
+    <label for="user">Pseudo TikTok</label><input id="user" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="cle">Clé Euler Stream</label><input id="cle" type="password" autocapitalize="off" autocorrect="off">
+    <p>Elle sert aux 3 lives et reste dans ce téléphone. Pas de clé ? Compte gratuit sur <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>.</p>
+    <button>Enregistrer pour les 3 lives</button>
+  </form>
+  <p id="installer"><b>En plein écran :</b> dans Safari, touche Partager, puis « Sur l'écran d'accueil ». L'app a sa propre mémoire : colle ta clé une fois dedans.</p>
+</main>
+<script>
+// Une seule connexion pour les 3 lives. Le grizzly et les pieds lisent la première clé, la douane garde la sienne avec ses réglages.
+const $ = id => document.getElementById(id), COMMUNE = 'stfolie-conn', DOUANE = 'stdouane-conn';
+const lire = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify({ ...lire(k), ...v })); return true; } catch { return false; } };
+const a = lire(COMMUNE), d = lire(DOUANE), cle = a.key || d.key || '';
+$('user').value = a.user || d.user || 'saint.tabarnouche'; $('cle').value = cle;
+$('etat').textContent = cle ? 'Ta clé est déjà là. Les 3 lives sont prêts.' : 'Colle ta clé une fois avant ton premier live.';
+$('conn').onsubmit = e => {
+  e.preventDefault(); const user = $('user').value.trim().replace(/^.*tiktok\.com\/@/, '').replace(/^@/, '').split(/[/?]/)[0], key = $('cle').value.trim();
+  if (!user || !key) { $('etat').textContent = user ? 'Il manque la clé Euler.' : 'Il manque ton pseudo TikTok.'; $(user ? 'cle' : 'user').focus(); return; }
+  $('user').value = user; $('etat').textContent = ecrire(COMMUNE, { user, key }) && ecrire(DOUANE, { user, key }) ? 'Enregistré pour les 3 lives.' : "Le téléphone n'a pas voulu garder la clé. Sors du mode privé et réessaie."; document.activeElement?.blur();
+};
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) $('installer').remove();
+</script>
+</body>
+</html>
