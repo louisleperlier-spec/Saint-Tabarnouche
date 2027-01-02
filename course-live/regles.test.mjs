@@ -40,3 +40,14 @@ test('la course des pays : gros chiffres, piste rouge, niveaux qui montent et se
   c.cadeau('a', 'A', 30); assert.equal(e.niv, 3); assert.ok(types(c).includes('niveau')); const d = new Course({ reprise: JSON.parse(JSON.stringify(c.sauve())) }); assert.equal(d.par.get('p-tg').niv, 3); assert.equal(d.gens.get('a').coeurs, 30); assert.equal(d.epreuve, 'piste'); c.choisit('ski'); assert.equal(c.suivante(), 'ski'); c.choisit('piste'); assert.equal(c.suivante(), 'piste'); c.neuf(); assert.equal(e.niv, 1);
 });
 test('les nouveaux pays se trouvent, et les deux Congo restent séparés', () => { for (const [t, id] of [['congo', 'p-cd'], ['Congo Brazzaville', 'p-cg'], ['🇹🇬', 'p-tg'], ['Burkina', 'p-bf'], ['niger', 'p-ne'], ['971', 'p-gp'], ['La Réunion', 'p-re'], ['USA', 'p-us'], ['Égypte', 'p-eg']]) assert.equal(trouve(t, PAYS), id, t); });
+
+test('un cadeau lâche une poursuite sur un adversaire ; les cœurs le sauvent, sinon il est mordu', () => {
+  const c = new Course({ jeu: 'pays', hasard: () => 0.5 }); c.chat('a', 'A', 'France'); c.chat('b', 'B', 'Mali'); c.jaime('b', 'B', 50); c.cadeau('a', 'A', 1); roule(c, 8); assert.equal(c.chasses.length, 0);
+  c.cadeau('a', 'A', 5); roule(c, 1); const h = c.chasses[0]; assert.equal(h.e.id, 'p-ml'); assert.equal(h.n, 1); const m = c.par.get('p-ml').m; c.jaime('b', 'B', h.besoin); assert.equal(c.chasses.length, 0); assert.ok(types(c).includes('chassefin')); assert.ok(c.par.get('p-ml').m >= m + 2000); assert.equal(c.par.get('p-ml').zombie, 0);
+  c.cadeau('a', 'A', 30); roule(c, 24); const e = c.par.get('p-ml'); assert.ok(e.zombie > 0); const k = e.m; c.jaime('b', 'B', 10); assert.equal(Math.round(e.m - k), 50); roule(c, 25); assert.equal(e.zombie, 0);
+  for (let i = 0; i < 40; i++) c.cadeau('a', 'A', 100); assert.ok(c.meutes.length <= 6); roule(c, 200); assert.equal(c.sprint && c.chasses.length > 0, false);
+});
+test('skins légendaires : total de la soirée, gardés au rechargement, remis à zéro', () => {
+  const c = new Course({ jeu: 'pays' }); c.cadeau('a', 'A', 60); c.chat('a', 'A', 'Togo'); const e = c.par.get('p-tg'); assert.equal(e.pieces, 60); assert.equal(e.skin, null); c.cadeau('a', 'A', 40); assert.equal(e.skin, 'glace'); assert.equal(types(c).filter(t => t === 'legende').length, 1); c.cadeau('a', 'A', 250); assert.equal(e.skin, 'lave');
+  const d = new Course({ reprise: JSON.parse(JSON.stringify(c.sauve())) }); assert.equal(d.par.get('p-tg').skin, 'lave'); c.neuf(); assert.equal(e.skin, null);
+});
